@@ -1,0 +1,441 @@
+<!doctype html>
+<!--
+  public/diagnostico.html — 3 dic 2026.
+  Página de diagnóstico de compatibilidad (pedido de Federico tras el
+  playtest de México: Android + DuckDuckGo sin sonido ni vídeo).
+  Se abre con /diagnostico.html o con ?diagnostico en la dirección del juego.
+  Independiente de React a propósito: si el juego no arranca en un
+  navegador, esta página igual debe funcionar. JavaScript antiguo (sin
+  "?.", sin "=>") para que corra también en navegadores viejos.
+  No envía nada a ningún sitio: el jugador copia el resultado y lo manda.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Samsaragammon — Diagnóstico</title>
+<style>
+  :root{--bg:#0f1512;--card:#18231d;--line:#2f4f3d;--gold:#f5d76e;--ink:#f3efe4;--muted:#b9c2bc;--ok:#7ddc8a;--warn:#f2b632;--bad:#ff7a6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Georgia,"Times New Roman",serif;padding:16px}
+  main{max-width:640px;margin:0 auto}
+  h1{font-size:24px;color:var(--gold);letter-spacing:.06em;margin:8px 0 4px;text-align:center}
+  .sub{color:var(--muted);text-align:center;margin:0 0 18px;font-size:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px;margin:0 0 16px}
+  .card h2{font-size:17px;margin:0 0 10px;color:var(--gold);letter-spacing:.04em}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}
+  li:first-child{border-top:0}
+  .ic{flex:0 0 26px;font-size:20px;line-height:1.3}
+  .tx b{display:block;font-weight:600}
+  .tx span{color:var(--muted);font-size:15px}
+  button{font:inherit;font-size:18px;font-weight:600;border:0;border-radius:999px;padding:14px 22px;cursor:pointer;background:var(--gold);color:#2b2414;width:100%;margin:6px 0}
+  button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .row{display:flex;gap:10px}
+  .row button{flex:1}
+  video{width:100%;max-width:320px;display:block;margin:10px auto;border-radius:16px;background:#000}
+  .q{display:none;margin-top:10px;text-align:center}
+  .verdict{font-size:20px;text-align:center;padding:16px;border-radius:22px;margin:0 0 16px;font-weight:600}
+  .v-ok{background:rgba(125,220,138,.14);border:1px solid var(--ok)}
+  .v-warn{background:rgba(242,182,50,.14);border:1px solid var(--warn)}
+  .v-bad{background:rgba(255,122,107,.14);border:1px solid var(--bad)}
+  textarea{width:100%;min-height:160px;background:#0b100d;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px;font:14px/1.4 monospace;display:none}
+  a{color:var(--gold)}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t-title">SAMSARAGAMMON</h1>
+  <p class="sub" id="t-sub"></p>
+
+  <div id="verdict" class="verdict v-warn"></div>
+
+  <div class="card">
+    <h2 id="t-step1"></h2>
+    <ul id="auto"></ul>
+  </div>
+
+  <div class="card">
+    <h2 id="t-step2"></h2>
+    <p id="t-step2help" style="margin:0 0 8px;color:var(--muted);font-size:16px"></p>
+    <button id="btn-test"></button>
+    <video id="vid" playsinline preload="auto" style="display:none"></video>
+    <div class="q" id="q-sound">
+      <p id="t-heard"></p>
+      <div class="row"><button id="yes"></button><button class="ghost" id="no"></button></div>
+    </div>
+    <ul id="manual"></ul>
+  </div>
+
+  <div class="card">
+    <h2 id="t-step3"></h2>
+    <button id="btn-copy"></button>
+    <button class="ghost" id="btn-share" style="display:none"></button>
+    <textarea id="report" readonly></textarea>
+  </div>
+
+  <p class="center"><a href="/" id="t-back"></a></p>
+</main>
+
+<script>
+(function () {
+  var es = (navigator.language || "es").toLowerCase().indexOf("es") === 0;
+  var T = es ? {
+    sub: "Diagnóstico del navegador. No se envía nada: tú copias el resultado y lo mandas.",
+    step1: "1 · Comprobación automática",
+    step2: "2 · Sonido, vídeo y voz",
+    step2help: "Sube el volumen del móvil y quita el modo silencio. Luego toca el botón.",
+    test: "▶ Probar sonido, vídeo y voz",
+    testing: "Probando…",
+    heard: "¿Oíste un clic, un pitido y una voz?",
+    yes: "Sí", no: "No",
+    step3: "3 · Envía el resultado",
+    copy: "Copiar resultado", copied: "✓ Copiado. Pégalo en WhatsApp o en un correo.",
+    share: "Compartir resultado",
+    copyFail: "No se pudo copiar solo: mantén pulsado el texto de abajo, selecciónalo todo y cópialo.",
+    back: "← Volver al juego",
+    vOk: "✅ Este navegador puede jugar Samsaragammon completo.",
+    vWarn: "⚠️ Se puede jugar, pero algo no funciona del todo. Mira los avisos.",
+    vBad: "❌ En este navegador el juego puede no funcionar bien. Prueba con Chrome o Safari.",
+    vPending: "Haz también la prueba 2 para terminar el diagnóstico.",
+    browser: "Navegador", screen: "Pantalla", online: "Conexión",
+    img: "Imágenes del tablero", imgOk: "WebP, PNG y JPG se ven bien", imgBad: "No cargan: ",
+    store: "Guardar progreso y ajustes", storeOk: "Funciona", storeBad: "Bloqueado: el juego olvidará idioma, ayudas y modo de pruebas",
+    codec: "Formato de los vídeos (MP4 H.264)", codecOk: "Compatible", codecBad: "Este navegador no reproduce el formato de los vídeos",
+    auto: "Sonido sin tocar la pantalla", autoOk: "Permitido", autoBad: "Bloqueado hasta el primer toque (normal; el juego lo desbloquea al tocar)",
+    voice: "Voz de Buddha (narrador)", voiceNone: "Este navegador no tiene voces. El texto se sigue viendo.", voiceSome: " voces; español: ", voiceEn: "; inglés: ",
+    fs: "Pantalla completa", fsOk: "Disponible", fsBad: "No disponible (normal en iPhone)",
+    modern: "Funciones modernas del navegador", modernOk: "Al día", modernBad: "Navegador antiguo: falta ",
+    server: "Conexión con el juego", serverOk: "Responde", serverBad: "No responde",
+    fonts: "Letras del juego (Google Fonts)", fontsOk: "Cargan", fontsBad: "Bloqueadas: cambia el tipo de letra, el juego funciona",
+    sw: "Modo app (pantalla de inicio)", swOk: "Disponible", swBad: "No disponible",
+    inapp: "Navegador dentro de otra app", inappTx: "Abriste el enlace dentro de ",
+    inappTip: ". Suele bloquear sonido y vídeo: usa ⋮ o ••• → «Abrir en el navegador».",
+    sound: "Efectos de sonido", video: "Vídeos con sonido", speak: "Voz del narrador",
+    playOk: "Se reproduce", playBad: "No se reproduce: ",
+    speakOk: "Habla", speakBad: "No habla", speakNone: "Sin voces en este navegador",
+    heardYes: "El jugador SÍ lo oyó", heardNo: "El jugador NO oyó nada (revisa volumen y modo silencio)",
+    phrase: "Hola. Soy Buddha. ¿Me oyes?"
+  } : {
+    sub: "Browser check. Nothing is sent anywhere: you copy the result and send it.",
+    step1: "1 · Automatic check",
+    step2: "2 · Sound, video and voice",
+    step2help: "Turn the volume up and silent mode off. Then tap the button.",
+    test: "▶ Test sound, video and voice",
+    testing: "Testing…",
+    heard: "Did you hear a click, a beep and a voice?",
+    yes: "Yes", no: "No",
+    step3: "3 · Send the result",
+    copy: "Copy result", copied: "✓ Copied. Paste it into WhatsApp or an email.",
+    share: "Share result",
+    copyFail: "Could not copy automatically: long-press the text below, select all and copy it.",
+    back: "← Back to the game",
+    vOk: "✅ This browser can play the full Samsaragammon.",
+    vWarn: "⚠️ Playable, but something doesn't fully work. See the warnings.",
+    vBad: "❌ The game may not work well in this browser. Try Chrome or Safari.",
+    vPending: "Also run test 2 to finish the check.",
+    browser: "Browser", screen: "Screen", online: "Connection",
+    img: "Board images", imgOk: "WebP, PNG and JPG display fine", imgBad: "Not loading: ",
+    store: "Saving progress and settings", storeOk: "Works", storeBad: "Blocked: the game will forget language, help and test mode",
+    codec: "Video format (MP4 H.264)", codecOk: "Supported", codecBad: "This browser can't play the game's video format",
+    auto: "Sound without tapping", autoOk: "Allowed", autoBad: "Blocked until the first tap (normal; the game unlocks it on tap)",
+    voice: "Buddha's voice (narrator)", voiceNone: "This browser has no voices. Text still shows.", voiceSome: " voices; Spanish: ", voiceEn: "; English: ",
+    fs: "Full screen", fsOk: "Available", fsBad: "Not available (normal on iPhone)",
+    modern: "Modern browser features", modernOk: "Up to date", modernBad: "Old browser: missing ",
+    server: "Connection to the game", serverOk: "Responding", serverBad: "Not responding",
+    fonts: "Game fonts (Google Fonts)", fontsOk: "Loading", fontsBad: "Blocked: lettering changes, the game still works",
+    sw: "App mode (home screen)", swOk: "Available", swBad: "Not available",
+    inapp: "Browser inside another app", inappTx: "You opened the link inside ",
+    inappTip: ". It often blocks sound and video: use ⋮ or ••• → “Open in browser”.",
+    sound: "Sound effects", video: "Videos with sound", speak: "Narrator voice",
+    playOk: "Plays", playBad: "Doesn't play: ",
+    speakOk: "Speaks", speakBad: "Doesn't speak", speakNone: "No voices in this browser",
+    heardYes: "The player DID hear it", heardNo: "The player heard NOTHING (check volume and silent mode)",
+    phrase: "Hello. I am Buddha. Can you hear me?"
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function txt(id, s) { $(id).textContent = s; }
+  txt("t-sub", T.sub); txt("t-step1", T.step1); txt("t-step2", T.step2); txt("t-step2help", T.step2help);
+  txt("btn-test", T.test); txt("t-heard", T.heard); txt("yes", T.yes); txt("no", T.no);
+  txt("t-step3", T.step3); txt("btn-copy", T.copy); txt("btn-share", T.share); txt("t-back", T.back);
+
+  // ---------- resultados ----------
+  var results = []; // {list, key, label, status: ok|warn|bad|info, detail}
+  var ICON = { ok: "✅", warn: "⚠️", bad: "❌", info: "ℹ️" };
+  function setResult(list, key, label, status, detail) {
+    var r = null;
+    for (var i = 0; i < results.length; i++) if (results[i].key === key) r = results[i];
+    if (!r) {
+      r = { list: list, key: key };
+      results.push(r);
+      var li = document.createElement("li");
+      li.id = "r-" + key;
+      li.innerHTML = '<span class="ic"></span><span class="tx"><b></b><span></span></span>';
+      $(list).appendChild(li);
+    }
+    r.label = label; r.status = status; r.detail = detail;
+    var el = $("r-" + key);
+    el.querySelector(".ic").textContent = ICON[status];
+    el.querySelector("b").textContent = label;
+    el.querySelector(".tx span").textContent = detail;
+    updateVerdict();
+  }
+
+  var manualDone = false;
+  function updateVerdict() {
+    var bad = false, warn = false;
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].status === "bad") bad = true;
+      if (results[i].status === "warn") warn = true;
+    }
+    var v = $("verdict");
+    if (bad) { v.className = "verdict v-bad"; v.textContent = T.vBad; }
+    else if (warn) { v.className = "verdict v-warn"; v.textContent = T.vWarn; }
+    else if (!manualDone) { v.className = "verdict v-warn"; v.textContent = T.vPending; }
+    else { v.className = "verdict v-ok"; v.textContent = T.vOk; }
+  }
+
+  // ---------- navegador ----------
+  var ua = navigator.userAgent || "";
+  function browserName() {
+    if (/DuckDuckGo/i.test(ua) || /Ddg\//.test(ua)) return "DuckDuckGo";
+    if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+    if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "Facebook (app)";
+    if (/Instagram/i.test(ua)) return "Instagram (app)";
+    if (/WhatsApp/i.test(ua)) return "WhatsApp (app)";
+    if (/Line\//i.test(ua)) return "LINE (app)";
+    if (/TikTok|BytedanceWebview|musical_ly/i.test(ua)) return "TikTok (app)";
+    if (/EdgA?\/|Edg\//i.test(ua)) return "Edge";
+    if (/OPR\/|Opera/i.test(ua)) return "Opera";
+    if (/Firefox|FxiOS/i.test(ua)) return "Firefox";
+    if (/CriOS/i.test(ua)) return "Chrome (iPhone)";
+    if (/; wv\)/.test(ua)) return "Android WebView (" + (es ? "navegador dentro de una app" : "browser inside an app") + ")";
+    if (/Chrome\//i.test(ua)) return "Chrome";
+    if (/Safari/i.test(ua)) return "Safari";
+    return es ? "Desconocido" : "Unknown";
+  }
+  function osName() {
+    if (/Android/i.test(ua)) { var m = ua.match(/Android\s([\d.]+)/); return "Android " + (m ? m[1] : ""); }
+    if (/iPhone|iPad|iPod/i.test(ua)) { var n = ua.match(/OS (\d+[_\d]*)/); return "iOS " + (n ? n[1].replace(/_/g, ".") : ""); }
+    if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return "iPadOS";
+    if (/Mac OS X/i.test(ua)) return "macOS";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Linux/i.test(ua)) return "Linux";
+    return "?";
+  }
+  var bname = browserName();
+  setResult("auto", "browser", T.browser, "info", bname + " · " + osName());
+  var conn = navigator.connection && navigator.connection.effectiveType ? " · " + navigator.connection.effectiveType : "";
+  setResult("auto", "screen", T.screen, "info", window.innerWidth + "×" + window.innerHeight + " px · ×" + (window.devicePixelRatio || 1) + conn);
+
+  var inApp = /\(app\)|WebView/.test(bname);
+  if (inApp) setResult("auto", "inapp", T.inapp, "warn", T.inappTx + bname + T.inappTip);
+
+  // ---------- guardado ----------
+  try {
+    localStorage.setItem("sg.diag", "1");
+    var okStore = localStorage.getItem("sg.diag") === "1";
+    localStorage.removeItem("sg.diag");
+    setResult("auto", "store", T.store, okStore ? "ok" : "bad", okStore ? T.storeOk : T.storeBad);
+  } catch (e) { setResult("auto", "store", T.store, "warn", T.storeBad); }
+
+  // ---------- imágenes ----------
+  var imgs = [
+    ["WebP", "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"],
+    ["PNG", "/icon-192.png?d=" + Date.now()],
+    ["JPG", "/og-image.jpg?d=" + Date.now()]
+  ];
+  var imgLeft = imgs.length, imgFail = [];
+  for (var k = 0; k < imgs.length; k++) (function (pair) {
+    var im = new Image();
+    var done = false;
+    function fin(ok) {
+      if (done) return; done = true;
+      if (!ok) imgFail.push(pair[0]);
+      if (--imgLeft === 0) setResult("auto", "img", T.img, imgFail.length ? "bad" : "ok", imgFail.length ? T.imgBad + imgFail.join(", ") : T.imgOk);
+    }
+    im.onload = function () { fin(im.width > 0); };
+    im.onerror = function () { fin(false); };
+    setTimeout(function () { fin(false); }, 10000);
+    im.src = pair[1];
+  })(imgs[k]);
+
+  // ---------- formato de vídeo ----------
+  var v = document.createElement("video");
+  var can = v.canPlayType ? v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') : "";
+  setResult("auto", "codec", T.codec, can ? "ok" : "bad", can ? T.codecOk : T.codecBad);
+
+  // ---------- sonido sin toque ----------
+  try {
+    var a0 = new Audio("/diag/sonido.mp3");
+    a0.volume = 0.01;
+    var p0 = a0.play();
+    if (p0 && p0.then) {
+      p0.then(function () { a0.pause(); setResult("auto", "autoplay", T.auto, "ok", T.autoOk); })
+        ["catch"](function () { setResult("auto", "autoplay", T.auto, "info", T.autoBad); });
+    } else { setResult("auto", "autoplay", T.auto, "info", T.autoBad); }
+  } catch (e) { setResult("auto", "autoplay", T.auto, "info", T.autoBad); }
+
+  // ---------- voz ----------
+  var hasSpeech = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+  function voiceReport() {
+    if (!hasSpeech) { setResult("auto", "voice", T.voice, "warn", T.voiceNone); return; }
+    var list = [];
+    try { list = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    if (!list.length) { setResult("auto", "voice", T.voice, "warn", T.voiceNone); return; }
+    var nes = 0, nen = 0;
+    for (var i = 0; i < list.length; i++) {
+      var l = (list[i].lang || "").toLowerCase();
+      if (l.indexOf("es") === 0) nes++;
+      if (l.indexOf("en") === 0) nen++;
+    }
+    var st = (es ? nes : nen) > 0 ? "ok" : "warn";
+    setResult("auto", "voice", T.voice, st, list.length + T.voiceSome + nes + T.voiceEn + nen);
+  }
+  if (hasSpeech) {
+    try { window.speechSynthesis.onvoiceschanged = voiceReport; } catch (e) {}
+    setTimeout(voiceReport, 1500);
+  } else voiceReport();
+
+  // ---------- pantalla completa ----------
+  var de = document.documentElement;
+  var fsOk = !!(de.requestFullscreen || de.webkitRequestFullscreen);
+  setResult("auto", "fs", T.fs, fsOk ? "ok" : "info", fsOk ? T.fsOk : T.fsBad);
+
+  // ---------- funciones modernas ----------
+  var missing = [];
+  if (typeof Promise === "undefined") missing.push("Promise");
+  if (typeof fetch === "undefined") missing.push("fetch");
+  if (typeof structuredClone === "undefined") missing.push("structuredClone");
+  try { if (!(window.CSS && CSS.supports && (CSS.supports("backdrop-filter", "blur(2px)") || CSS.supports("-webkit-backdrop-filter", "blur(2px)")))) missing.push("backdrop-filter"); } catch (e) { missing.push("CSS.supports"); }
+  try { new Function("var a = {b:1}; return a?.b ?? 0;"); } catch (e) { missing.push("ES2020"); }
+  setResult("auto", "modern", T.modern, missing.length ? "bad" : "ok", missing.length ? T.modernBad + missing.join(", ") : T.modernOk);
+
+  // ---------- servidor del juego y fuentes ----------
+  if (typeof fetch !== "undefined") {
+    fetch("/manifest.webmanifest?d=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { setResult("auto", "server", T.server, r.ok ? "ok" : "bad", r.ok ? T.serverOk : T.serverBad + " (" + r.status + ")"); })
+      ["catch"](function () { setResult("auto", "server", T.server, "bad", T.serverBad); });
+    fetch("https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap", { mode: "no-cors", cache: "no-store" })
+      .then(function () { setResult("auto", "fonts", T.fonts, "ok", T.fontsOk); })
+      ["catch"](function () { setResult("auto", "fonts", T.fonts, "info", T.fontsBad); });
+  }
+
+  // ---------- modo app ----------
+  setResult("auto", "sw", T.sw, "serviceWorker" in navigator ? "ok" : "info", "serviceWorker" in navigator ? T.swOk : T.swBad);
+
+  // ---------- prueba manual (necesita un toque) ----------
+  function withTimeout(p, ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error("timeout")); }, ms);
+      p.then(function (x) { clearTimeout(t); res(x); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+  function errName(e) { return (e && (e.name || e.message)) || "?"; }
+
+  $("btn-test").onclick = function () {
+    var btn = this;
+    btn.disabled = true; btn.textContent = T.testing;
+
+    // 1) efecto de sonido
+    var soundP;
+    try {
+      var a = new Audio("/diag/sonido.mp3?d=" + Date.now());
+      a.volume = 1;
+      var pa = a.play();
+      soundP = pa && pa.then ? withTimeout(pa, 5000) : Promise.resolve();
+    } catch (e) { soundP = Promise.reject(e); }
+    soundP.then(function () { setResult("manual", "sound", T.sound, "ok", T.playOk); },
+                function (e) { setResult("manual", "sound", T.sound, "bad", T.playBad + errName(e)); });
+
+    // 2) vídeo con sonido (en el mismo toque, como hace el juego)
+    var vid = $("vid");
+    vid.style.display = "block";
+    vid.muted = false;
+    vid.src = "/diag/video.mp4?d=" + Date.now();
+    var videoP;
+    try {
+      var pv = vid.play();
+      videoP = pv && pv.then ? withTimeout(pv, 8000) : Promise.resolve();
+    } catch (e) { videoP = Promise.reject(e); }
+    videoP.then(function () {
+      setTimeout(function () {
+        var moving = vid.currentTime > 0.2;
+        setResult("manual", "video", T.video, moving ? "ok" : "bad", moving ? T.playOk : T.playBad + "stalled");
+      }, 1500);
+    }, function (e) { setResult("manual", "video", T.video, "bad", T.playBad + errName(e)); });
+
+    // 3) voz
+    var speakP = new Promise(function (res, rej) {
+      if (!hasSpeech) { rej(new Error("none")); return; }
+      try {
+        var u = new SpeechSynthesisUtterance(T.phrase);
+        u.lang = es ? "es-ES" : "en-GB";
+        var started = false;
+        u.onstart = function () { started = true; res(); };
+        u.onerror = function (ev) { rej(new Error(ev && ev.error ? ev.error : "error")); };
+        setTimeout(function () { if (!started) rej(new Error("timeout")); }, 4000);
+        window.speechSynthesis.cancel();
+        setTimeout(function () { window.speechSynthesis.speak(u); }, 1200);
+      } catch (e) { rej(e); }
+    });
+    speakP.then(function () { setResult("manual", "speak", T.speak, "ok", T.speakOk); },
+                function (e) {
+                  if (!hasSpeech || (e && e.message === "none")) setResult("manual", "speak", T.speak, "warn", T.speakNone);
+                  else setResult("manual", "speak", T.speak, "warn", T.speakBad + " (" + errName(e) + ")");
+                });
+
+    setTimeout(function () {
+      $("q-sound").style.display = "block";
+      btn.disabled = false; btn.textContent = T.test;
+    }, 5500);
+  };
+
+  function answer(heard) {
+    setResult("manual", "heard", es ? "Prueba de oído" : "Hearing check", heard ? "ok" : "bad", heard ? T.heardYes : T.heardNo);
+    $("q-sound").style.display = "none";
+    manualDone = true;
+    updateVerdict();
+  }
+  $("yes").onclick = function () { answer(true); };
+  $("no").onclick = function () { answer(false); };
+
+  // ---------- informe ----------
+  function reportText() {
+    var lines = ["SAMSARAGAMMON — " + (es ? "Diagnóstico" : "Diagnostic"), new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", $("verdict").textContent, ""];
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      lines.push(ICON[r.status] + " " + r.label + ": " + r.detail);
+    }
+    lines.push("", "UA: " + ua);
+    return lines.join("\n");
+  }
+  $("btn-copy").onclick = function () {
+    var text = reportText();
+    var ta = $("report");
+    ta.value = text;
+    var btn = this;
+    function fallback() {
+      ta.style.display = "block";
+      ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      btn.textContent = ok ? T.copied : T.copyFail;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { btn.textContent = T.copied; }, fallback);
+    } else fallback();
+  };
+  if (navigator.share) {
+    $("btn-share").style.display = "block";
+    $("btn-share").onclick = function () {
+      navigator.share({ title: "Samsaragammon — " + (es ? "Diagnóstico" : "Diagnostic"), text: reportText() })["catch"](function () {});
+    };
+  }
+})();
+</script>
+</body>
+</html>
