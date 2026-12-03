@@ -154,8 +154,8 @@ export const en = {
   // 27 nov 2026 — el lema de la bienvenida ahora se traduce (amiga de
   // Ecuador no probó el juego porque la portada estaba en inglés).
   "welcome.title": "A PAINTING YOU CAN PLAY.",
-  "welcome.back": "Some games take you back.",
-  "welcome.beyond": "Samsaragammon takes you beyond.",
+  "welcome.back": "The canvas is your board.",
+  "welcome.beyond": "The dice, your destiny.",
   "welcome.go": "WAKE UP THE WHEEL!",
   "welcome.more": "Discover the experience",
   "welcome.archive": "Discover how the painting evolved ↗",
