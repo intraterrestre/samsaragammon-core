@@ -226,6 +226,7 @@ export const en = {
   "fan.refuse": "REFUSE",
   "sky.refuse": "REFUSE ⚡",
   "sky.hint": "Refuse with a sign from the sky (once per game)",
+  "realmIntro.skip": "Skip ▸",
   "sky.refused": "{color} REFUSES WITH A SIGN FROM THE SKY!",
   "fan.betPropose": "🐍 666 · BET FOR A LOTUS",
   "fan.noNidanas": "No Nidanas carried yet.",

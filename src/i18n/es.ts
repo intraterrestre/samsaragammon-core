@@ -218,6 +218,7 @@ export const es: Dictionary = {
   "fan.refuse": "RECHAZAR",
   "sky.refuse": "RECHAZAR ⚡",
   "sky.hint": "Rechazar con señal del cielo (una vez por partida)",
+  "realmIntro.skip": "Saltar ▸",
   "sky.refused": "¡{color} RECHAZA CON SEÑAL DEL CIELO!",
   "fan.betPropose": "🐍 666 · APUESTA POR UN LOTO",
   "fan.noNidanas": "Todavía no lleva Nidanas.",

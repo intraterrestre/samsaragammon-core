@@ -256,16 +256,34 @@ useEffect(() => {
   const v = realmIntroVideoRef.current;
   if (!v) return;
   v.muted = realmIntroMuted;
+  // 4 dic 2026 — premortem: la capa del video tapa el tablero y solo se
+  // cerraba al TERMINAR el video. Si no arranca (iPhone en modo de bajo
+  // consumo no reproduce solo ni un video mudo), no carga (mala red) o se
+  // queda atascado, el jugador quedaba atrapado delante de un video negro.
+  // Ahora: si no hay forma de arrancarlo, se cierra; y un vigilante cierra
+  // la capa si el video deja de avanzar 8 s seguidos.
+  const close = () => setActiveRealmIntro((cur) => (cur === activeRealmIntro ? null : cur));
   v.play().catch(() => {
     v.muted = true;
     setRealmIntroMuted(true);
-    v.play().catch(() => {});
+    v.play().catch(close);
   });
+  let lastTime = -1;
+  let stillSince = Date.now();
+  const watchdog = window.setInterval(() => {
+    if (v.currentTime !== lastTime) {
+      lastTime = v.currentTime;
+      stillSince = Date.now();
+    } else if (Date.now() - stillSince > 8000) {
+      close();
+    }
+  }, 1000);
   // Y se va bajando el video del Avatar siguiente, para que no tarde.
   const order = ["hungry_ghost", "hell", "animals", "humans", "asura", "deva"] as const;
   const i = order.findIndex((k) => REALM_INTRO_MAP[k] === activeRealmIntro);
   const next = i >= 0 ? order[i + 1] : undefined;
   if (next) void fetch(REALM_INTRO_MAP[next]).catch(() => {});
+  return () => window.clearInterval(watchdog);
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [activeRealmIntro]);
 // El de Bruno, el primero, se baja ya al empezar.
@@ -1424,7 +1442,16 @@ useEffect(() => {
   // formación física completa (6/6 en Humans, ver GameShell). Vuelve al
   // handler original.
   onEnded={() => setActiveRealmIntro(null)}
+  // Si el archivo no carga, la capa se cierra en vez de quedarse en negro.
+  onError={() => setActiveRealmIntro(null)}
 />
+  <button
+    type="button"
+    className="realmIntroSkip"
+    onClick={() => setActiveRealmIntro(null)}
+  >
+    {t("realmIntro.skip")}
+  </button>
   <button
     type="button"
     onClick={() => {

@@ -685,3 +685,31 @@
     font-size: 20px;
   }
 }
+
+/* 4 dic 2026 — premortem: salida del video de Avatar. Aparece a los 3 s
+   (no distrae el arranque) y mide más de 44 px de alto para el dedo. */
+.realmIntroSkip {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 6px);
+  right: calc(max(14px, env(safe-area-inset-right)) + 6px);
+  z-index: 1000000;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Oculto Y no pulsable los primeros 3 s: visibility:hidden no recibe
+     toques (opacity:0 sola sí los recibía). */
+  visibility: hidden;
+  opacity: 0;
+  animation: realmIntroSkipIn 0.4s ease 3s forwards;
+}
+@keyframes realmIntroSkipIn {
+  from { visibility: visible; opacity: 0; }
+  to { visibility: visible; opacity: 0.9; }
+}
