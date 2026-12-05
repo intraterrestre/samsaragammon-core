@@ -923,14 +923,17 @@ body.bwb-hl-options .moveOptionsPanel::after { font-size: 30px; }
   background: rgba(30, 30, 36, 0.8);
   box-shadow: none;
   filter: grayscale(1) brightness(0.9);
-  opacity: 0.75;
+  opacity: 0.85;
 }
+/* Fondo oscuro como los otros lotos, para que se lea también sobre los
+   reinos claros (amarillo, blanco); el loto en sí queda tenue y el borde
+   discontinuo dice «falta». */
 .avatarLotusBadge.lotusLost {
-  background: transparent;
+  background: rgba(14, 6, 28, 0.7);
   box-shadow: none;
-  border: 2px dashed rgba(255, 214, 102, 0.85);
-  filter: sepia(1) saturate(3) brightness(1.1);
-  opacity: 0.55;
+  border: 2px dashed rgba(255, 214, 102, 0.95);
+  filter: sepia(1) saturate(3) brightness(0.8);
+  opacity: 0.9;
   pointer-events: none;
 }
 .realmPieceToken.avatarFulfilled::before {

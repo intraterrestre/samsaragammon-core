@@ -10,9 +10,8 @@ import {
   getMovablePieces,
   getUsefulVenomsForAvatar,
   isPhase2,
-  getAllLegalMoves,
 } from "./rules/legalMoves";
-import { applyLegalMove, formationProgress } from "./bot/buddhaBot";
+import { lotusLeaveWarning as getLotusLeaveWarning, lotusVisualState } from "./visual/lotusVisual";
 import "../UI/beginnerHints.css";
 import { canonicalRealmFromPos } from "../UI/realm";
 import { REALM_AVATAR_NAME } from "./realmAvatarNames";
@@ -282,22 +281,7 @@ export function Board({
   //   C aviso     — eliges un Avatar cumplido cuyas jugadas lo sacarían
   //                 de Humanos teniendo otra que no: el halo late. No
   //                 prohíbe nada ni muestra carteles. Solo visual.
-  const lotusLeaveWarning = useMemo(() => {
-    const player = state.turn;
-    if (state.phase !== "rolled" || state.winner) return null;
-    const kind = state.selectedPiece[player] as RealmPieceKind | undefined;
-    const piece = kind ? state.realmPieces[player]?.[kind] : undefined;
-    if (!kind || !piece?.unlocked || piece.inLimbo) return null;
-    if (!state.consolidatedAvatars[player]?.[kind]) return null;
-    if (realmFromPos(piece.pos) !== "HUMAN") return null;
-    const before = formationProgress(state, player);
-    const moves = getAllLegalMoves(state, player);
-    const keeps = (m: (typeof moves)[number]) =>
-      formationProgress(applyLegalMove(state, player, m), player) >= before;
-    const mine = moves.filter((m) => (m.avatar ?? m.option.pieceKind) === kind);
-    if (mine.length === 0 || mine.some(keeps)) return null;
-    return moves.some(keeps) ? { player, kind } : null;
-  }, [state]);
+  const lotusLeaveWarning = useMemo(() => getLotusLeaveWarning(state), [state]);
 
   // PLAY WITH BUDDHA — SHOW ME. Qué debe pulsar en pantalla para que un
   // principiante sepa qué tocar, sin leer nada. Todo sale de
@@ -1157,7 +1141,7 @@ const carriedNidana = state.avatarNidana[player][piece.kind];
             ? " bwbPulsePiece bwbPulseGold"
             : ""
         }${
-          state.consolidatedAvatars[player]?.[piece.kind] && realmFromPos(piece.pos) === "HUMAN"
+          lotusVisualState(state, player, piece.kind) === "fulfilled"
             ? " avatarFulfilled"
             : ""
         }${
@@ -1213,7 +1197,7 @@ style={{
           src={lotusSeal}
           alt="lotus"
           className={`avatarLotusBadge ${
-            realmFromPos(piece.pos) === "HUMAN" ? "lotusFulfilled" : "lotusWaiting"
+            lotusVisualState(state, player, piece.kind) === "fulfilled" ? "lotusFulfilled" : "lotusWaiting"
           }`}
           draggable={false}
           onPointerDown={(e) => e.stopPropagation()}
@@ -1223,7 +1207,7 @@ style={{
           }}
         />
       )}
-      {!state.consolidatedAvatars[player]?.[piece.kind] && piece.everCaptured && (
+      {lotusVisualState(state, player, piece.kind) === "lost" && (
         <img
           src={lotusSeal}
           alt=""

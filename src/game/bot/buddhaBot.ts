@@ -223,6 +223,12 @@ export function chooseBotMove(
   // entre las que NO sacan de Humanos a un Avatar con loto (si existe
   // alguna). Antes, más de la mitad de las pérdidas de progreso venían de
   // aquí aunque hubiera otra jugada.
+  // 5 dic 2026 (premortem, autopsia del final) — nunca dejar pasar una
+  // victoria inmediata por una jugada al azar: antes, ~1 de cada 4
+  // Dharma 777 que ganaban la partida en el acto se perdía así.
+  for (const a of actions) {
+    if (applyBotAction(s, p, a).winner === p) return { action: a, score: 100000 };
+  }
   const before = formationProgress(s, p);
   const allPlain = actions.filter((a) => a.kind === "move");
   const keeping = allPlain.filter((a) => formationProgress(applyBotAction(s, p, a), p) >= before);
