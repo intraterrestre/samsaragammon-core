@@ -25,7 +25,7 @@ export function getEvolutionClockDisplay(
   const rollsInStage =
     state.globalRollCount -
     (state.realmProgress[player].stageStartedAtRoll ?? 0);
-  const required = requiredRollsForNextAvatar(step);
+  const required = requiredRollsForNextAvatar(step, state.evolutionPace);
   const progress = Math.max(0, Math.min(rollsInStage, required));
 
   if (step === 1) return `6 · ${progress} · _`;

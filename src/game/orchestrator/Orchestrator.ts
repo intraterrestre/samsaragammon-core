@@ -16,6 +16,9 @@ export type TransitionId =
 
 export const EARLY_EVOLUTION_ROLLS = 6;
 export const LATE_EVOLUTION_ROLLS = 7;
+// 5 dic 2026 — premortem «que fluya»: ritmo de nacimientos del modo FLUJO
+// (lances globales). Provisional hasta cerrar la simulación de bots.
+export const FLOW_PACE = { early: 3, late: 4 } as const;
 
 const STEP_TO_TRANSITION: Record<number, TransitionId> = {
   1: "bruno_to_margot",
@@ -25,8 +28,13 @@ const STEP_TO_TRANSITION: Record<number, TransitionId> = {
   5: "rufus_to_whitman",
 };
 
-export function requiredRollsForNextAvatar(currentStep: number): number {
-  return currentStep <= 2 ? EARLY_EVOLUTION_ROLLS : LATE_EVOLUTION_ROLLS;
+export function requiredRollsForNextAvatar(
+  currentStep: number,
+  pace?: { early: number; late: number }
+): number {
+  const early = pace?.early ?? EARLY_EVOLUTION_ROLLS;
+  const late = pace?.late ?? LATE_EVOLUTION_ROLLS;
+  return currentStep <= 2 ? early : late;
 }
 
 export function evaluateOrchestrator(
@@ -46,7 +54,7 @@ export function evaluateOrchestrator(
   const rollsInCurrentStage =
     state.globalRollCount - (realmProgress.stageStartedAtRoll ?? 0);
 
-  if (rollsInCurrentStage < requiredRollsForNextAvatar(currentStep)) {
+  if (rollsInCurrentStage < requiredRollsForNextAvatar(currentStep, state.evolutionPace)) {
     return { event: "NONE" };
   }
 

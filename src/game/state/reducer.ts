@@ -62,6 +62,7 @@ export type Action =
   | { type: "SET_MULTIPLAYER_STATE"; state: GameState }
   | { type: "SET_GENESIS_UI_COMPLETE" }
   | { type: "SET_TUTORIAL_MODE"; on: boolean }
+  | { type: "SET_FLOW_START"; pace: { early: number; late: number } }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
   | { type: "TESTER_SCENARIO"; name: TesterScenario }
@@ -575,7 +576,24 @@ function reducerCore(state: GameState, action: Action): GameState {
         gameId: makeGameId(),
         // Reiniciar dentro de PLAY WITH BUDDHA sigue siendo tutorial.
         tutorialMode: state.tutorialMode ?? false,
+        // El ritmo «que fluya» se conserva al reiniciar (App vuelve a
+        // aplicar SET_FLOW_START para poner a Bruno en el tablero).
+        evolutionPace: state.evolutionPace,
       };
+
+    case "SET_FLOW_START": {
+      // 5 dic 2026 — premortem «que fluya»: la partida empieza con Bruno
+      // ya en el tablero (mismo estado válido que TESTER_SKIP_TO_STEP 1) y
+      // con el reloj de nacimientos acelerado. Solo en una partida nueva.
+      if (state.brunoRevealed || state.globalRollCount > 0) {
+        return state.evolutionPace ? state : { ...state, evolutionPace: action.pace };
+      }
+      const withBruno = reducer(
+        { ...state, genesisUIComplete: true },
+        { type: "TESTER_SKIP_TO_STEP", step: 1 }
+      );
+      return { ...withBruno, evolutionPace: action.pace };
+    }
 
     case "SET_TUTORIAL_MODE":
       // Sin cambio real, mismo objeto: no dispara sync ni renders.

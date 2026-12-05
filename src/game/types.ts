@@ -538,6 +538,10 @@ export type GameState = {
   // 3 oct 2026 — PLAY WITH BUDDHA (partida de tutorial, local). Solo
   // acorta la espera de Bruno (ver Orchestrator.evaluateGenesisToBruno).
   tutorialMode?: boolean;
+  // 5 dic 2026 — premortem «que fluya»: lances globales entre nacimientos
+  // de Avatar. Sin definir = canon (6 hasta Oriol, 7 después). Va en el
+  // estado para que en partidas a distancia ambos jugadores compartan reloj.
+  evolutionPace?: { early: number; late: number };
 
   // v49 — Venenos como impulsos (Rooster/Snake/Pig v0, RFC "physics not
   // powers" cerrado con Federico/Gemini/Chat). Marca transitoria: este

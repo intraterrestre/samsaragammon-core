@@ -1,4 +1,5 @@
 // src/App.tsx
+import { FLOW_PACE } from "./game/orchestrator/Orchestrator";
 import { isBrunoEraDone, setVideoPending } from "./UI/lessonGate";
 import type { TesterScenario } from "./game/tester/scenarios";
 import { isNarrating } from "./UI/narrator";
@@ -506,6 +507,22 @@ useEffect(() => {
     }
   };
 
+  // 5 dic 2026 — premortem «que fluya»: sin vídeos de Avatar durante la
+  // partida y Bruno en el tablero desde el primer lance, con el reloj de
+  // nacimientos acelerado (FLOW_PACE). Los vídeos NO se borran: quedan
+  // para el tráiler. ?flujo=no vuelve a la experiencia de antes.
+  const flowMode = (() => {
+    try {
+      return new URLSearchParams(window.location.search).get("flujo") !== "no";
+    } catch {
+      return true;
+    }
+  })();
+  useEffect(() => {
+    if (!flowMode || gameMode !== "local") return;
+    dispatchBase({ type: "SET_FLOW_START", pace: FLOW_PACE } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMode, genesisResetSeq]);
   // 3 oct 2026 — el reducer necesita saber si la partida es de tutorial
   // (Bruno llega antes). Se sincroniza al elegir el modo y en cada reinicio.
   useEffect(() => {
@@ -714,7 +731,7 @@ useEffect(() => {
 
   if (playedRealmIntrosRef.current[introId]) return;
   // Modo de pruebas silencioso: sin videos de Avatar.
-  if (testerSkips && testerQuiet && gameMode !== "multiplayer") {
+  if (flowMode || (testerSkips && testerQuiet && gameMode !== "multiplayer")) {
     playedRealmIntrosRef.current[introId] = true;
     return;
   }
