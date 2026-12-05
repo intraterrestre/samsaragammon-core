@@ -150,7 +150,7 @@ function play(seed: number) {
         }
       }
     }
-    if (at5 && V2.getBotActions) {
+    if (at5) {
       // ¿Tiene en Humanos un Avatar propio sin loto (candidato a 777)?
       const eligible = REALM_PIECE_ORDER.some((k) => {
         const a = s.realmPieces[pl]?.[k];
