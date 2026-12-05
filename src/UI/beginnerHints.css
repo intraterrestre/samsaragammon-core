@@ -908,3 +908,50 @@ body.bwb-hl-options .moveOptionsPanel::after { font-size: 30px; }
   top: calc(max(8px, env(safe-area-inset-top)) + 84px);
   border-color: #e8b06a;
 }
+
+/* 5 dic 2026 — premortem «el tablero comunica». Estados del loto, solo
+   visuales, sin carteles (ver Board.tsx, lotusLeaveWarning):
+   A cumplido (loto + Humanos): loto dorado y halo dorado en la ficha.
+   B en espera (loto, fuera de Humanos): loto apagado.
+   D sin loto (capturado antes de ganarlo): loto vacío y discontinuo.
+   C aviso: el halo late si eliges un cumplido que solo puede salir. */
+.avatarLotusBadge.lotusFulfilled {
+  box-shadow: 0 0 9px rgba(255, 200, 80, 0.95);
+  filter: sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15);
+}
+.avatarLotusBadge.lotusWaiting {
+  background: rgba(30, 30, 36, 0.8);
+  box-shadow: none;
+  filter: grayscale(1) brightness(0.9);
+  opacity: 0.75;
+}
+.avatarLotusBadge.lotusLost {
+  background: transparent;
+  box-shadow: none;
+  border: 2px dashed rgba(255, 214, 102, 0.85);
+  filter: sepia(1) saturate(3) brightness(1.1);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.realmPieceToken.avatarFulfilled::before {
+  content: "";
+  position: absolute;
+  /* la moneda se dibuja algo por encima del centro de su caja */
+  inset: -11px -7px -3px -7px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 214, 102, 0.95);
+  box-shadow: 0 0 10px rgba(255, 200, 80, 0.85), inset 0 0 6px rgba(255, 200, 80, 0.45);
+  pointer-events: none;
+  z-index: -1;
+}
+.realmPieceToken.avatarFulfilledWarn::before {
+  border-style: dashed;
+  animation: lotusHaloWarn 0.9s ease-in-out infinite;
+}
+@keyframes lotusHaloWarn {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .realmPieceToken.avatarFulfilledWarn::before { animation: none; opacity: 0.45; }
+}

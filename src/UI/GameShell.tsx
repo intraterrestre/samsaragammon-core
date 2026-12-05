@@ -41,7 +41,7 @@ import { REALM_PIECE_ORDER } from "../game/types";
 import bigHeadWhite from "../assets/master/bighead-school/bighead-school-white.png";
 import bigHeadBlack from "../assets/master/bighead-school/bighead-school-black.png";
 import { chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
-  botProposeTrade, type BotLevel } from "../game/bot/buddhaBot";
+  botProposeTrade, botWantsSnakeBet, type BotLevel } from "../game/bot/buddhaBot";
 import { AVATAR_ORDER } from "../game/historicalClock";
 import { ACTOR_PROFILES } from "../game/actors/actorProfiles";
 
@@ -1324,6 +1324,9 @@ const isBotTurn = !!botPlayer && state.turn === botPlayer && !state.winner;
 // 20 nov 2026 — negociación de Buddha: cuándo propuso por última vez y qué
 // tratos suyos rechazaste (para no insistir).
 const lastBotProposalRef = React.useRef(-99);
+// 5 dic 2026 — Square Karma 666 de Buddha: cuándo lo pidió por última vez
+// (como mucho uno cada 3 turnos suyos, igual que los tratos de Fandango).
+const lastBotBetRef = React.useRef(-99);
 const botAnsweredTradeAtRef = React.useRef(0);
 const botRefusedTradesRef = React.useRef<Set<string>>(new Set());
 const prevTradeRef = React.useRef(state.pendingTrade);
@@ -1383,6 +1386,24 @@ React.useEffect(() => {
         if (prop) {
           lastBotProposalRef.current = s.turnIndex;
           onSendTradeOffer(me, prop.offer, prop.want);
+        }
+      }
+      // 5 dic 2026 — premortem: Buddha también aprovecha el 666 cuando
+      // tiene en Humanos un Avatar capturado sin loto (botWantsSnakeBet).
+      // Misma acción y mismas condiciones que tiene el jugador; tú
+      // contestas en tu turno. No cambia reglas ni dados.
+      const s2 = botStateRef.current;
+      if (
+        s2.turn === me &&
+        s2.phase === "idle" &&
+        !s2.pendingSnakeBet &&
+        !s2.snakeBet &&
+        s2.turnIndex - lastBotBetRef.current >= 6
+      ) {
+        const bet = botWantsSnakeBet(s2, me, botLevel);
+        if (bet) {
+          lastBotBetRef.current = s2.turnIndex;
+          onRequestSnakeBet(me, bet.targetAvatar, bet.stake);
         }
       }
       handleRollWithPopup();

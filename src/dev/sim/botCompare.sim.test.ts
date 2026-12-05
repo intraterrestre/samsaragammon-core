@@ -22,7 +22,9 @@ const N = Number(env.SIM_N ?? 20);
 const SEED0 = Number(env.SIM_SEED0 ?? 1000);
 const OUT = env.SIM_OUT ?? "/dev/stdout";
 const MAX_TURNS = 900;
-const LEVELS: Record<PlayerId, V2.BotLevel> = { P1: "normal", P2: "easy" };
+// SIM_LEVELS="normal,easy" (por defecto) o "normal,normal" (el Buddha único).
+const [L1, L2] = (env.SIM_LEVELS ?? "normal,easy").split(",") as V2.BotLevel[];
+const LEVELS: Record<PlayerId, V2.BotLevel> = { P1: L1, P2: L2 };
 const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
 const orig = { log: console.log, warn: console.warn, info: console.info, random: Math.random };

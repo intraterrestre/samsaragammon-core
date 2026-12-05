@@ -10,7 +10,9 @@ import {
   getMovablePieces,
   getUsefulVenomsForAvatar,
   isPhase2,
+  getAllLegalMoves,
 } from "./rules/legalMoves";
+import { applyLegalMove, formationProgress } from "./bot/buddhaBot";
 import "../UI/beginnerHints.css";
 import { canonicalRealmFromPos } from "../UI/realm";
 import { REALM_AVATAR_NAME } from "./realmAvatarNames";
@@ -272,6 +274,30 @@ export function Board({
   pulseBuddha = false,
   onHoverOption,
 }: Props){
+
+  // 5 dic 2026 — premortem «el tablero comunica»: estado visual del loto.
+  //   A cumplido  — loto + en Humanos: halo dorado (cuenta para el 6/6).
+  //   B en espera — loto ganado pero fuera de Humanos: loto apagado.
+  //   D sin loto  — capturado antes de su loto: loto vacío (666/777).
+  //   C aviso     — eliges un Avatar cumplido cuyas jugadas lo sacarían
+  //                 de Humanos teniendo otra que no: el halo late. No
+  //                 prohíbe nada ni muestra carteles. Solo visual.
+  const lotusLeaveWarning = useMemo(() => {
+    const player = state.turn;
+    if (state.phase !== "rolled" || state.winner) return null;
+    const kind = state.selectedPiece[player] as RealmPieceKind | undefined;
+    const piece = kind ? state.realmPieces[player]?.[kind] : undefined;
+    if (!kind || !piece?.unlocked || piece.inLimbo) return null;
+    if (!state.consolidatedAvatars[player]?.[kind]) return null;
+    if (realmFromPos(piece.pos) !== "HUMAN") return null;
+    const before = formationProgress(state, player);
+    const moves = getAllLegalMoves(state, player);
+    const keeps = (m: (typeof moves)[number]) =>
+      formationProgress(applyLegalMove(state, player, m), player) >= before;
+    const mine = moves.filter((m) => (m.avatar ?? m.option.pieceKind) === kind);
+    if (mine.length === 0 || mine.some(keeps)) return null;
+    return moves.some(keeps) ? { player, kind } : null;
+  }, [state]);
 
   // PLAY WITH BUDDHA — SHOW ME. Qué debe pulsar en pantalla para que un
   // principiante sepa qué tocar, sin leer nada. Todo sale de
@@ -1130,6 +1156,14 @@ const carriedNidana = state.avatarNidana[player][piece.kind];
           highlightAvatars.some((h) => h.player === player && h.kind === piece.kind)
             ? " bwbPulsePiece bwbPulseGold"
             : ""
+        }${
+          state.consolidatedAvatars[player]?.[piece.kind] && realmFromPos(piece.pos) === "HUMAN"
+            ? " avatarFulfilled"
+            : ""
+        }${
+          lotusLeaveWarning?.player === player && lotusLeaveWarning.kind === piece.kind
+            ? " avatarFulfilledWarn"
+            : ""
         }`}
 style={{
   left: stackedPosition.left,
@@ -1178,13 +1212,24 @@ style={{
         <img
           src={lotusSeal}
           alt="lotus"
-          className="avatarLotusBadge"
+          className={`avatarLotusBadge ${
+            realmFromPos(piece.pos) === "HUMAN" ? "lotusFulfilled" : "lotusWaiting"
+          }`}
           draggable={false}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             setEnlargedLotus(piece.kind);
           }}
+        />
+      )}
+      {!state.consolidatedAvatars[player]?.[piece.kind] && piece.everCaptured && (
+        <img
+          src={lotusSeal}
+          alt=""
+          aria-hidden="true"
+          className="avatarLotusBadge lotusLost"
+          draggable={false}
         />
       )}
       {carriedNidana && (
