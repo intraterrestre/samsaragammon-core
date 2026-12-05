@@ -542,6 +542,10 @@ export type GameState = {
   // de Avatar. Sin definir = canon (6 hasta Oriol, 7 después). Va en el
   // estado para que en partidas a distancia ambos jugadores compartan reloj.
   evolutionPace?: { early: number; late: number };
+  // 5 dic 2026 — SOLO SIMULACIÓN (premortem, variantes de reglas). El juego
+  // público nunca define este campo: sin él, todas las reglas son las
+  // actuales. Ver src/dev/sim/ruleVariants.sim.test.ts.
+  ruleVariants?: RuleVariants;
 
   // v49 — Venenos como impulsos (Rooster/Snake/Pig v0, RFC "physics not
   // powers" cerrado con Federico/Gemini/Chat). Marca transitoria: este
@@ -554,4 +558,21 @@ export type GameState = {
   // verdad (se haya movido por elección propia o porque Pig lo forzó —
   // el "susto" dura un solo Avatar-turno, no una vuelta completa).
   justReturnedFromMara: Record<PlayerId, Partial<Record<RealmPieceKind, boolean>>>;
+};
+/** Variantes experimentales de reglas, solo para simulaciones (premortem 5 dic 2026). */
+export type RuleVariants = {
+  /** Se puede pasar si TODAS las jugadas sacarían de Humanos un Avatar cumplido (la simulación valida la condición). */
+  passToKeepFormation?: boolean;
+  /** Turnos del apostador que dura un 666 (actual: 3). */
+  bet666Rounds?: number;
+  /** El 666 se gana con cualquier captura de Avatar rival, no solo con la Serpiente. */
+  bet666AnyCapture?: boolean;
+  /** 777 sin exigir que el rival ya tenga a Whitman. */
+  d777NoWhitman?: boolean;
+  /** 777 al perdonar un Avatar rival en cualquier reino, no solo en Humanos. */
+  d777AnyRealm?: boolean;
+  /** 777 puede dar el loto a un Avatar propio fuera de Humanos (tendrá que entrar). */
+  d777TargetAnywhere?: boolean;
+  /** Escudo de Nidana: si el Avatar protegido estaba en Humanos, se queda en Humanos. */
+  shieldKeepsHumans?: boolean;
 };

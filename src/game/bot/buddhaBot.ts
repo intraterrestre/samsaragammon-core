@@ -85,7 +85,10 @@ function sideScore(s: GameState, p: PlayerId): number {
       continue;
     }
     score += (track - distToHumans(a.pos, p, track)) * 2.2;
-    if (a.everCaptured) score -= 8; // ya no florecerá solo al llegar
+    // 5 dic 2026 (premortem) — un loto ganado fuera de Humanos vale: le
+    // basta entrar para contar. Antes no se valoraba nada.
+    if (s.consolidatedAvatars?.[p]?.[kind]) score += 30;
+    else if (a.everCaptured) score -= 8; // ya no florecerá solo al llegar
     const stacked = (occupancy.get(a.pos) ?? 0) >= 2;
     if (stacked) score += 6;
     else score -= threatsOn(s, a.pos, p) * 5;

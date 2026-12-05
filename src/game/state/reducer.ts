@@ -133,7 +133,7 @@ export type Action =
   // su turno. Antes de esto no había salida: ROLL quedaba bloqueado con
   // phase "rolled" y la partida se congelaba. "player" viaja explícito,
   // igual que en las acciones del Buda.
-  | { type: "PASS_NO_MOVES"; player: PlayerId };
+  | { type: "PASS_NO_MOVES"; keepFormation?: boolean; player: PlayerId };
 
 const otherPlayer = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
@@ -1016,7 +1016,7 @@ function reducerCore(state: GameState, action: Action): GameState {
         snakeBet: {
           byPlayer: pending.byPlayer,
           targetAvatar: pending.targetAvatar,
-          roundsLeft: SNAKE_BET_ROUNDS,
+          roundsLeft: state.ruleVariants?.bet666Rounds ?? SNAKE_BET_ROUNDS,
           stake,
         },
       };
@@ -1109,7 +1109,10 @@ function reducerCore(state: GameState, action: Action): GameState {
       if (player !== state.turn) return state;
       // Solo si de verdad no existe ninguna jugada: mismo motor con el
       // que CONSCIOUS_MOVE valida cada jugada (via legalMoves.ts).
-      if (hasAnyLegalMove(state, player)) return state;
+      // SOLO SIMULACIÓN (ruleVariants.passToKeepFormation): pase permitido
+      // para no sacar de Humanos un Avatar cumplido; la simulación solo lo
+      // pide cuando todas las jugadas reducirían el 6/6.
+      if (hasAnyLegalMove(state, player) && !(state.ruleVariants?.passToKeepFormation && action.keepFormation)) return state;
 
       // Termina un turno normal: el tiempo avanza (turnIndex, ciclo,
       // turno de 666) y no ocurre nada de lo que describe una jugada
@@ -2259,7 +2262,22 @@ if (capturedAvatarVacatedPos !== null) {
   if (shieldedNidana !== null && shieldedAvatarKind !== null) {
     const survivorKind = shieldedAvatarKind;
     const survivor = nextPiecesRealm[opp][survivorKind]!;
-    const survivorPos = findEmptySpawnPos(
+    // SOLO SIMULACIÓN (ruleVariants.shieldKeepsHumans): el protegido que
+    // estaba en Humanos se queda en una casilla de Humanos sin fichas
+    // rivales (puede apilarse con las suyas).
+    const keepInHumans =
+      state.ruleVariants?.shieldKeepsHumans && realmFromPos(vacatedPos) === "HUMAN"
+        ? (Array.from({ length: state.trackSize }, (_, i) => i).find((pos) => {
+            if (pos === vacatedPos || realmFromPos(pos) !== "HUMAN") return false;
+            const rivalHere =
+              REALM_PIECE_ORDER.some((k) => {
+                const p = nextPiecesRealm[me]?.[k];
+                return p && p.unlocked && !p.inLimbo && p.pos === pos;
+              }) || BASE_PIECES.some((k) => !nextPieces[me][k].inLimbo && nextPieces[me][k].pos === pos);
+            return !rivalHere;
+          }) ?? null)
+        : null;
+    const survivorPos = keepInHumans ?? findEmptySpawnPos(
       {
         pieces: nextPieces,
         realmPieces: nextPiecesRealm,
@@ -2452,7 +2470,9 @@ if (!didCapture) {
         const capturedByThisSnake =
           didCapture &&
           capturedWasAvatar &&
-          (option.venomId === "snake" || option.pieceKind === "snake");
+          (option.venomId === "snake" ||
+            option.pieceKind === "snake" ||
+            !!state.ruleVariants?.bet666AnyCapture);
 
         if (isBettorMoving && capturedByThisSnake) {
           // SNAKE BET WON — el Avatar objetivo queda consolidado.

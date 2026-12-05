@@ -40,8 +40,9 @@ export function getDharma777Opportunity(
   });
   if (!capturedAvatar) return null; // era un Veneno, no un Avatar — no aplica
 
-  if (realmFromPos(option.toPos) !== "HUMAN") return null;
-  if (state.realmProgress[rival].currentRealmStep !== 6) return null;
+  const v = state.ruleVariants;
+  if (!v?.d777AnyRealm && realmFromPos(option.toPos) !== "HUMAN") return null;
+  if (!v?.d777NoWhitman && state.realmProgress[rival].currentRealmStep !== 6) return null;
 
   return capturedAvatar;
 }
@@ -62,7 +63,7 @@ export function getDharma777EligibleTargets(
   return REALM_PIECE_ORDER.filter((kind) => {
     const piece = state.realmPieces[player]?.[kind];
     if (!piece || !piece.unlocked || piece.inLimbo) return false;
-    if (realmFromPos(piece.pos) !== "HUMAN") return false;
+    if (!state.ruleVariants?.d777TargetAnywhere && realmFromPos(piece.pos) !== "HUMAN") return false;
     if (state.consolidatedAvatars[player]?.[kind]) return false;
     return true;
   });
