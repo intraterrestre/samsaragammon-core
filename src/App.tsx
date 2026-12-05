@@ -420,19 +420,10 @@ useEffect(() => {
   // nada de la ayuda debe viajar ni alterar las reglas.
   const [beginnerMode, setBeginnerMode] = useState(false);
   // 15 nov 2026 — en JUEGA CON BUDDHA, Buddha (bot) juega las negras.
-  // El nivel se recuerda en este navegador.
-  const [botLevel, setBotLevelState] = useState<BotLevel>(() => {
-    try {
-      const v = localStorage.getItem("sg.botLevel");
-      return v === "easy" || v === "hard" ? v : "normal";
-    } catch {
-      return "normal";
-    }
-  });
-  const setBotLevel = (level: BotLevel) => {
-    setBotLevelState(level);
-    try { localStorage.setItem("sg.botLevel", level); } catch {}
-  };
+  // 5 dic 2026 — Federico: sin niveles de dificultad. Un único Buddha que
+  // juega razonablemente bien (bot V2, nivel interno "normal"): el azar ya
+  // pone la incertidumbre. Los demás niveles quedan solo para simulaciones.
+  const botLevel: BotLevel = "normal";
   // true solo mientras el propio bot dispara una acción (ver onBotAct):
   // así los clics humanos en el turno de Buddha no hacen nada.
   // 16 nov 2026 — "Ayudas" (lecciones, pulsos, instrucciones del Buda Azul).
@@ -1530,8 +1521,6 @@ useEffect(() => {
         setBeginnerMode(false);
         setGameMode("local");
       }}
-      botLevel={botLevel}
-      onBotLevel={setBotLevel}
       busyText={joiningInvite ? t("lobby.joining") : null}
       helpsOff={helpsOff}
       onHelpsOff={setHelpsOff}

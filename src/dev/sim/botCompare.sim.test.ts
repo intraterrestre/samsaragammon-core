@@ -7,7 +7,6 @@
 //     npx vitest run src/dev/sim/botCompare.sim.test.ts
 // SIM_PACE: "actual" (Génesis + 6/7) o "early/late" con Bruno desde el inicio.
 import { it, beforeAll, afterAll } from "vitest";
-import { appendFileSync } from "node:fs";
 import { reducer } from "../../game/state/reducer";
 import { initialState } from "../../game/state/state";
 import * as V2 from "../../game/bot/buddhaBot";
@@ -15,6 +14,7 @@ import * as V1 from "../../game/bot/buddhaBotV1";
 import { getAllLegalMoves } from "../../game/rules/legalMoves";
 import type { GameState, PlayerId } from "../../game/types";
 
+const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
 const env = (globalThis as any).process.env as Record<string, string | undefined>;
 const BOT = env.SIM_BOT === "v1" ? "v1" : "v2";
 const PACE = env.SIM_PACE ?? "3/4";
@@ -67,13 +67,13 @@ function play(seed: number) {
     const pl = s.turn, opp = other(pl);
 
     // Respuestas pendientes del rival, en su turno (como en la app).
-    if (s.pendingTrade && s.pendingTrade.byPlayer !== pl) {
+    if (s.pendingTrade && s.pendingTrade.fromPlayer !== pl) {
       const t = s.pendingTrade;
       if (bot.botAnswersTrade(LEVELS[pl], s, pl) === "accept") {
         s = reducer(s, { type: "ACCEPT_TRADE_OFFER", by: pl } as never); f.accepted++;
       } else {
         s = reducer(s, { type: "REFUSE_TRADE_OFFER", by: pl } as never); f.refused++;
-        refused[t.byPlayer].add(`${t.offer}|${t.want}`);
+        refused[t.fromPlayer].add(`${t.offer}|${t.want}`);
       }
     }
     if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
