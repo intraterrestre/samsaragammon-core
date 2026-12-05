@@ -77,6 +77,11 @@ function sideScore(s: GameState, p: PlayerId): number {
     if (isHuman(a.pos)) {
       score += 45;
       if (s.consolidatedAvatars?.[p]?.[kind]) score += 70;
+      // 5 dic 2026 (premortem) — Humanos no es refugio: un Avatar solo
+      // allí puede ser capturado. Dos o más propios en la misma casilla
+      // quedan protegidos (regla 2+), así que el bot aprende a apilarse.
+      if ((occupancy.get(a.pos) ?? 0) >= 2) score += 12;
+      else score -= threatsOn(s, a.pos, p) * 6;
       continue;
     }
     score += (track - distToHumans(a.pos, p, track)) * 2.2;
@@ -93,6 +98,14 @@ function sideScore(s: GameState, p: PlayerId): number {
     else score += (track - distToHumans(pc.pos, p, track)) * 0.25;
   }
   return score;
+}
+
+/** Avatares de `p` con loto y físicamente en Humanos (lo que cuenta para el 6/6). */
+export function formationProgress(s: GameState, p: PlayerId): number {
+  return REALM_PIECE_ORDER.filter((k) => {
+    const a = s.realmPieces[p]?.[k];
+    return !!a && a.unlocked && !a.inLimbo && isHuman(a.pos) && !!s.consolidatedAvatars?.[p]?.[k];
+  }).length;
 }
 
 /** Puntuación del estado desde el punto de vista de `p` (más alto = mejor para p). */
@@ -205,7 +218,15 @@ export function chooseBotMove(
   if (actions.length === 0) return null;
   if (actions.length === 1) return { action: actions[0], score: 0 };
 
-  const plainMoves = actions.filter((a) => a.kind === "move");
+  // 5 dic 2026 (premortem) — Fácil y Normal siguen jugando a veces algo
+  // cualquiera, pero entienden el objetivo: esas jugadas al azar se eligen
+  // entre las que NO sacan de Humanos a un Avatar con loto (si existe
+  // alguna). Antes, más de la mitad de las pérdidas de progreso venían de
+  // aquí aunque hubiera otra jugada.
+  const before = formationProgress(s, p);
+  const allPlain = actions.filter((a) => a.kind === "move");
+  const keeping = allPlain.filter((a) => formationProgress(applyBotAction(s, p, a), p) >= before);
+  const plainMoves = keeping.length > 0 ? keeping : allPlain;
   if (level === "easy" && rand() < 0.5) {
     return { action: plainMoves[Math.floor(rand() * plainMoves.length)], score: 0 };
   }
@@ -299,6 +320,50 @@ export function botProposeTrade(
       if (refused.has(`${offer}|${want}`)) continue;
       return { offer, want };
     }
+  }
+  return null;
+}
+
+/**
+ * 5 dic 2026 (premortem) — Buddha pide Square Karma 666 cuando tiene en
+ * Humanos un Avatar sin loto que ya fue capturado (la llegada limpia ya
+ * no le da loto: solo el 666 o el 777 lo recuperan). Apuesta las 2
+ * Nidanas que menos le duelen (fuera de sus enlaces si puede).
+ *   Fácil  — a veces (aprovecha la oportunidad 1 de cada 3 veces).
+ *   Normal/Difícil — siempre que pueda.
+ * No cambia ninguna regla: solo usa la misma acción que tiene el jugador.
+ * Devuelve null si no hay oportunidad.
+ */
+export function botWantsSnakeBet(
+  s: GameState,
+  bot: PlayerId,
+  level: BotLevel,
+  rand: () => number = Math.random
+): { targetAvatar: RealmPieceKind; stake: [NidanaId, NidanaId] } | null {
+  const opp = snakeBetOpportunity(s, bot);
+  if (!opp) return null;
+  if (level === "easy" && rand() >= 1 / 3) return null;
+  return opp;
+}
+
+/** ¿Puede `p` pedir un 666 ahora mismo? (mismas condiciones que el reducer). */
+export function snakeBetOpportunity(
+  s: GameState,
+  p: PlayerId
+): { targetAvatar: RealmPieceKind; stake: [NidanaId, NidanaId] } | null {
+  if (s.turn !== p || s.pendingSnakeBet || s.snakeBet) return null;
+  const mine = Object.values(s.avatarNidana[p] ?? {}).filter(Boolean) as NidanaId[];
+  if (mine.length < 2) return null;
+  const lows = nidanaLinkLows(s.avatarNidana[p]);
+  const inLink = (id: NidanaId) => lows.some((l) => nidanaNumber(id) === l || nidanaNumber(id) === l + 1);
+  const ordered = [...mine.filter((id) => !inLink(id)), ...mine.filter(inLink)];
+  const stake: [NidanaId, NidanaId] = [ordered[0], ordered[1]];
+  for (const kind of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[p]?.[kind];
+    if (!a?.unlocked || a.inLimbo || !a.everCaptured) continue;
+    if (s.consolidatedAvatars?.[p]?.[kind]) continue;
+    const next = reducer(s, { type: "REQUEST_SNAKE_BET", player: p, targetAvatar: kind, stake } as never);
+    if (next.pendingSnakeBet) return { targetAvatar: kind, stake };
   }
   return null;
 }
