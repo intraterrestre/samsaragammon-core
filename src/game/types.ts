@@ -546,6 +546,8 @@ export type GameState = {
   // público nunca define este campo: sin él, todas las reglas son las
   // actuales. Ver src/dev/sim/ruleVariants.sim.test.ts.
   ruleVariants?: RuleVariants;
+  /** SOLO SIMULACIÓN (d777OncePerAvatar): Avatares de cada jugador ya perdonados. */
+  forgivenAvatars?: Partial<Record<PlayerId, Partial<Record<RealmPieceKind, true>>>>;
 
   // v49 — Venenos como impulsos (Rooster/Snake/Pig v0, RFC "physics not
   // powers" cerrado con Federico/Gemini/Chat). Marca transitoria: este
@@ -571,6 +573,10 @@ export type RuleVariants = {
   d777NoWhitman?: boolean;
   /** 777 al perdonar un Avatar rival en cualquier reino, no solo en Humanos. */
   d777AnyRealm?: boolean;
+  /** 777 en Humanos o en el reino de origen del Avatar perdonado (intermedia). */
+  d777HomeRealm?: boolean;
+  /** Cada Avatar rival solo puede ser perdonado una vez por partida (intermedia; se combina con d777AnyRealm). */
+  d777OncePerAvatar?: boolean;
   /** 777 puede dar el loto a un Avatar propio fuera de Humanos (tendrá que entrar). */
   d777TargetAnywhere?: boolean;
   /** Escudo de Nidana: si el Avatar protegido estaba en Humanos, se queda en Humanos. */

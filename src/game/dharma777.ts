@@ -6,7 +6,7 @@
 import { humansRevealed } from "./rules/humansReveal";
 import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
-import { realmFromPos } from "../UI/realm";
+import { realmFromPos, canonicalRealmFromPos } from "../UI/realm";
 
 const otherPlayer = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
@@ -41,7 +41,10 @@ export function getDharma777Opportunity(
   if (!capturedAvatar) return null; // era un Veneno, no un Avatar — no aplica
 
   const v = state.ruleVariants;
-  if (!v?.d777AnyRealm && realmFromPos(option.toPos) !== "HUMAN") return null;
+  const inHumans = realmFromPos(option.toPos) === "HUMAN";
+  const inHome = canonicalRealmFromPos(option.toPos) === capturedAvatar;
+  if (!v?.d777AnyRealm && !inHumans && !(v?.d777HomeRealm && inHome)) return null;
+  if (v?.d777OncePerAvatar && state.forgivenAvatars?.[rival]?.[capturedAvatar]) return null;
   if (!v?.d777NoWhitman && state.realmProgress[rival].currentRealmStep !== 6) return null;
 
   return capturedAvatar;

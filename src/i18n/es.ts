@@ -371,6 +371,7 @@ export const es: Dictionary = {
   "help.tapVenom": "Ahora toca {venoms} y luego una línea.",
   "help.redLine": "Una línea roja captura: esa pieza sale del Samsara durante 6 lances.",
   "help.dharma": "Round Dharma 777: puedes perdonar a un rival en Humanos y darle su loto a uno de los tuyos.",
+  "help.dharmaFree": "Round Dharma 777: puedes perdonar a un rival en cualquier reino y darle su loto a uno de los tuyos que esté en Humanos.",
   "help.collect": "Una de tus líneas cae sobre una Nidana de su propio reino: la recogería.",
 
   "win.goal": "Reúne en Humanos tus seis Avatares, cada uno con su loto.",

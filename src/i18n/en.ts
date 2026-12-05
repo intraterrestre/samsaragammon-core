@@ -380,6 +380,7 @@ export const en = {
   "help.tapVenom": "Now tap {venoms}, then a line.",
   "help.redLine": "A red line captures: that piece leaves the Samsara for 6 rolls.",
   "help.dharma": "Round Dharma 777: you may spare a rival in Humans and give one of yours its lotus instead.",
+  "help.dharmaFree": "Round Dharma 777: you may spare a rival in any realm and give its lotus to one of yours that is in Humans.",
   "help.collect": "One of your lines lands on a Nidana in its own realm: it would collect it.",
 
   // ---- ayuda: ¿cómo gano?

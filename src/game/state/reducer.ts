@@ -63,6 +63,7 @@ export type Action =
   | { type: "SET_GENESIS_UI_COMPLETE" }
   | { type: "SET_TUTORIAL_MODE"; on: boolean }
   | { type: "SET_FLOW_START"; pace: { early: number; late: number } }
+  | { type: "SET_RULE_VARIANTS"; variants: import("../types").RuleVariants | undefined }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
   | { type: "TESTER_SCENARIO"; name: TesterScenario }
@@ -579,7 +580,14 @@ function reducerCore(state: GameState, action: Action): GameState {
         // El ritmo «que fluya» se conserva al reiniciar (App vuelve a
         // aplicar SET_FLOW_START para poner a Bruno en el tablero).
         evolutionPace: state.evolutionPace,
+        // Variantes experimentales (premortem): se conservan al reiniciar.
+        ruleVariants: state.ruleVariants,
       };
+
+    case "SET_RULE_VARIANTS":
+      // 5 dic 2026 — premortem: activa variantes de reglas para probarlas
+      // jugando (rama premortem). main nunca envía esta acción.
+      return { ...state, ruleVariants: action.variants };
 
     case "SET_FLOW_START": {
       // 5 dic 2026 — premortem «que fluya»: la partida empieza con Bruno
@@ -1090,6 +1098,15 @@ function reducerCore(state: GameState, action: Action): GameState {
       return {
         ...state,
         consolidatedAvatars: nextConsolidatedAvatars,
+        // SOLO SIMULACIÓN (ruleVariants.d777OncePerAvatar): recuerda a quién se perdonó.
+        ...(state.ruleVariants?.d777OncePerAvatar
+          ? {
+              forgivenAvatars: {
+                ...state.forgivenAvatars,
+                [opp]: { ...state.forgivenAvatars?.[opp], [spareableAvatar]: true as const },
+              },
+            }
+          : {}),
         winner: didWin ? player : state.winner,
         turn: nextTurn,
         turnIndex: state.turnIndex + 1,

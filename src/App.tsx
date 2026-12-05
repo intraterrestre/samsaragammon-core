@@ -509,6 +509,25 @@ useEffect(() => {
       return true;
     }
   })();
+  // 5 dic 2026, tarde — premortem «perdonar»: versión jugable con el Round
+  // Dharma 777 en cualquier reino (no solo en Humanos). Activa por defecto
+  // en esta rama, solo en partidas locales; ?perdon=clasico vuelve a la
+  // regla actual para comparar. main no tiene esta acción.
+  const forgiveFree = (() => {
+    try {
+      return new URLSearchParams(window.location.search).get("perdon") !== "clasico";
+    } catch {
+      return true;
+    }
+  })();
+  useEffect(() => {
+    if (gameMode !== "local") return;
+    dispatchBase({
+      type: "SET_RULE_VARIANTS",
+      variants: forgiveFree ? { d777AnyRealm: true } : undefined,
+    } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMode, genesisResetSeq]);
   useEffect(() => {
     if (!flowMode || gameMode !== "local") return;
     dispatchBase({ type: "SET_FLOW_START", pace: FLOW_PACE } as never);

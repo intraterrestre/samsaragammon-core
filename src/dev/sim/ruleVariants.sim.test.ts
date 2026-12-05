@@ -11,6 +11,7 @@ import { initialState } from "../../game/state/state";
 import * as V2 from "../../game/bot/buddhaBot";
 import { getAllLegalMoves } from "../../game/rules/legalMoves";
 import { realmFromPos } from "../../UI/realm";
+import { nidanaLinkLows } from "../../game/rules/nidanaLink";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId, type RealmPieceKind, type RuleVariants } from "../../game/types";
 
 const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
@@ -33,6 +34,11 @@ export const VARIANTS: Record<string, RuleVariants | undefined> = {
   "777-cualquierReino": { d777AnyRealm: true },
   "777-lotoFuera": { d777TargetAnywhere: true },
   "nidana-quedaEnHumanos": { shieldKeepsHumans: true },
+  // 5 dic 2026, tarde — tanda «perdón»:
+  "777-libre": { d777AnyRealm: true },
+  "777-libre+666-cualquiera": { d777AnyRealm: true, bet666AnyCapture: true },
+  "777-reinoDeOrigen": { d777HomeRealm: true },
+  "777-libre-unaVez": { d777AnyRealm: true, d777OncePerAvatar: true },
 };
 
 const orig = { log: console.log, warn: console.warn, info: console.info, random: Math.random };
@@ -82,7 +88,14 @@ function play(seed: number) {
     avatarCaptures: 0, fulfilledCaptured: 0, shieldSaves: 0,
     bet: { requested: 0, won: 0, lost: 0 }, d777: { opp: 0, used: 0, usedWin: 0 },
     trades: 0, events: 0, longestDead: 0, dead10: 0, leadChanges: 0,
+    // Riqueza: lo que un jugador llega a experimentar antes del final.
+    tradesAccepted: 0, tradesRefused: 0, buddhaOffers: 0, jesus: 0,
+    nidanaPickups: 0, linkTurns: 0, linkMaraShort: 0, betsWon: 0,
+    seen: {} as Record<string, boolean>,
   };
+  const snakeStreak: Record<PlayerId, number> = { P1: 0, P2: 0 };
+  const nidanasHeld = (st: GameState) =>
+    PLAYERS.reduce((n, p) => n + Object.values(st.avatarNidana[p] ?? {}).filter(Boolean).length, 0);
   const lastProposal: Record<PlayerId, number> = { P1: -99, P2: -99 };
   const lastBet: Record<PlayerId, number> = { P1: -99, P2: -99 };
   let dead = 0;
@@ -92,9 +105,11 @@ function play(seed: number) {
     const pl = s.turn, opp = other(pl);
     let event = false;
     if (s.pendingTrade && s.pendingTrade.fromPlayer !== pl) {
-      s = V2.botAnswersTrade(LEVELS[pl], s, pl) === "accept"
-        ? reducer(s, { type: "ACCEPT_TRADE_OFFER", by: pl } as never)
-        : reducer(s, { type: "REFUSE_TRADE_OFFER", by: pl } as never);
+      if (V2.botAnswersTrade(LEVELS[pl], s, pl) === "accept") {
+        s = reducer(s, { type: "ACCEPT_TRADE_OFFER", by: pl } as never); R.tradesAccepted++; R.seen.fandango = true;
+      } else {
+        s = reducer(s, { type: "REFUSE_TRADE_OFFER", by: pl } as never); R.tradesRefused++;
+      }
       event = true;
     }
     if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
@@ -106,6 +121,9 @@ function play(seed: number) {
         lastProposal[pl] = s.turnIndex;
         s = reducer(s, { type: "SEND_TRADE_OFFER", player: pl, offer: prop.offer, want: prop.want } as never);
         R.trades++; event = true;
+        // Ofertas que Buddha (negras) le haría a un humano: cada una es una
+        // ocasión de contestar con una Señal del cielo si la rechaza.
+        if (pl === "P2") R.buddhaOffers++;
       }
     }
     if (s.turnIndex - lastBet[pl] >= 6) {
@@ -117,6 +135,8 @@ function play(seed: number) {
     }
 
     const betBefore = s.snakeBet;
+    const nidBefore = nidanasHeld(s);
+    const tradedThisTurn = R.tradesAccepted;
     const maraBefore = avatarsInMara(s), lotusBefore = lotusCount(s);
     const stepBefore = s.realmProgress.P1.currentRealmStep + s.realmProgress.P2.currentRealmStep;
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
@@ -143,17 +163,30 @@ function play(seed: number) {
       } else {
         const rolled = s;
         s = V2.applyBotAction(rolled, pl, choice.action);
-        if (choice.action.kind === "dharma777") { R.d777.used++; if (s.winner === pl) R.d777.usedWin++; event = true; }
+        if (choice.action.kind === "dharma777") { R.d777.used++; R.seen.d777 = true; if (s.winner === pl) R.d777.usedWin++; event = true; }
+        // Jesús FBI: mismo jugador usa la Serpiente dos veces seguidas, desde Oriol (como GameShell).
+        const usedSnake = s.lastMove?.player === pl && s.lastMove?.venomUsed === "snake";
+        snakeStreak[pl] = usedSnake ? snakeStreak[pl] + 1 : 0;
+        if (s.realmProgress[pl].currentRealmStep >= 3 && snakeStreak[pl] >= 2) { R.jesus++; R.seen.jesus = true; snakeStreak[pl] = 0; }
         if (myBefore >= 5 && prog(s, pl) <= 4) { R.regress5++; R.regressForced++; }
         const lost = fulfilledOppBefore.filter((k) => s.realmPieces[opp]?.[k]?.inLimbo).length;
         R.fulfilledCaptured += lost;
         if (oppBefore >= 5 && prog(s, opp) <= 4) { R.regress5++; R.regressCapture++; }
         const oppNidanasAfter = Object.values(s.avatarNidana[opp] ?? {}).filter(Boolean).length;
-        if (oppNidanasAfter < oppNidanasBefore && avatarsInMara(s) === maraBefore) R.shieldSaves++;
+        if (oppNidanasAfter < oppNidanasBefore && avatarsInMara(s) === maraBefore) { R.shieldSaves++; R.seen.escudo = true; }
       }
     }
-    if (avatarsInMara(s) > maraBefore) { R.avatarCaptures += avatarsInMara(s) - maraBefore; event = true; }
+    if (avatarsInMara(s) > maraBefore) {
+      R.avatarCaptures += avatarsInMara(s) - maraBefore; event = true; R.seen.captura = true;
+      for (const p of PLAYERS) for (const k of REALM_PIECE_ORDER) {
+        const a = s.realmPieces[p]?.[k];
+        if (a?.inLimbo && a.maraLink != null && a.maraLevel === 4) { R.linkMaraShort++; R.seen.enlace = true; }
+      }
+    }
+    if (R.tradesAccepted === tradedThisTurn && nidanasHeld(s) > nidBefore) { R.nidanaPickups += nidanasHeld(s) - nidBefore; R.seen.nidana = true; }
+    for (const p of PLAYERS) if (nidanaLinkLows(s.avatarNidana[p]).length) { R.linkTurns++; break; }
     if (betBefore && !s.snakeBet) {
+      R.seen.k666 = true;
       if (s.consolidatedAvatars[betBefore.byPlayer]?.[betBefore.targetAvatar]) R.bet.won++; else R.bet.lost++;
       event = true;
     }
@@ -180,6 +213,8 @@ function play(seed: number) {
     winnerWasFirstTo5: s.winner ? s.winner === firstTo5 : null,
     loserProgress: loser ? prog(s, loser) : null,
     ...R,
+    nidanasActivated: s.nidanasActivated.P1 + s.nidanasActivated.P2,
+    variety: Object.keys(R.seen).length,
   };
 }
 
