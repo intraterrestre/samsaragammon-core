@@ -82,7 +82,15 @@ function whatCanIDoNow(state: GameState, player: PlayerId, lang: Lang): string[]
   const captures = legal.filter((m) => m.option.meaning === "IMPACT");
   if (captures.length > 0) lines.push(t("help.redLine"));
   if (captures.some((m) => getDharma777Opportunity(state, player, m.option))) {
-    lines.push(t(state.ruleVariants?.d777AnyRealm ? "help.dharmaFree" : "help.dharma"));
+    lines.push(
+      t(
+        state.ruleVariants?.d777AnyRealm
+          ? "help.dharmaFree"
+          : state.ruleVariants?.d777HomeRealm
+            ? "help.dharmaHome"
+            : "help.dharma"
+      )
+    );
   }
   const collect = legal.some(
     (m) =>

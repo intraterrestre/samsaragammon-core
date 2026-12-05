@@ -5,7 +5,7 @@ import { reducer } from "../state/reducer";
 import { initialState } from "../state/state";
 import { getDharma777Opportunity } from "../dharma777";
 import { getAllLegalMoves } from "../rules/legalMoves";
-import { realmFromPos } from "../../UI/realm";
+import { realmFromPos, canonicalRealmFromPos } from "../../UI/realm";
 import type { GameState } from "../types";
 
 beforeAll(() => { console.log = () => {}; console.info = () => {}; console.warn = () => {}; });
@@ -38,6 +38,23 @@ describe("777 en cualquier reino (variante experimental)", () => {
     for (const name of ["final", "777", "666", "fandango"]) {
       const s = reducer(scenario(name), { type: "SET_RULE_VARIANTS", variants: { d777AnyRealm: true } } as never);
       total += outsideHumansDharma(s);
+    }
+    expect(total).toBeGreaterThan(0);
+  });
+  it("reino de origen: solo fuera de Humanos si es el reino del perdonado", () => {
+    let total = 0;
+    for (const name of ["final", "777", "666", "fandango"]) {
+      const base = reducer(scenario(name), { type: "SET_RULE_VARIANTS", variants: { d777HomeRealm: true } } as never);
+      for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+        const s = { ...base, phase: "rolled", rollOptions: [a, b] } as GameState;
+        for (const m of getAllLegalMoves(s, s.turn)) {
+          const spared = getDharma777Opportunity(s, s.turn, m.option);
+          if (spared && realmFromPos(m.option.toPos) !== "HUMAN") {
+            expect(canonicalRealmFromPos(m.option.toPos)).toBe(spared);
+            total++;
+          }
+        }
+      }
     }
     expect(total).toBeGreaterThan(0);
   });
