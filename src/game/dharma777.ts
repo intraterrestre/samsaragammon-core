@@ -7,6 +7,7 @@ import { humansRevealed } from "./rules/humansReveal";
 import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
 import { realmFromPos, canonicalRealmFromPos } from "../UI/realm";
+import { countNirvanaFormationProgress } from "./victory/nirvana";
 
 const otherPlayer = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
@@ -43,7 +44,8 @@ export function getDharma777Opportunity(
   const v = state.ruleVariants;
   const inHumans = realmFromPos(option.toPos) === "HUMAN";
   const inHome = canonicalRealmFromPos(option.toPos) === capturedAvatar;
-  if (!v?.d777AnyRealm && !inHumans && !(v?.d777HomeRealm && inHome)) return null;
+  const finalAny = !!v?.final777 && countNirvanaFormationProgress(state, player) >= 5;
+  if (!v?.d777AnyRealm && !finalAny && !inHumans && !(v?.d777HomeRealm && inHome)) return null;
   if (v?.d777OncePerAvatar && state.forgivenAvatars?.[rival]?.[capturedAvatar]) return null;
   if (!v?.d777NoWhitman && state.realmProgress[rival].currentRealmStep !== 6) return null;
 

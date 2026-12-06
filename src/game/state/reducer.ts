@@ -63,6 +63,8 @@ export type Action =
   | { type: "SET_GENESIS_UI_COMPLETE" }
   | { type: "SET_TUTORIAL_MODE"; on: boolean }
   | { type: "SET_FLOW_START"; pace: { early: number; late: number } }
+  // 6 dic 2026 — SOLO SIMULACIÓN (ruleVariants.nidanaRedeem): ver case.
+  | { type: "REDEEM_LOTUS_NIDANAS"; player: PlayerId; avatar: RealmPieceKind }
   | { type: "SET_RULE_VARIANTS"; variants: import("../types").RuleVariants | undefined }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
@@ -589,6 +591,37 @@ function reducerCore(state: GameState, action: Action): GameState {
       // jugando (rama premortem). main nunca envía esta acción.
       return { ...state, ruleVariants: action.variants };
 
+    // 6 dic 2026 (noche) — SOLO SIMULACIÓN, variante D: el jugador en su
+    // turno paga N Nidanas que porta (no las apostadas en un 666 vivo) y
+    // un Avatar propio que está en Humanos sin loto recibe su loto. Las
+    // Nidanas pagadas vuelven al tablero (como al perder un 666). No
+    // consume el turno. El juego público nunca activa la variante.
+    case "REDEEM_LOTUS_NIDANAS": {
+      const cost = state.ruleVariants?.nidanaRedeem;
+      if (!cost || state.winner) return state;
+      const { player, avatar } = action;
+      if (state.turn !== player) return state;
+      if (!humansRevealed(state)) return state;
+      const a = state.realmPieces[player]?.[avatar];
+      if (!a || !a.unlocked || a.inLimbo) return state;
+      if (realmFromPos(a.pos) !== "HUMAN") return state;
+      if (state.consolidatedAvatars[player]?.[avatar]) return state;
+      const locked: readonly NidanaId[] = state.snakeBet?.byPlayer === player ? state.snakeBet.stake ?? [] : [];
+      const carried = Object.values(state.avatarNidana[player] ?? {}).filter(
+        (id): id is NidanaId => !!id && !locked.includes(id)
+      );
+      if (carried.length < cost) return state;
+      const paid = returnStakeToBoard(state, player, carried.slice(0, cost));
+      const next: GameState = {
+        ...paid,
+        consolidatedAvatars: {
+          ...paid.consolidatedAvatars,
+          [player]: { ...paid.consolidatedAvatars[player], [avatar]: true },
+        },
+      };
+      return checkNirvana(next, player) ? { ...next, winner: player } : next;
+    }
+
     case "SET_FLOW_START": {
       // 5 dic 2026 — premortem «que fluya»: la partida empieza con Bruno
       // ya en el tablero (mismo estado válido que TESTER_SKIP_TO_STEP 1) y
@@ -1024,7 +1057,10 @@ function reducerCore(state: GameState, action: Action): GameState {
         snakeBet: {
           byPlayer: pending.byPlayer,
           targetAvatar: pending.targetAvatar,
-          roundsLeft: state.ruleVariants?.bet666Rounds ?? SNAKE_BET_ROUNDS,
+          roundsLeft:
+            state.ruleVariants?.final666 && countNirvanaFormationProgress(state, pending.byPlayer) >= 5
+              ? 6
+              : state.ruleVariants?.bet666Rounds ?? SNAKE_BET_ROUNDS,
           stake,
         },
       };
@@ -2489,7 +2525,8 @@ if (!didCapture) {
           capturedWasAvatar &&
           (option.venomId === "snake" ||
             option.pieceKind === "snake" ||
-            !!state.ruleVariants?.bet666AnyCapture);
+            !!state.ruleVariants?.bet666AnyCapture ||
+            (!!state.ruleVariants?.final666 && countNirvanaFormationProgress(state, bet.byPlayer) >= 5));
 
         if (isBettorMoving && capturedByThisSnake) {
           // SNAKE BET WON — el Avatar objetivo queda consolidado.

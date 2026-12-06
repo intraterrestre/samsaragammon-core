@@ -581,4 +581,13 @@ export type RuleVariants = {
   d777TargetAnywhere?: boolean;
   /** Escudo de Nidana: si el Avatar protegido estaba en Humanos, se queda en Humanos. */
   shieldKeepsHumans?: boolean;
+  // 6 dic 2026 (noche) — SOLO SIMULACIÓN: tres formas de ensanchar la
+  // puerta del ÚLTIMO loto (autopsia: en 5/6 el Avatar que falta casi
+  // siempre fue capturado y solo puede salvarlo el 666/777).
+  /** B — 666 de tramo final: si el apostador está en 5/6, la apuesta dura 6 turnos y vale cualquier captura de Avatar. */
+  final666?: boolean;
+  /** C — 777 de tramo final: si el jugador está en 5/6, puede perdonar en cualquier reino. */
+  final777?: boolean;
+  /** D — Nidanas: pagar N Nidanas que porta para dar el loto a un Avatar propio en Humanos sin loto. */
+  nidanaRedeem?: number;
 };

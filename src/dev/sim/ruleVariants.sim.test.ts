@@ -39,6 +39,12 @@ export const VARIANTS: Record<string, RuleVariants | undefined> = {
   "777-libre+666-cualquiera": { d777AnyRealm: true, bet666AnyCapture: true },
   "777-reinoDeOrigen": { d777HomeRealm: true },
   "777-libre-unaVez": { d777AnyRealm: true, d777OncePerAvatar: true },
+  // 6 dic 2026 (noche) — tanda «último loto», todas sobre perdón de origen:
+  "A-origen": { d777HomeRealm: true },
+  "B-origen+666final": { d777HomeRealm: true, final666: true },
+  "C-origen+777final": { d777HomeRealm: true, final777: true },
+  "D2-origen+nidanas2": { d777HomeRealm: true, nidanaRedeem: 2 },
+  "D3-origen+nidanas3": { d777HomeRealm: true, nidanaRedeem: 3 },
 };
 
 const orig = { log: console.log, warn: console.warn, info: console.info, random: Math.random };
@@ -90,7 +96,7 @@ function play(seed: number) {
     trades: 0, events: 0, longestDead: 0, dead10: 0, leadChanges: 0,
     // Riqueza: lo que un jugador llega a experimentar antes del final.
     tradesAccepted: 0, tradesRefused: 0, buddhaOffers: 0, jesus: 0,
-    nidanaPickups: 0, linkTurns: 0, linkMaraShort: 0, betsWon: 0,
+    nidanaPickups: 0, linkTurns: 0, linkMaraShort: 0, betsWon: 0, redeems: 0,
     seen: {} as Record<string, boolean>,
   };
   const snakeStreak: Record<PlayerId, number> = { P1: 0, P2: 0 };
@@ -134,6 +140,20 @@ function play(seed: number) {
       }
     }
 
+    // Variante D: si puede pagar Nidanas por el loto de un Avatar propio
+    // que está en Humanos sin loto, el bot lo hace (al empezar su turno).
+    if (s.ruleVariants?.nidanaRedeem) {
+      for (const k of REALM_PIECE_ORDER) {
+        const a = s.realmPieces[pl]?.[k];
+        if (a?.unlocked && !a.inLimbo && isHuman(a.pos) && !s.consolidatedAvatars[pl]?.[k]) {
+          const before = s;
+          s = reducer(s, { type: "REDEEM_LOTUS_NIDANAS", player: pl, avatar: k } as never);
+          if (s !== before) { R.redeems++; R.seen.redime = true; event = true; }
+          break;
+        }
+      }
+      if (s.winner) break;
+    }
     const betBefore = s.snakeBet;
     const nidBefore = nidanasHeld(s);
     const tradedThisTurn = R.tradesAccepted;
