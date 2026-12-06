@@ -16,6 +16,12 @@ import { REALM_PIECE_ORDER, type GameState, type PlayerId, type RealmPieceKind }
 const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
 const env = (globalThis as any).process.env as Record<string, string | undefined>;
 const PACE = env.SIM_PACE ?? "3/4";
+// 6 dic 2026 — variante de reglas opcional (mismos nombres que ruleVariants):
+// SIM_VARIANT=origen → { d777HomeRealm: true }, libre → { d777AnyRealm: true }.
+const VARIANT = env.SIM_VARIANT ?? "clasico";
+const VARIANT_RULES: Record<string, object | undefined> = {
+  clasico: undefined, origen: { d777HomeRealm: true }, libre: { d777AnyRealm: true },
+};
 const N = Number(env.SIM_N ?? 10);
 const SEED0 = Number(env.SIM_SEED0 ?? 1000);
 const OUT = env.SIM_OUT ?? "/dev/stdout";
@@ -45,7 +51,8 @@ function start(): GameState {
     const [early, late] = PACE.split("/").map(Number);
     s = reducer(s, { type: "SET_FLOW_START", pace: { early, late } } as never);
   }
-  return s;
+  const rv = VARIANT_RULES[VARIANT];
+  return rv ? ({ ...s, ruleVariants: rv } as GameState) : s;
 }
 
 const prog = V2.formationProgress;
@@ -108,6 +115,9 @@ function play(seed: number) {
     stackedShareSum: 0, stackedShareN: 0,
     k666: { oppAt5: 0, requestedAt5: 0, betTurns: 0, betTurnsWithWin: 0, won: 0, lost: 0, oppTotal: 0 },
     k777: { opp: 0, oppAt5: 0, oppWouldWin: 0, used: 0, usedAt5: 0, notUsedChoseCapture: 0, eligibleTurnsAt5: 0 },
+    // 6 dic 2026 — qué pasa DENTRO del tramo final (desde el primer 5/6).
+    endEv: { captures: 0, trades: 0, tradesAccepted: 0, nidanas: 0, bets: 0, betsWon: 0, d777: 0, lotus: 0, leadChanges: 0, regress: 0, events: 0 },
+    preEv: { captures: 0, trades: 0, tradesAccepted: 0, nidanas: 0, bets: 0, betsWon: 0, d777: 0, lotus: 0, leadChanges: 0, regress: 0, events: 0 },
     events: 0, longestDead: 0, deadTurns10: 0, endgameTurns: 0, endgameDead10: 0, longestDeadEndgame: 0,
   };
   const lastProposal: Record<PlayerId, number> = { P1: -99, P2: -99 };
@@ -120,9 +130,11 @@ function play(seed: number) {
     let event = false;
 
     if (s.pendingTrade && s.pendingTrade.fromPlayer !== pl) {
-      s = V2.botAnswersTrade(LEVELS[pl], s, pl) === "accept"
+      const acc = V2.botAnswersTrade(LEVELS[pl], s, pl) === "accept";
+      s = acc
         ? reducer(s, { type: "ACCEPT_TRADE_OFFER", by: pl } as never)
         : reducer(s, { type: "REFUSE_TRADE_OFFER", by: pl } as never);
+      if (acc) (firstAt5Any != null ? R.endEv : R.preEv).tradesAccepted++;
       event = true;
     }
     if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
@@ -134,7 +146,7 @@ function play(seed: number) {
       if (prop) {
         lastProposal[pl] = s.turnIndex;
         s = reducer(s, { type: "SEND_TRADE_OFFER", player: pl, offer: prop.offer, want: prop.want } as never);
-        event = true;
+        event = true; (firstAt5Any != null ? R.endEv : R.preEv).trades++;
       }
     }
     // 666 con la misma cadencia que la app (1 cada 3 turnos propios).
@@ -146,7 +158,7 @@ function play(seed: number) {
         const want = V2.botWantsSnakeBet(s, pl, LEVELS[pl]);
         if (want) {
           s = reducer(s, { type: "REQUEST_SNAKE_BET", player: pl, targetAvatar: want.targetAvatar, stake: want.stake } as never);
-          if (s.pendingSnakeBet) { lastBet[pl] = s.turnIndex; event = true; if (at5) R.k666.requestedAt5++; }
+          if (s.pendingSnakeBet) { lastBet[pl] = s.turnIndex; event = true; if (at5) R.k666.requestedAt5++; (firstAt5Any != null ? R.endEv : R.preEv).bets++; }
         }
       }
     }
@@ -161,6 +173,9 @@ function play(seed: number) {
 
     const betBefore = s.snakeBet;
     const maraBefore = inMara(s), lotusBefore = lotusCount(s);
+    const nidBefore = PLAYERS.reduce((n, p) => n + Object.values(s.avatarNidana[p] ?? {}).filter(Boolean).length, 0);
+    const PH = firstAt5Any != null ? R.endEv : R.preEv;
+    const leadBefore = Math.sign(prog(s, "P1") - prog(s, "P2"));
     const stepBefore = s.realmProgress.P1.currentRealmStep + s.realmProgress.P2.currentRealmStep;
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
     const myBefore = prog(s, pl), oppBefore = prog(s, opp);
@@ -189,7 +204,7 @@ function play(seed: number) {
       s = reducer(s, { type: "PASS_NO_MOVES", player: pl } as never);
     } else {
       const rolled = s;
-      if (choice.action.kind === "dharma777") { R.k777.used++; if (myBefore === 5) R.k777.usedAt5++; event = true; }
+      if (choice.action.kind === "dharma777") { R.k777.used++; PH.d777++; if (myBefore === 5) R.k777.usedAt5++; event = true; }
       else if (dharmas.length) R.k777.notUsedChoseCapture++;
       s = V2.applyBotAction(rolled, pl, choice.action);
       const myAfter = prog(s, pl);
@@ -206,9 +221,16 @@ function play(seed: number) {
 
     // Cierre de apuesta.
     if (betBefore && !s.snakeBet) {
-      if (s.consolidatedAvatars[betBefore.byPlayer]?.[betBefore.targetAvatar]) R.k666.won++; else R.k666.lost++;
+      if (s.consolidatedAvatars[betBefore.byPlayer]?.[betBefore.targetAvatar]) { R.k666.won++; PH.betsWon++; } else R.k666.lost++;
       event = true;
     }
+    if (inMara(s) > maraBefore) PH.captures += inMara(s) - maraBefore;
+    if (lotusCount(s) > lotusBefore) PH.lotus += lotusCount(s) - lotusBefore;
+    const nidAfter = PLAYERS.reduce((n, p) => n + Object.values(s.avatarNidana[p] ?? {}).filter(Boolean).length, 0);
+    if (nidAfter > nidBefore) PH.nidanas += nidAfter - nidBefore;
+    const leadAfter = Math.sign(prog(s, "P1") - prog(s, "P2"));
+    if (leadBefore !== 0 && leadAfter !== 0 && leadAfter !== leadBefore) PH.leadChanges++;
+    if ((myBefore >= 5 && prog(s, pl) <= 4) || (oppBefore >= 5 && prog(s, opp) <= 4)) PH.regress++;
     if (inMara(s) > maraBefore || lotusCount(s) !== lotusBefore) event = true;
     if (s.realmProgress.P1.currentRealmStep + s.realmProgress.P2.currentRealmStep !== stepBefore) event = true;
     if (prog(s, pl) !== myBefore || prog(s, opp) !== oppBefore) event = true;
@@ -233,7 +255,7 @@ function play(seed: number) {
     const inEnd = firstAt5Any != null;
     if (inEnd) R.endgameTurns++;
     if (event) {
-      R.events++;
+      R.events++; PH.events++;
       if (dead >= 10) deadRun.push(dead);
       dead = 0; deadEnd = 0;
     } else {
@@ -247,7 +269,7 @@ function play(seed: number) {
     }
   }
   return {
-    seed, won: !!s.winner, winner: s.winner ?? null, turns, firstAt5Any, firstAt5,
+    variant: VARIANT, seed, won: !!s.winner, winner: s.winner ?? null, turns, firstAt5Any, firstAt5,
     endFrac: firstAt5Any != null ? (turns - firstAt5Any) / turns : null,
     ...R,
   };

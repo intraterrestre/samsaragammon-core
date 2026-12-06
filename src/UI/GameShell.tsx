@@ -591,13 +591,21 @@ const WATCHER_LINES = [
 // Buda DJ "¡oh no!" (señala la luna, te señala a ti y se tapa la cara;
 // sin frase, el cartel del video ya lo dice). Mismo disparador de
 // siempre (Serpiente 2 veces seguidas): solo cambia quién aparece.
+// 6 dic 2026 (noche) — simulaciones: el disparador se cumple ~18 veces
+// por partida. Pedido de Federico: Jesús FBI como máximo UNA vez por
+// partida (su gracia es lo inesperado) y el video de Buda "¡oh no!"
+// también una; al menos 10 lances entre una y otra. Después, nada.
 const [watcherKind, setWatcherKind] = React.useState<"jesus" | "buddha">("jesus");
 const watcherCountRef = React.useRef(0);
+const watcherLastRollRef = React.useRef(-999);
 const triggerWatcher = (forcedLine?: string) => {
   const line =
     forcedLine ??
     t(WATCHER_LINES[Math.floor(Math.random() * WATCHER_LINES.length)]);
 
+  if (watcherCountRef.current >= 2) return;
+  if (state.globalRollCount - watcherLastRollRef.current < 10) return;
+  watcherLastRollRef.current = state.globalRollCount;
   const kind = watcherCountRef.current % 2 === 0 ? "jesus" : "buddha";
   watcherCountRef.current += 1;
   setWatcherKind(kind);
