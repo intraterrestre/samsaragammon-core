@@ -602,6 +602,7 @@ function reducerCore(state: GameState, action: Action): GameState {
       const { player, avatar } = action;
       if (state.turn !== player) return state;
       if (!humansRevealed(state)) return state;
+      if (state.ruleVariants?.nidanaRedeemAt5Only && countNirvanaFormationProgress(state, player) < 5) return state;
       const a = state.realmPieces[player]?.[avatar];
       if (!a || !a.unlocked || a.inLimbo) return state;
       if (realmFromPos(a.pos) !== "HUMAN") return state;

@@ -45,6 +45,8 @@ export const VARIANTS: Record<string, RuleVariants | undefined> = {
   "C-origen+777final": { d777HomeRealm: true, final777: true },
   "D2-origen+nidanas2": { d777HomeRealm: true, nidanaRedeem: 2 },
   "D3-origen+nidanas3": { d777HomeRealm: true, nidanaRedeem: 3 },
+  "BD3-origen+666final+nidanas3": { d777HomeRealm: true, final666: true, nidanaRedeem: 3 },
+  "BD3f-origen+666final+nidanas3en5": { d777HomeRealm: true, final666: true, nidanaRedeem: 3, nidanaRedeemAt5Only: true },
 };
 
 const orig = { log: console.log, warn: console.warn, info: console.info, random: Math.random };
@@ -96,7 +98,7 @@ function play(seed: number) {
     trades: 0, events: 0, longestDead: 0, dead10: 0, leadChanges: 0,
     // Riqueza: lo que un jugador llega a experimentar antes del final.
     tradesAccepted: 0, tradesRefused: 0, buddhaOffers: 0, jesus: 0,
-    nidanaPickups: 0, linkTurns: 0, linkMaraShort: 0, betsWon: 0, redeems: 0,
+    nidanaPickups: 0, linkTurns: 0, linkMaraShort: 0, betsWon: 0, redeems: 0, redeemWins: 0,
     seen: {} as Record<string, boolean>,
   };
   const snakeStreak: Record<PlayerId, number> = { P1: 0, P2: 0 };
@@ -148,7 +150,7 @@ function play(seed: number) {
         if (a?.unlocked && !a.inLimbo && isHuman(a.pos) && !s.consolidatedAvatars[pl]?.[k]) {
           const before = s;
           s = reducer(s, { type: "REDEEM_LOTUS_NIDANAS", player: pl, avatar: k } as never);
-          if (s !== before) { R.redeems++; R.seen.redime = true; event = true; }
+          if (s !== before) { R.redeems++; R.seen.redime = true; event = true; if (s.winner === pl) R.redeemWins++; }
           break;
         }
       }

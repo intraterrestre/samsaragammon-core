@@ -590,4 +590,6 @@ export type RuleVariants = {
   final777?: boolean;
   /** D — Nidanas: pagar N Nidanas que porta para dar el loto a un Avatar propio en Humanos sin loto. */
   nidanaRedeem?: number;
+  /** D-final — nidanaRedeem solo cuando el jugador está en 5/6 (el último apego). */
+  nidanaRedeemAt5Only?: boolean;
 };
