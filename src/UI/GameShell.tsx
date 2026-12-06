@@ -37,6 +37,8 @@ import { readySplashDone } from "./readySplashState";
 import watcherVideo from "../assets/video/jesus_watch.mp4";
 // 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
 import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
+import buddhaOhNoStill from "../assets/master/buddha_ohno_still.webp";
+import buddhaWatchingStill from "../assets/master/buddha_watching_still.webp";
 import skySignVideo from "../assets/video/sky-signals.mp4";
 import type { MoveOption, PieceKind, PlayerId, RealmPieceKind, RealmPieceState } from "../game/types";
 import { REALM_PIECE_ORDER } from "../game/types";
@@ -1929,6 +1931,48 @@ React.useEffect(() => {
   // invasivo, "muy mandón"); solo la Serpiente 2 veces seguidas, arriba.
 }, [state.lastMove, oriolEntered]);
 
+// 6 dic 2026 — pedido de Federico: dos imágenes fijas de Buda DJ para
+// que el "vigilante" no sea siempre Jesús FBI, atadas a lo que más pasa
+// en una partida (capturar un Avatar):
+//   · "TE ESTOY VIENDO" (te señala)  → cuando TÚ capturas un Avatar rival
+//   · "¡OH NO!" (se tapa la cara)     → cuando te capturan un Avatar a ti
+// Con Buddha "tú" son las blancas; a distancia, tu color; en la misma
+// pantalla (sin "tú") se alternan. Para que no se vuelva repetitivo:
+// máximo 2 veces cada una por partida, nunca en la primera ocasión de
+// su tipo (así no se gastan al principio) y al menos 10 lances entre
+// una aparición y la siguiente. Imagen pequeña ~1,8 s, no para el juego.
+const [buddhaStill, setBuddhaStill] = React.useState<"ohno" | "watching" | null>(null);
+const stillStatsRef = React.useRef({
+  seen: { ohno: 0, watching: 0 },
+  shown: { ohno: 0, watching: 0 },
+  lastRoll: -999,
+  flip: 0,
+});
+const lastStillMoveAtRef = React.useRef<number | null>(state.lastMove?.at ?? null);
+React.useEffect(() => {
+  const mv = state.lastMove;
+  if (!mv || mv.at === lastStillMoveAtRef.current) return;
+  lastStillMoveAtRef.current = mv.at;
+  if (!mv.didCapture || !mv.capturedPieceKind) return;
+  if (["pig", "snake", "rooster"].includes(mv.capturedPieceKind)) return; // solo Avatares
+  const viewer: PlayerId | null = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : null);
+  const st = stillStatsRef.current;
+  let kind: "ohno" | "watching";
+  if (viewer) kind = mv.player === viewer ? "watching" : "ohno";
+  else kind = st.flip++ % 2 === 0 ? "watching" : "ohno";
+  st.seen[kind] += 1;
+  if (st.seen[kind] < 2) return;                    // nunca la primera vez
+  if (st.shown[kind] >= 2) return;                  // máximo 2 por partida
+  if (state.globalRollCount - st.lastRoll < 10) return; // espaciadas
+  st.shown[kind] += 1;
+  st.lastRoll = state.globalRollCount;
+  setBuddhaStill(kind);
+  // Sin limpieza en el return a propósito: si llega otra jugada antes de
+  // 1,8 s, la imagen debe cerrarse igual (si no, quedaría pegada).
+  window.setTimeout(() => setBuddhaStill(null), 1800);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.lastMove]);
+
 React.useEffect(() => {
   if (!currentNidana) return;
 
@@ -2383,6 +2427,16 @@ return (
       autoPlay
       muted
       playsInline
+      className="watcherVideo"
+    />
+  </div>
+)}
+
+{buddhaStill && !showWatcher && (
+  <div className="watcherOverlay">
+    <img
+      src={buddhaStill === "ohno" ? buddhaOhNoStill : buddhaWatchingStill}
+      alt=""
       className="watcherVideo"
     />
   </div>
