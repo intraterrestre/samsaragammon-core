@@ -37,12 +37,21 @@
 // .samsaraScene (directo bajo <ErrorBoundary> en App.tsx) — por eso a
 // esos nunca les pasó esto. Fix: createPortal saca el DOM de
 // VictoryScreen (video + WhatNowScreen) fuera del árbol de
-// .samsaraScene, montándolo directo en document.body — mismo criterio
-// que ya usan esos otros videos, sin tener que tocar la estructura
-// gigante de GameShell.tsx.
-import { useRef, useState } from "react";
+// v-nirvana-exit (6 dic 2026) — pedido de Federico: el video de cierre
+// pasa a ser nirvana_exit.mp4 (Buda DJ señala la luna → la luna se
+// traga la pintura → el proceso pictórico retrocede → maderas →
+// estrella → silencio → negro). champion.mp4 NO se borra, solo deja de
+// usarse acá. Tres cambios de comportamiento, ninguno toca reglas:
+//   1) Intenta arrancar CON sonido (el jugador ya interactuó durante
+//      toda la partida, así que la mayoría de navegadores lo permiten).
+//      Si el navegador lo rechaza, cae a mudo y deja el botón 🔇/🔊.
+//   2) Un toque en cualquier parte del video lo salta y va directo a
+//      "¿Y AHORA?" (el botón de sonido no cuenta como toque de salto).
+//   3) Si el video no carga (p. ej. DuckDuckGo sin audio/video), no se
+//      queda la pantalla colgada: pasa directo a "¿Y AHORA?".
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import championVideo from "../assets/video/champion.mp4";
+import exitVideo from "../assets/video/nirvana_exit.mp4";
 import type { PlayerId } from "../game/types";
 import type { FinalVestigium } from "../game/Vestigium";
 import { WhatNowScreen } from "./WhatNowScreen";
@@ -55,36 +64,54 @@ type Props = {
 
 export function VictoryScreen(props: Props) {
   const [videoEnded, setVideoEnded] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = false;
+    v.play().catch(() => {
+      // Autoplay con sonido rechazado: reintenta en mudo.
+      v.muted = true;
+      setMuted(true);
+      v.play().catch(() => setVideoEnded(true));
+    });
+  }, []);
 
   return createPortal(
     <div className="realmIntroOverlay" style={{ pointerEvents: "auto" }}>
-      <video
-        ref={videoRef}
-        className="realmIntroVideo"
-        src={championVideo}
-        autoPlay
-        playsInline
-        muted={muted}
-        onEnded={() => setVideoEnded(true)}
-      />
-
       {!videoEnded && (
+        <video
+          ref={videoRef}
+          className="realmIntroVideo"
+          src={exitVideo}
+          playsInline
+          muted={muted}
+          onEnded={() => setVideoEnded(true)}
+          onError={() => setVideoEnded(true)}
+          onClick={() => {
+            videoRef.current?.pause();
+            setVideoEnded(true);
+          }}
+          style={{ cursor: "pointer" }}
+        />
+      )}
+
+      {!videoEnded && muted && (
         <button
           type="button"
-          onClick={() => {
-            setMuted((prev) => {
-              const next = !prev;
-              if (videoRef.current) {
-                videoRef.current.muted = next;
-                if (!next) videoRef.current.play().catch(() => {});
-              }
-              return next;
-            });
+          onClick={(e) => {
+            e.stopPropagation();
+            const v = videoRef.current;
+            if (v) {
+              v.muted = false;
+              v.play().catch(() => {});
+            }
+            setMuted(false);
           }}
-          aria-label={muted ? "Activar sonido" : "Silenciar"}
-          title={muted ? "Activar sonido" : "Silenciar"}
+          aria-label="Activar sonido"
+          title="Activar sonido"
           style={{
             position: "absolute",
             right: 20,
@@ -105,7 +132,7 @@ export function VictoryScreen(props: Props) {
             pointerEvents: "auto",
           }}
         >
-          {muted ? "🔇" : "🔊"}
+          🔇
         </button>
       )}
 
