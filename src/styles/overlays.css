@@ -109,6 +109,17 @@
     0 0 30px rgba(255,255,255,0.18);
 }
 
+/* 6 dic 2026 — Buda DJ "¡oh no!" (alterna con Jesús FBI): video vertical
+   de ~5 s, así que dura más y se limita por alto para que quepa en el
+   móvil apaisado. */
+.watcherOverlay--buddha {
+  animation-duration: 5.3s;
+}
+.watcherVideo--buddha {
+  width: auto;
+  height: min(330px, 62vh);
+}
+
 .watcherText {
   margin-top: 8px;
   font-weight: 900;

@@ -35,6 +35,8 @@ import { ReadySplash } from "./ReadySplash";
 import { readySplashDone } from "./readySplashState";
 
 import watcherVideo from "../assets/video/jesus_watch.mp4";
+// 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
+import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
 import skySignVideo from "../assets/video/sky-signals.mp4";
 import type { MoveOption, PieceKind, PlayerId, RealmPieceKind, RealmPieceState } from "../game/types";
 import { REALM_PIECE_ORDER } from "../game/types";
@@ -582,15 +584,25 @@ const WATCHER_LINES = [
   "watcher.6",
 ] as const;
 
+// 6 dic 2026 — pedido de Federico: para que no se vuelva repetitivo, el
+// "vigilante" se alterna: una vez Jesús FBI (con su frase), la siguiente
+// Buda DJ "¡oh no!" (señala la luna, te señala a ti y se tapa la cara;
+// sin frase, el cartel del video ya lo dice). Mismo disparador de
+// siempre (Serpiente 2 veces seguidas): solo cambia quién aparece.
+const [watcherKind, setWatcherKind] = React.useState<"jesus" | "buddha">("jesus");
+const watcherCountRef = React.useRef(0);
 const triggerWatcher = (forcedLine?: string) => {
   const line =
     forcedLine ??
     t(WATCHER_LINES[Math.floor(Math.random() * WATCHER_LINES.length)]);
 
+  const kind = watcherCountRef.current % 2 === 0 ? "jesus" : "buddha";
+  watcherCountRef.current += 1;
+  setWatcherKind(kind);
   setWatcherLine(line);
 
   setShowWatcher(true);
-  window.setTimeout(() => setShowWatcher(false), 1800);
+  window.setTimeout(() => setShowWatcher(false), kind === "buddha" ? 5300 : 1800);
 };
 
 // Nov 2026 — SEÑALES DEL CIELO: cuando alguien rechaza una oferta "con
@@ -2362,7 +2374,7 @@ return (
       onDone={onVestigiumDone}
 
     />
-{showWatcher && (
+{showWatcher && watcherKind === "jesus" && (
   <div className="watcherOverlay">
     <div className="watcherTextTop">{watcherLine}</div>
 
@@ -2372,6 +2384,18 @@ return (
       muted
       playsInline
       className="watcherVideo"
+    />
+  </div>
+)}
+
+{showWatcher && watcherKind === "buddha" && (
+  <div className="watcherOverlay watcherOverlay--buddha">
+    <video
+      src={buddhaOhNoVideo}
+      autoPlay
+      muted
+      playsInline
+      className="watcherVideo watcherVideo--buddha"
     />
   </div>
 )}
