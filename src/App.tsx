@@ -1,6 +1,11 @@
 // src/App.tsx
 import { FLOW_PACE } from "./game/orchestrator/Orchestrator";
 import { isBrunoEraDone, setVideoPending } from "./UI/lessonGate";
+import { AvatarParade } from "./UI/AvatarParade";
+import { PARADE_ORDER, type ParadeRealm } from "./UI/paradeOrder";
+// 6 dic 2026 — premortem: los Avatares se presentan sobre la rueda sideral
+// (AvatarParade) en vez de con sus videos largos. false = vuelve a los videos.
+const USE_AVATAR_PARADE = true;
 import type { TesterScenario } from "./game/tester/scenarios";
 import { isNarrating } from "./UI/narrator";
 import React, {
@@ -225,6 +230,17 @@ export default function App() {
     (init) => ({ ...init, gameStartedAt: Date.now(), gameId: makeGameId() })
   );
 const [activeRealmIntro, setActiveRealmIntro] = useState<string | null>(null);
+// Cola de presentaciones: la inicial (los seis) y cada nacimiento se
+// muestran en orden, sin pisarse aunque lleguen casi juntas.
+type ParadeItem = { entering: ParadeRealm | null; alreadyIn: ParadeRealm[]; seq: number };
+const [paradeQueue, setParadeQueue] = useState<ParadeItem[]>([]);
+const parade = paradeQueue[0] ?? null;
+const paradeSeqRef = useRef(0);
+const pushParade = (entering: ParadeRealm | null, alreadyIn: ParadeRealm[]) => {
+  paradeSeqRef.current += 1;
+  const item = { entering, alreadyIn, seq: paradeSeqRef.current };
+  setParadeQueue((q) => [...q, item]);
+};
 const playedRealmIntrosRef = useRef<Record<string, boolean>>({});
 // v13 (10 agosto 2026) — reinicio real de Genesis. GameShell guarda su
 // propio estado local de los clics decorativos (genesisClickCount,
@@ -546,6 +562,21 @@ useEffect(() => {
   useEffect(() => {
     dispatchBase({ type: "SET_TUTORIAL_MODE", on: beginnerMode } as never);
   }, [beginnerMode, genesisResetSeq]);
+  // 6 dic 2026 — premortem: al empezar cada partida, presentación de los
+  // seis Avatares alrededor de la rueda sideral (AvatarParade). Con el
+  // modo «que fluya» Bruno ya está en el tablero desde el primer lance,
+  // así que justo después entra él (y su video/presentación no se repite).
+  useEffect(() => {
+    if (!USE_AVATAR_PARADE || gameMode === "lobby") return;
+    if (testerSkips && testerQuiet && gameMode !== "multiplayer") return;
+    if (state.globalRollCount > 0) return; // partida ya empezada (recarga)
+    pushParade(null, []);
+    if (flowMode && gameMode === "local") {
+      playedRealmIntrosRef.current["hungry_ghost"] = true;
+      pushParade("hungry_ghost", []);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMode, genesisResetSeq]);
   // 20 nov 2026 — ANTIZOMBIES: la PRIMERA visita en este aparato entra
   // directo a JUEGA CON BUDDHA después de la bienvenida, sin pasar por el
   // lobby. Las siguientes visitas (y quien llega con una invitación ?partida)
@@ -749,7 +780,7 @@ useEffect(() => {
 
   if (playedRealmIntrosRef.current[introId]) return;
   // Modo de pruebas silencioso: sin videos de Avatar.
-  if (flowMode || (testerSkips && testerQuiet && gameMode !== "multiplayer")) {
+  if ((flowMode && !USE_AVATAR_PARADE) || (testerSkips && testerQuiet && gameMode !== "multiplayer")) {
     playedRealmIntrosRef.current[introId] = true;
     return;
   }
@@ -779,6 +810,13 @@ useEffect(() => {
   const introDelayMs = 800;
   const startIntro = () => {
     setVideoPending(false);
+    if (USE_AVATAR_PARADE) {
+      const alreadyIn = PARADE_ORDER.filter(
+        (k) => k !== realmKey && playedRealmIntrosRef.current[k]
+      );
+      pushParade(realmKey as ParadeRealm, alreadyIn);
+      return;
+    }
     setRealmIntroMuted(false);
     setActiveRealmIntro(introSrc);
   };
@@ -1198,6 +1236,7 @@ useEffect(() => {
 
   playedRealmIntrosRef.current = {};
   setActiveRealmIntro(null);
+  setParadeQueue([]);
   setRealmIntroMuted(true);
   // Partida nueva con Buddha: las lecciones vuelven a empezar.
   if (beginnerMode) resetSeenLessons();
@@ -1455,6 +1494,14 @@ useEffect(() => {
 
   return (
   <ErrorBoundary>
+{parade && (
+  <AvatarParade
+    key={parade.seq}
+    entering={parade.entering}
+    alreadyIn={parade.alreadyIn}
+    onDone={() => setParadeQueue((q) => q.slice(1))}
+  />
+)}
 {activeRealmIntro && (
   <div className="realmIntroOverlay" style={{ pointerEvents: "auto" }}>
   <video
@@ -1623,7 +1670,7 @@ useEffect(() => {
       // se usa en ningún otro lado de App.tsx tampoco. Se retira el
       // paso de esas 6 props; los estados/cálculos de origen se dejan
       // intactos por si algún consumidor futuro los necesita.
-      avatarVideoPlaying={activeRealmIntro !== null}
+      avatarVideoPlaying={activeRealmIntro !== null || parade !== null}
       beginnerMode={beginnerMode}
       botPlayer={botPlayer}
       onlineRole={gameMode === "multiplayer" ? myRole : null}
