@@ -186,7 +186,8 @@ export default function Intro({ onEnd }: { onEnd: () => void }) {
               <span className="sgw-beyond">{t("welcome.beyond")}</span>
             </p>
             <button type="button" onClick={start} className="sgw-wake">
-              {t("welcome.go")}
+              <span className="sgw-wake-lead">{t("welcome.goLead")}</span>
+              <span>{t("welcome.go")}</span>
             </button>
             <nav className="sgw-links">
               <button type="button" onClick={() => setSheetOpen(true)}>
@@ -215,7 +216,8 @@ export default function Intro({ onEnd }: { onEnd: () => void }) {
             </div>
             <div className="sgw-foot">
               <button type="button" onClick={start} className="sgw-wake">
-                {t("welcome.go")}
+                <span className="sgw-wake-lead">{t("welcome.goLead")}</span>
+              <span>{t("welcome.go")}</span>
               </button>
               <button type="button" onClick={() => setSheetOpen(false)} className="sgw-close">
                 {t("welcome.close")}
@@ -257,10 +259,13 @@ const CSS = `
 .sgw-tag { margin: 2px 0 6px; line-height: 1.35; text-shadow: 0 1px 10px rgba(0,0,0,.85); }
 .sgw-tag span { display: block; }
 .sgw-beyond { color: #f5d76e; font-style: italic; }
-.sgw-wake { align-self: flex-start; height: 54px; padding: 0 30px; border-radius: 999px;
+/* 6 dic 2026 — botón en dos líneas (welcome.goLead + welcome.go), pedido de Federico */
+.sgw-wake { align-self: flex-start; min-height: 54px; padding: 10px 30px; border-radius: 999px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border: 1px solid rgba(245,215,110,.85); background: linear-gradient(180deg, #3a3012, #1f1906);
   color: #ffe9a8; font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 16px; letter-spacing: .1em;
   cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.6), 0 0 26px rgba(245,215,110,.18); }
+.sgw-wake-lead { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: rgba(255,233,168,.8); }
 .sgw-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 2px; }
 .sgw-links a, .sgw-links button { font: inherit; font-size: 13px; color: rgba(239,230,210,.85); background: none;
   border: 0; padding: 4px 0; cursor: pointer; text-decoration: none; border-bottom: 1px solid rgba(239,230,210,.35);
@@ -294,7 +299,8 @@ const CSS = `
 /* Teléfono horizontal: poca altura */
 @media (min-aspect-ratio: 1/1) and (max-height: 500px) {
   .sgw-copy { gap: 6px; }
-  .sgw-wake { height: 44px; font-size: 14px; padding: 0 22px; }
+  .sgw-wake { min-height: 44px; font-size: 14px; padding: 8px 22px; }
+  .sgw-wake-lead { font-size: 10px; }
 }
 /* Vertical: la pintura arriba, el texto abajo */
 @media (max-aspect-ratio: 1/1) {
