@@ -539,16 +539,38 @@ useEffect(() => {
       return "libre";
     }
   })();
+  // 6 dic 2026 (noche) — ?ultimo=nidanas: «el último apego» (variante
+  // B + D3 solo en 5/6 de las simulaciones). En 5/6 el 666 dura 6 turnos y
+  // vale cualquier captura, y se pueden entregar 3 Nidanas por el loto del
+  // último Avatar (FinalAttachment.tsx lo explica). Sin ?perdon, usa origen.
+  const lastAttachment = (() => {
+    try {
+      return new URLSearchParams(window.location.search).get("ultimo") === "nidanas";
+    } catch {
+      return false;
+    }
+  })();
+  const forgiveExplicit = (() => {
+    try {
+      return new URLSearchParams(window.location.search).has("perdon");
+    } catch {
+      return false;
+    }
+  })();
   useEffect(() => {
     if (gameMode !== "local") return;
+    const mode = lastAttachment && !forgiveExplicit ? "origen" : forgiveMode;
+    const base =
+      mode === "libre"
+        ? { d777AnyRealm: true }
+        : mode === "origen"
+          ? { d777HomeRealm: true }
+          : undefined;
     dispatchBase({
       type: "SET_RULE_VARIANTS",
-      variants:
-        forgiveMode === "libre"
-          ? { d777AnyRealm: true }
-          : forgiveMode === "origen"
-            ? { d777HomeRealm: true }
-            : undefined,
+      variants: lastAttachment
+        ? { ...base, final666: true, nidanaRedeem: 3, nidanaRedeemAt5Only: true }
+        : base,
     } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
@@ -1751,6 +1773,9 @@ nidanaCoinSide={nidanaSide}
       // Dharma 777, pedido de Federico. Ver reducer.ts
       // (REQUEST_SNAKE_BET/ACCEPT_SNAKE_BET/REFUSE_SNAKE_BET/
       // DECLARE_DHARMA_777).
+      onRedeemLotus={(player, avatar) =>
+        dispatch({ type: "REDEEM_LOTUS_NIDANAS", player, avatar })
+      }
       onRequestSnakeBet={(player, targetAvatar, stake) =>
         !botBlocks() && dispatch({ type: "REQUEST_SNAKE_BET", player, targetAvatar, stake })
       }

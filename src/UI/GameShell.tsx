@@ -37,6 +37,8 @@ import { readySplashDone } from "./readySplashState";
 import watcherVideo from "../assets/video/jesus_watch.mp4";
 // 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
 import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
+import { FinalAttachment } from "./FinalAttachment";
+import { finalAttachmentInfo } from "../game/finalAttachment";
 import buddhaOhNoStill from "../assets/master/buddha_ohno_still.webp";
 import buddhaWatchingStill from "../assets/master/buddha_watching_still.webp";
 import skySignVideo from "../assets/video/sky-signals.mp4";
@@ -250,6 +252,8 @@ nidanaCoinSide: "front" | "back";
   // Ver reducer.ts (REQUEST_SNAKE_BET/ACCEPT_SNAKE_BET/REFUSE_SNAKE_BET/
   // DECLARE_DHARMA_777).
   onRequestSnakeBet: (player: PlayerId, targetAvatar: RealmPieceKind, stake: [NidanaId, NidanaId]) => void;
+  // 6 dic 2026 — premortem «el último apego»: entregar 3 Nidanas por un loto.
+  onRedeemLotus?: (player: PlayerId, avatar: RealmPieceKind) => void;
   onAcceptSnakeBet: () => void;
   onRefuseSnakeBet: (skySign?: boolean) => void;
   onDeclareDharma777: (
@@ -315,6 +319,7 @@ export function GameShell({
   onAcceptTrade,
   onRefuseTrade,
   onRequestSnakeBet,
+  onRedeemLotus,
   onAcceptSnakeBet,
   onRefuseSnakeBet,
   onDeclareDharma777,
@@ -1428,6 +1433,12 @@ React.useEffect(() => {
           onRequestSnakeBet(me, bet.targetAvatar, bet.stake);
         }
       }
+      // 6 dic 2026 — «el último apego»: si Buddha puede entregar 3
+      // Nidanas por el loto de su último Avatar, lo hace (como en las
+      // simulaciones). Solo existe con ?ultimo=nidanas.
+      const s3 = botStateRef.current;
+      const fa = s3.turn === me && s3.phase === "idle" ? finalAttachmentInfo(s3, me) : null;
+      if (fa?.redeem === "available") onRedeemLotus?.(me, fa.missing);
       handleRollWithPopup();
     });
     return;
@@ -2439,6 +2450,18 @@ return (
     />
   </div>
 )}
+
+{onRedeemLotus && (() => {
+  const faViewer: PlayerId = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : state.turn);
+  return (
+    <FinalAttachment
+      state={state}
+      viewer={faViewer}
+      canAct={state.turn === faViewer && !state.winner}
+      onRedeem={onRedeemLotus}
+    />
+  );
+})()}
 
 {buddhaStill && !showWatcher && (
   <div className="watcherOverlay">

@@ -20,6 +20,7 @@ import { getAllLegalMoves, isPhase2 } from "../rules/legalMoves";
 import { getPigForcedAvatar } from "../rules/getMoveOptionsForPlayer";
 import { getDharma777Opportunity } from "../dharma777";
 import { isVictoryEnabled, countNirvanaFormationProgress } from "../victory/nirvana";
+import { finalAttachmentInfo, lastAttachmentActive } from "../finalAttachment";
 import { translate, type Lang, type Vars } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 
@@ -100,6 +101,8 @@ function whatCanIDoNow(state: GameState, player: PlayerId, lang: Lang): string[]
       canonicalRealmFromPos(m.option.toPos) === m.avatar
   );
   if (collect) lines.push(t("help.collect"));
+  const fa = finalAttachmentInfo(state, player);
+  if (fa?.redeem === "available") lines.push(t("help.redeem", { name: REALM_AVATAR_NAME[fa.missing] }));
   return lines;
 }
 
@@ -110,6 +113,7 @@ function howDoIWin(state: GameState, player: PlayerId, lang: Lang): string[] {
     t("win.goal"),
     t("win.autoSeal"),
     t("win.revenge"),
+    ...(lastAttachmentActive(state) ? [t("win.nidanaRedeem")] : []),
     t("win.count", { n: countNirvanaFormationProgress(state, player) }),
   ];
   if (!isVictoryEnabled(state, player)) lines.push(t("win.whitmanGate"));
