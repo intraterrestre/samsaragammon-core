@@ -958,3 +958,8 @@ body.bwb-hl-options .moveOptionsPanel::after { font-size: 30px; }
 @media (prefers-reduced-motion: reduce) {
   .realmPieceToken.avatarFulfilledWarn::before { animation: none; opacity: 0.45; }
 }
+
+/* 7 dic 2026 — el loto junto a cada línea del reloj indica que se puede
+   tocar para ver el «Camino al Nirvana» de ese jugador. */
+.evoPathLotus { width: 22px; height: 22px; margin-left: 6px; opacity: 1; filter: drop-shadow(0 0 4px rgba(255,225,140,.95)) brightness(1.5); animation: evoPathPulse 3.2s ease-in-out infinite; }
+@keyframes evoPathPulse { 50% { opacity: .6; transform: scale(.9); } }

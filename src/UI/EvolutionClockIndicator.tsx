@@ -11,6 +11,8 @@ import type { GameState, PlayerId } from "../game/types";
 import { useI18n } from "../i18n";
 import "./beginnerHints.css";
 import { requiredRollsForNextAvatar } from "../game/orchestrator/Orchestrator";
+import { PathToNirvana } from "./PathToNirvana";
+import lotusSeal from "../assets/lotus_seal.webp";
 
 export function getEvolutionClockDisplay(
   state: GameState,
@@ -51,6 +53,8 @@ type Props = {
 export function EvolutionClockIndicator({ state, highlight = false }: Props) {
   const { t } = useI18n();
   const [tipOpen, setTipOpen] = React.useState(false);
+  // 7 dic 2026 — cada línea abre «Camino al Nirvana» de ese jugador.
+  const [pathFor, setPathFor] = React.useState<PlayerId | null>(null);
   const p1 = getEvolutionClockDisplay(state, "P1");
   const p2 = getEvolutionClockDisplay(state, "P2");
 
@@ -94,24 +98,12 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
       }}
     >
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={t("evo.tip")}
-        title={t("evo.tip")}
-        onClick={toggleTip}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            toggleTip();
-          }
-        }}
         style={{
           position: "relative",
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-end",
           gap: 4,
-          cursor: "help",
           pointerEvents: "auto",
           fontSize: 20,
           fontWeight: 900,
@@ -125,20 +117,45 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
           boxShadow: highlight ? "0 0 16px rgba(255,210,74,0.8)" : "none",
         }}
       >
-        <span className="evoClockHelpBtn" aria-hidden="true">
+        <span
+          className="evoClockHelpBtn"
+          role="button"
+          tabIndex={0}
+          aria-label={t("evo.tip")}
+          title={t("evo.tip")}
+          onClick={toggleTip}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleTip();
+            }
+          }}
+          style={{ cursor: "help" }}
+        >
           ?
         </span>
-        {p1 && (
-          <span>
-            {dot("white")}
-            {p1}
-          </span>
-        )}
-        {p2 && (
-          <span>
-            {dot("black")}
-            {p2}
-          </span>
+        {([["P1", p1, "white"], ["P2", p2, "black"]] as const).map(([pl, txt, col]) =>
+          txt ? (
+            <span
+              key={pl}
+              role="button"
+              tabIndex={0}
+              aria-label={t("path.open")}
+              title={t("path.open")}
+              onClick={() => setPathFor(pl)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setPathFor(pl);
+                }
+              }}
+              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+            >
+              {dot(col)}
+              {txt}
+              <img className="evoPathLotus" src={lotusSeal} alt="" aria-hidden="true" draggable={false} />
+            </span>
+          ) : null
         )}
         {tipOpen && (
           <div
@@ -155,6 +172,7 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
       </div>
       {/* Flecha debajo, apuntando hacia arriba: a la izquierda del reloj
           quedaba tapada por las fichas de las casillas 13-15. */}
+      {pathFor && <PathToNirvana state={state} player={pathFor} onClose={() => setPathFor(null)} />}
       {highlight && (
         <span className="evoClockArrow" aria-hidden="true">
           ⬆
