@@ -8,6 +8,7 @@
 // aparece sola ni detiene la partida. No cambia reglas.
 
 import { createPortal } from "react-dom";
+import "./infoPanels.css";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { GameState, PlayerId, RealmPieceKind } from "../game/types";
@@ -68,7 +69,6 @@ export function PathToNirvana({ state, player, onClose }: Props) {
 
   return createPortal(
     <div className="ptnOverlay" onClick={onClose}>
-      <style>{CSS}</style>
       <div className="ptnCard" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("path.title")}>
         <div className="ptnHead">
           <span>
@@ -108,36 +108,5 @@ export function PathToNirvana({ state, player, onClose }: Props) {
   );
 }
 
-const CSS = `
-.ptnOverlay { position: fixed; inset: 0; z-index: 100002; display: flex; justify-content: flex-end; align-items: flex-start;
-  padding: max(56px, env(safe-area-inset-top)) 14px 12px; background: rgba(2,4,10,.35); }
-.ptnCard { width: min(420px, 94vw); max-height: calc(100dvh - 70px); overflow-y: auto; border-radius: 24px;
-  background: rgba(14,16,22,.96); border: 1px solid rgba(245,215,110,.45); color: #efe6d2;
-  padding: 14px 18px 14px; font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 18px 50px rgba(0,0,0,.65);
-  animation: ptnIn .18s ease-out both; }
-@keyframes ptnIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.ptnHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
-  font: 800 13px/1.2 Cinzel, Georgia, serif; letter-spacing: .08em; }
-.ptnHead b { font-size: 26px; color: #f5d76e; }
-.ptnDot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
-.ptnDot.w { background: #f4efe4; } .ptnDot.b { background: #111; border: 1.5px solid rgba(255,255,255,.85); }
-.ptnList { list-style: none; margin: 10px 0 8px; padding: 0; }
-.ptnList li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0;
-  border-bottom: 1px solid rgba(255,255,255,.06); font-size: 15px; }
-.ptnName { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
-.ptnAv { width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); flex: none; }
-.ptnSt { text-align: right; font-size: 13px; line-height: 1.25; }
-.ptnSt em { opacity: .7; font-style: normal; }
-.ptnNeed { margin-top: 10px; color: #f5d76e; font-size: 15px; }
-.ptnHint { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; }
-.ptnClose { margin-top: 12px; width: 100%; border-radius: 999px; border: 1px solid rgba(239,230,210,.35);
-  background: transparent; color: #efe6d2; font: 14px/1 Georgia, serif; padding: 10px; cursor: pointer; }
-@media (max-height: 480px) {
-  .ptnOverlay { padding-top: 8px; }
-  .ptnCard { max-height: calc(100dvh - 16px); padding: 10px 14px; }
-  .ptnList li { padding: 3px 0; font-size: 13px; }
-  .ptnHint { font-size: 12px; }
-}
-`;
 
 export default PathToNirvana;

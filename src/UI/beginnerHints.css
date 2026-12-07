@@ -966,3 +966,8 @@ body.bwb-hl-options .moveOptionsPanel::after { font-size: 30px; }
 .evoPathLotus.isNew { opacity: 1; filter: drop-shadow(0 0 6px rgba(255,225,140,1)) brightness(1.7);
   animation: evoPathPulse 1.6s ease-in-out infinite; }
 @keyframes evoPathPulse { 50% { transform: scale(1.25); } }
+
+/* 7 dic 2026 — moneda Nidana con su número: abre «Monedas Nidana». */
+.evoNidChip { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+.evoNidChip img { width: 20px; height: 20px; filter: grayscale(.35) brightness(1.1) drop-shadow(0 0 3px rgba(0,0,0,.9)); }
+.evoNidChip b { font-size: .8em; }

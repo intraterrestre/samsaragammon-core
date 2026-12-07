@@ -12,6 +12,9 @@ import { useI18n } from "../i18n";
 import "./beginnerHints.css";
 import { requiredRollsForNextAvatar } from "../game/orchestrator/Orchestrator";
 import { PathToNirvana } from "./PathToNirvana";
+import { NidanaPanel } from "./NidanaPanel";
+import { NIDANA_NUMBER_IMAGE } from "../game/nidanaNumberAssets";
+import { NIDANA_LIST } from "../game/nidanas";
 import lotusSeal from "../assets/lotus_seal.webp";
 import { nirvanaPath } from "../game/nirvanaPath";
 
@@ -67,6 +70,9 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
   const [tipOpen, setTipOpen] = React.useState(false);
   // 7 dic 2026 — cada línea abre «Camino al Nirvana» de ese jugador.
   const [pathFor, setPathFor] = React.useState<PlayerId | null>(null);
+  // 7 dic 2026 — la moneda con el número abre «Monedas Nidana».
+  const [nidFor, setNidFor] = React.useState<PlayerId | null>(null);
+  const coinCount = (pl: PlayerId) => Object.values(state.avatarNidana[pl] ?? {}).filter(Boolean).length;
   const sigNow: Record<PlayerId, string> = { P1: pathSignature(state, "P1"), P2: pathSignature(state, "P2") };
   const [seenSig, setSeenSig] = React.useState<Record<PlayerId, string>>(() => sigNow);
   const openPath = (pl: PlayerId) => {
@@ -154,8 +160,8 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
         </span>
         {([["P1", p1, "white"], ["P2", p2, "black"]] as const).map(([pl, txt, col]) =>
           txt ? (
+            <span key={pl} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <span
-              key={pl}
               role="button"
               tabIndex={0}
               aria-label={t("path.open")}
@@ -179,6 +185,24 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
                 draggable={false}
               />
             </span>
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label={t("nid.chip", { n: coinCount(pl) })}
+              title={t("nid.chip", { n: coinCount(pl) })}
+              onClick={() => setNidFor(pl)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setNidFor(pl);
+                }
+              }}
+              className="evoNidChip"
+            >
+              <img src={NIDANA_NUMBER_IMAGE[NIDANA_LIST[0]]} alt="" aria-hidden="true" draggable={false} />
+              <b>{coinCount(pl)}</b>
+            </span>
+            </span>
           ) : null
         )}
         {tipOpen && (
@@ -197,6 +221,7 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
       {/* Flecha debajo, apuntando hacia arriba: a la izquierda del reloj
           quedaba tapada por las fichas de las casillas 13-15. */}
       {pathFor && <PathToNirvana state={state} player={pathFor} onClose={() => setPathFor(null)} />}
+      {nidFor && <NidanaPanel state={state} player={nidFor} onClose={() => setNidFor(null)} />}
       {highlight && (
         <span className="evoClockArrow" aria-hidden="true">
           ⬆
