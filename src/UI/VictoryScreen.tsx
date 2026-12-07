@@ -65,6 +65,7 @@ type Props = {
 export function VictoryScreen(props: Props) {
   const [videoEnded, setVideoEnded] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -75,7 +76,11 @@ export function VictoryScreen(props: Props) {
       // Autoplay con sonido rechazado: reintenta en mudo.
       v.muted = true;
       setMuted(true);
-      v.play().catch(() => setVideoEnded(true));
+      // 7 dic 2026 — en el iPhone de Federico (modo ahorro de batería o
+      // sin toque previo) iOS no deja arrancar ni en mudo: antes se
+      // saltaba el video y salía directo «¿Y AHORA?». Ahora se queda en
+      // el primer fotograma con un ▶ grande: un toque y se ve.
+      v.play().catch(() => setNeedsTap(true));
     });
   }, []);
 
@@ -87,10 +92,12 @@ export function VictoryScreen(props: Props) {
           className="realmIntroVideo"
           src={exitVideo}
           playsInline
+          preload="auto"
           muted={muted}
           onEnded={() => setVideoEnded(true)}
           onError={() => setVideoEnded(true)}
           onClick={() => {
+            if (needsTap) return;
             videoRef.current?.pause();
             setVideoEnded(true);
           }}
@@ -98,7 +105,48 @@ export function VictoryScreen(props: Props) {
         />
       )}
 
-      {!videoEnded && muted && (
+      {!videoEnded && needsTap && (
+        <button
+          type="button"
+          aria-label="▶"
+          onClick={(e) => {
+            e.stopPropagation();
+            const v = videoRef.current;
+            if (!v) return;
+            v.muted = false;
+            setMuted(false);
+            setNeedsTap(false);
+            v.play().catch(() => {
+              v.muted = true;
+              setMuted(true);
+              v.play().catch(() => setVideoEnded(true));
+            });
+          }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            margin: "auto",
+            width: 110,
+            height: 110,
+            borderRadius: "50%",
+            border: "2px solid rgba(255,233,168,0.85)",
+            background: "rgba(0,0,0,0.55)",
+            color: "#ffe9a8",
+            fontSize: 48,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            zIndex: 1000001,
+            pointerEvents: "auto",
+            paddingLeft: 8,
+          }}
+        >
+          ▶
+        </button>
+      )}
+
+      {!videoEnded && muted && !needsTap && (
         <button
           type="button"
           onClick={(e) => {
