@@ -2911,9 +2911,9 @@ return (
             src={djBuddhaPoster}
             alt=""
             style={{
+              // 7 dic 2026 — sin filter: en Safari lo rasterizaba borroso.
               display: "block",
               width: "100%",
-              filter: "drop-shadow(0 8px 24px rgba(0,0,0,0.6))",
             }}
           />
         </div>
