@@ -13,6 +13,18 @@ import "./beginnerHints.css";
 import { requiredRollsForNextAvatar } from "../game/orchestrator/Orchestrator";
 import { PathToNirvana } from "./PathToNirvana";
 import lotusSeal from "../assets/lotus_seal.webp";
+import { nirvanaPath } from "../game/nirvanaPath";
+
+// 7 dic 2026 — Federico: «el movimiento también es un lenguaje». El loto
+// solo late cuando hay información estratégica NUEVA para ese jugador y
+// todavía no la miró: cambia su progreso x/6, un Avatar pierde (o
+// recupera) el loto, o se abre la entrega de 3 Nidanas. Al abrir la
+// ventana deja de latir hasta la próxima novedad.
+function pathSignature(state: GameState, p: PlayerId): string {
+  const d = nirvanaPath(state, p);
+  const lost = d.rows.filter((r) => r.status === "lostHere" || r.status === "lostAway").map((r) => r.kind).join(",");
+  return `${d.progress}|${lost}|${d.redeemNow ?? ""}`;
+}
 
 export function getEvolutionClockDisplay(
   state: GameState,
@@ -55,6 +67,12 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
   const [tipOpen, setTipOpen] = React.useState(false);
   // 7 dic 2026 — cada línea abre «Camino al Nirvana» de ese jugador.
   const [pathFor, setPathFor] = React.useState<PlayerId | null>(null);
+  const sigNow: Record<PlayerId, string> = { P1: pathSignature(state, "P1"), P2: pathSignature(state, "P2") };
+  const [seenSig, setSeenSig] = React.useState<Record<PlayerId, string>>(() => sigNow);
+  const openPath = (pl: PlayerId) => {
+    setPathFor(pl);
+    setSeenSig((cur) => ({ ...cur, [pl]: sigNow[pl] }));
+  };
   const p1 = getEvolutionClockDisplay(state, "P1");
   const p2 = getEvolutionClockDisplay(state, "P2");
 
@@ -142,18 +160,24 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
               tabIndex={0}
               aria-label={t("path.open")}
               title={t("path.open")}
-              onClick={() => setPathFor(pl)}
+              onClick={() => openPath(pl)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setPathFor(pl);
+                  openPath(pl);
                 }
               }}
               style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
             >
               {dot(col)}
               {txt}
-              <img className="evoPathLotus" src={lotusSeal} alt="" aria-hidden="true" draggable={false} />
+              <img
+                className={"evoPathLotus" + (sigNow[pl] !== seenSig[pl] ? " isNew" : "")}
+                src={lotusSeal}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
             </span>
           ) : null
         )}
