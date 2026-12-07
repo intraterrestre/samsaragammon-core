@@ -38,7 +38,8 @@ import watcherVideo from "../assets/video/jesus_watch.mp4";
 // 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
 import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
 import { FinalAttachment } from "./FinalAttachment";
-import { finalAttachmentInfo } from "../game/finalAttachment";
+import { finalAttachmentInfo, freeNidanas } from "../game/finalAttachment";
+import { nirvanaPath } from "../game/nirvanaPath";
 import buddhaOhNoStill from "../assets/master/buddha_ohno_still.webp";
 import buddhaWatchingStill from "../assets/master/buddha_watching_still.webp";
 import skySignVideo from "../assets/video/sky-signals.mp4";
@@ -106,7 +107,10 @@ import campanaFinalSound from "../assets/sounds/campana final.mp3";
 // ver más abajo). Suena una sola vez en el flanco false→true, mismo
 // patrón que el resto de audios de este archivo (prevFullFormationRef
 // etc.), no en cada render mientras la oportunidad sigue abierta.
-import fandangoSpraySound from "../assets/sounds/spray.mp3";
+// 7 dic 2026 — Federico: en vez del spray/siseo, Fandango «te llama» con
+// un timbre de teléfono (CALLING NIDANAS, recortado a ~3 s). spray.mp3
+// queda en el repo sin usar.
+import fandangoSpraySound from "../assets/sounds/fandango_llamada.mp3";
 import cascabelSound from "../assets/sounds/cascabel.mp3";
 // 20 nov 2026 — siseo de serpiente (generado, 1,5 s) que acompaña al
 // cascabel cuando la apuesta 666 queda aceptada.
@@ -381,9 +385,19 @@ const [fandangoOpen, setFandangoOpen] = React.useState(false);
 // o con Buddha, sigue siendo de quien tiene el turno.
 const fandangoViewer: PlayerId = onlineRole ?? state.turn;
 const fandangoCanAct = !onlineRole || state.turn === onlineRole;
+// 7 dic 2026 — Fandango también llama cuando una apuesta 666 empieza a
+// tener sentido para ti: tienes 2 Nidanas libres y un Avatar propio en
+// Humanos sin loto (fue capturado), sin apuesta en marcha. Antes el 666
+// vivía escondido dentro de Fandango y nada avisaba (auditoría 6 dic).
+const fandangoBetCall = React.useMemo(() => {
+  if (state.snakeBet || state.pendingSnakeBet || state.winner) return false;
+  if (freeNidanas(state, fandangoViewer).length < 2) return false;
+  return nirvanaPath(state, fandangoViewer).rows.some((r) => r.status === "lostHere");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.avatarNidana, state.realmPieces, state.consolidatedAvatars, state.snakeBet, state.pendingSnakeBet, state.winner, fandangoViewer]);
 const fandangoHasNotification = React.useMemo(() => {
-  return fandangoIsCalling(state, fandangoViewer);
-}, [state.avatarNidana, state.turn, state.pendingTrade, fandangoViewer]);
+  return fandangoIsCalling(state, fandangoViewer) || fandangoBetCall;
+}, [state.avatarNidana, state.turn, state.pendingTrade, fandangoViewer, fandangoBetCall]);
 
 // v85 (6 septiembre 2026) — pedido de Federico: sonido de cascabel
 // para SQUARE KARMA 666 (Snake Bet). Suena al proponer la apuesta, al
