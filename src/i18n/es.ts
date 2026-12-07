@@ -80,7 +80,7 @@ export const es: Dictionary = {
 
   "ask.title": "PREGÚNTALE A BUDDHA",
   "ask.now": "¿QUÉ PUEDO HACER AHORA?",
-  "ask.win": "¿CÓMO GANO?",
+  "ask.win": "¿POR QUÉ NO HE GANADO?",
   "ask.happened": "¿QUÉ ACABA DE PASAR?",
   "ask.mirror": "MIRAR EN EL ESPEJO (QUEDAN {n})",
   "ask.close": "CERRAR",
@@ -391,6 +391,11 @@ export const es: Dictionary = {
   "win.onWay": "{name}: en camino",
   // 6 dic 2026 — premortem «el último apego» (?ultimo=nidanas)
   "fa.chip": "🪷 3 CAMINOS",
+  "fa.chipLotus": "🪷 TUS LOTOS",
+  "fa.kickerMany": "LOS APEGOS",
+  "fa.titleMany": "TODOS EN HUMANOS…\nPERO SIN LOTO NO HAY NIRVANA.",
+  "fa.many": "Tienes {k} de 6. Estar en Humanos no basta: a {names} les falta el loto (fueron capturados).",
+  "fa.x3.need5": "Solo cuando tengas 5 de 6 (tienes {n} Nidanas: guárdalas).",
   "fa.kicker": "EL ÚLTIMO APEGO",
   "fa.title": "UN ÚLTIMO AVATAR.\nUN ÚLTIMO APEGO.",
   "fa.lost": "{name} fue capturado y perdió el camino fácil a su loto: llegar a Humanos ya no basta.",

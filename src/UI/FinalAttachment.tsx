@@ -20,6 +20,7 @@ import type { MessageKey } from "../i18n/en";
 import type { GameState, PlayerId, RealmPieceKind } from "../game/types";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import { finalAttachmentInfo, freeNidanas, lastAttachmentActive } from "../game/finalAttachment";
+import { REALM_PIECE_ORDER as ORDER } from "../game/types";
 import lotusSeal from "../assets/lotus_seal.webp";
 
 type Props = {
@@ -33,7 +34,10 @@ type Props = {
 export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
   const { t } = useI18n();
   const active = lastAttachmentActive(state);
-  const info = active ? finalAttachmentInfo(state, viewer) : null;
+  // 7 dic 2026 — el panel ya no depende del parámetro: también explica
+  // cuando los seis están en Humanos sin ser 6/6. «Guarda tus Nidanas»
+  // sigue siendo solo de la variante.
+  const info = finalAttachmentInfo(state, viewer);
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
   const autoOpenedRef = useRef<Record<string, boolean>>({});
@@ -49,7 +53,7 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
     setOpen(true);
   }, [info, gid, viewer]);
 
-  // «Guarda tus Nidanas»: la primera vez que porta una Nidana en la partida.
+  // «Guarda tus Nidanas»: la primera vez que porta una Nidana en la partida (solo variante).
   const nid = active ? freeNidanas(state, viewer).length : 0;
   useEffect(() => {
     if (!active || nid === 0) return;
@@ -61,9 +65,11 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
     return () => window.clearTimeout(id);
   }, [active, nid, gid, viewer]);
 
-  if (!active) return null;
+  if (!active && !info) return null;
 
   const name = info ? REALM_AVATAR_NAME[info.missing] : "";
+  const many = !!info && !info.atFive;
+  const names = info ? ORDER.filter((k) => info.lotusless.includes(k)).map((k) => REALM_AVATAR_NAME[k]).join(", ") : "";
   const pathStatus = (key: string, ok: boolean, vars?: Record<string, string | number>) => (
     <div className={"faStatus" + (ok ? " ok" : "")}>{t(key as MessageKey, vars)}</div>
   );
@@ -82,19 +88,20 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
       )}
       {info && !open && (
         <button type="button" className="faChip" onClick={() => setOpen(true)}>
-          {t("fa.chip")}
+          {t(info.redeem === "off" ? "fa.chipLotus" : "fa.chip")}
         </button>
       )}
       {info && open && (
         <div className="faOverlay" onClick={() => setOpen(false)}>
           <div className="faCard" onClick={(e) => e.stopPropagation()}>
-            <div className="faKicker">{t("fa.kicker")}</div>
-            <h2 className="faTitle">{t("fa.title")}</h2>
+            <div className="faKicker">{t(many ? "fa.kickerMany" : "fa.kicker")}</div>
+            <h2 className="faTitle">{t(many ? "fa.titleMany" : "fa.title")}</h2>
             <p className="faLead">
-              {info.wasCaptured
-                ? t((info.missing === "hell" ? "fa.lostF" : "fa.lost") as MessageKey, { name })
-                : ""}{" "}
-              {t(info.inMara ? "fa.where.mara" : info.inHumans ? "fa.where.humans" : "fa.where.out")}
+              {many
+                ? t("fa.many", { k: info.progress, names })
+                : `${info.wasCaptured ? t((info.missing === "hell" ? "fa.lostF" : "fa.lost") as MessageKey, { name }) : ""} ${t(
+                    info.inMara ? "fa.where.mara" : info.inHumans ? "fa.where.humans" : "fa.where.out"
+                  )}`}
             </p>
             <p className="faIntro">{t("fa.intro")}</p>
             <div className="faPaths">
@@ -111,7 +118,7 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
                 <div className="faPathWhat">{t("fa.777.what")}</div>
                 {pathStatus(`fa.777.${info.d777}`, info.d777 === "ready")}
               </div>
-              <div className="faPath">
+              {info.redeem !== "off" && <div className="faPath">
                 <div className="faPathName">{t("fa.x3.name")}</div>
                 <div className="faPathWhat">{t("fa.x3.what")}</div>
                 {pathStatus(`fa.x3.${info.redeem}`, info.redeem === "available", { n: info.nidanas })}
@@ -127,7 +134,7 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
                     {t("fa.x3.button", { name })}
                   </button>
                 )}
-              </div>
+              </div>}
             </div>
             <p className="faMotto">{t("fa.motto")}</p>
             <button type="button" className="faClose" onClick={() => setOpen(false)}>
@@ -159,7 +166,7 @@ const CSS = `
   white-space: pre-line; letter-spacing: .04em; }
 .faLead { margin: 0 auto 6px; max-width: 640px; font-size: 14px; line-height: 1.4; }
 .faIntro { margin: 4px 0 10px; font-size: 14px; opacity: .9; }
-.faPaths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.faPaths { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 10px; }
 .faPath { border-radius: 22px; border: 1px solid rgba(245,215,110,.3); background: rgba(255,255,255,.04);
   padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .faPathName { font: 800 14px/1.1 Cinzel, Georgia, serif; color: #f5d76e; letter-spacing: .05em; text-align: center; }
@@ -188,7 +195,7 @@ const CSS = `
   .faStatus { font-size: 11px; padding: 4px 6px; }
   .faMotto { margin: 6px 0 4px; font-size: 11.5px; }
 }
-@media (max-width: 560px) { .faPaths { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .faPaths { grid-auto-flow: row; grid-template-columns: 1fr; } }
 `;
 
 export default FinalAttachment;

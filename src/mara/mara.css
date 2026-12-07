@@ -50,8 +50,10 @@
 
   opacity: 0.999;
 
-  filter:
-    blur(0.3px)
-    saturate(1.05)
-    drop-shadow(0 0 30px rgba(255,255,255,0.08));
+  /* 7 dic 2026 — Federico vio el tablero borroso en Safari (Mac). El
+     blur(0.3px) lo desenfocaba a propósito y, además, cualquier filter
+     obliga a Safari a rasterizar la pintura al tamaño de la escena
+     (1100x620) antes de escalarla: en pantallas grandes se ve blanda.
+     Sin filter la pintura se dibuja a su resolución real. */
+  filter: none;
 }

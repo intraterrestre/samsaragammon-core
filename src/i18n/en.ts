@@ -85,7 +85,7 @@ export const en = {
   // ---- ASK BUDDHA (hoja de ayuda)
   "ask.title": "ASK BUDDHA",
   "ask.now": "WHAT CAN I DO NOW?",
-  "ask.win": "HOW DO I WIN?",
+  "ask.win": "WHY HAVEN'T I WON?",
   "ask.happened": "WHAT JUST HAPPENED?",
   "ask.mirror": "LOOK IN THE MIRROR ({n} LEFT)",
   "ask.close": "CLOSE",
@@ -401,6 +401,11 @@ export const en = {
   "win.onWay": "{name}: on its way",
   // 6 dic 2026 — premortem «el último apego» (?ultimo=nidanas)
   "fa.chip": "🪷 3 PATHS",
+  "fa.chipLotus": "🪷 YOUR LOTUSES",
+  "fa.kickerMany": "THE ATTACHMENTS",
+  "fa.titleMany": "ALL IN HUMANS…\nBUT NO LOTUS, NO NIRVANA.",
+  "fa.many": "You have {k} of 6. Being in Humans is not enough: {names} still lack their lotus (they were captured).",
+  "fa.x3.need5": "Only once you have 5 of 6 (you have {n} Nidanas: keep them).",
   "fa.kicker": "THE FINAL ATTACHMENT",
   "fa.title": "ONE LAST AVATAR.\nONE LAST ATTACHMENT.",
   "fa.lost": "{name} was captured and lost the easy way to its lotus: reaching Humans is no longer enough.",

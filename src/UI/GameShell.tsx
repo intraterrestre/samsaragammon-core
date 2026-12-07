@@ -1775,6 +1775,11 @@ const lessonShowingRef = React.useRef<{ id: LessonId; message: string; urgent: b
 // 20 nov 2026 — última explicación de Buddha, para el botón fijo
 // "Repetir explicación" (el 🔊 ⟳ del cartel desaparecía con el cartel).
 const [lastLesson, setLastLesson] = React.useState<{ id: LessonId; message: string } | null>(null);
+// 7 dic 2026 — playtest: «dijo una instrucción, no la entendí y el botón
+// se fue». Historial de las explicaciones de esta partida: con ◀ ▶ se
+// vuelve a escuchar/leer cualquiera de las anteriores.
+const [lessonHistory, setLessonHistory] = React.useState<{ id: LessonId; message: string }[]>([]);
+const [lessonHistIdx, setLessonHistIdx] = React.useState(-1);
 // Señal para App: el video de Bruno espera a que termine la explicación.
 React.useEffect(() => {
   resetLessonGate();
@@ -1891,6 +1896,11 @@ React.useEffect(() => {
   );
   lessonShowingRef.current = { id: lesson.id, message, urgent: !!lesson.urgent || !!lesson.steady };
   setLastLesson({ id: lesson.id, message });
+  setLessonHistory((h) => {
+    const next = h[h.length - 1]?.message === message ? h : [...h, { id: lesson.id, message }];
+    setLessonHistIdx(next.length - 1);
+    return next;
+  });
   fireDharmaEvent(message, false, false, LESSON_MS);
 }, [
   beginnerMode,
@@ -1960,6 +1970,43 @@ React.useEffect(() => {
 // máximo 2 veces cada una por partida, nunca en la primera ocasión de
 // su tipo (así no se gastan al principio) y al menos 10 lances entre
 // una aparición y la siguiente. Imagen pequeña ~1,8 s, no para el juego.
+// 7 dic 2026 — playtest: «llegó Whitman, moví otra ficha y no me
+// recordó que lo moviera». El Avatar recién nacido brilla (mismo resalte
+// que usa el tablero) en el turno de su dueño hasta que se mueve por
+// primera vez o es capturado. Solo visual: no obliga a nada.
+const [newborn, setNewborn] = React.useState<Partial<Record<PlayerId, { kind: RealmPieceKind; pos: number }>>>({});
+const prevUnlockedRef = React.useRef<Record<string, boolean> | null>(null);
+React.useEffect(() => {
+  const now: Record<string, boolean> = {};
+  const born: Partial<Record<PlayerId, { kind: RealmPieceKind; pos: number }>> = {};
+  for (const pl of ["P1", "P2"] as PlayerId[]) {
+    for (const k of REALM_PIECE_ORDER) {
+      const a = state.realmPieces[pl]?.[k];
+      now[`${pl}|${k}`] = !!a?.unlocked;
+      if (prevUnlockedRef.current && a?.unlocked && !prevUnlockedRef.current[`${pl}|${k}`] && k !== "hungry_ghost") {
+        born[pl] = { kind: k, pos: a.pos };
+      }
+    }
+  }
+  prevUnlockedRef.current = now;
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  setNewborn((cur) => {
+    const next = { ...cur, ...born };
+    let changed = Object.keys(born).length > 0;
+    for (const pl of ["P1", "P2"] as PlayerId[]) {
+      const nb = next[pl];
+      if (!nb) continue;
+      const a = state.realmPieces[pl]?.[nb.kind];
+      if (!a || a.inLimbo || a.pos !== nb.pos) { delete next[pl]; changed = true; }
+    }
+    return changed ? next : cur;
+  });
+}, [state.realmPieces]);
+const turnPlayer = state.turn as PlayerId;
+const newbornHighlight =
+  !state.winner && !(botPlayer && turnPlayer === botPlayer) && newborn[turnPlayer]
+    ? [{ player: turnPlayer, kind: newborn[turnPlayer]!.kind }]
+    : [];
 const [buddhaStill, setBuddhaStill] = React.useState<"ohno" | "watching" | null>(null);
 const stillStatsRef = React.useRef({
   seen: { ohno: 0, watching: 0 },
@@ -2377,17 +2424,23 @@ const showMirrorExplanation = () => {
 };
 
 // Vuelve a mostrar (y a decir, si la voz está activa) la última explicación.
-const replayLastLesson = () => {
-  if (!lastLesson || transientDharma) return;
-  lessonShowingRef.current = { id: lastLesson.id, message: lastLesson.message, urgent: true };
-  if (getNarratorMode() !== "text") narrate(lastLesson.message, { source: "lesson", force: true });
-  fireDharmaEvent(lastLesson.message, false, false, LESSON_MS);
+const replayLesson = (item: { id: LessonId; message: string } | null | undefined) => {
+  if (!item) return;
+  lessonShowingRef.current = { id: item.id, message: item.message, urgent: true };
+  if (getNarratorMode() !== "text") narrate(item.message, { source: "lesson", force: true });
+  fireDharmaEvent(item.message, false, false, LESSON_MS);
 };
+const stepLessonHistory = (d: -1 | 1) => {
+  const i = Math.max(0, Math.min(lessonHistory.length - 1, lessonHistIdx + d));
+  setLessonHistIdx(i);
+  replayLesson(lessonHistory[i]);
+};
+// 7 dic 2026 — ya no desaparece mientras Buddha habla: así siempre se
+// puede volver atrás. Solo se oculta en videos, victoria o sin ayudas.
 const showReplayButton =
   beginnerMode &&
   !helpsOff &&
   !!lastLesson &&
-  !transientDharma &&
   !avatarVideoPlaying &&
   !state.winner;
 const buddhaMessage = lessonOnScreen ? "" : transientDharma?.message ?? "";
@@ -3036,14 +3089,35 @@ return (
 
       {showReplayButton &&
         createPortal(
-          <button
-            type="button"
-            className="bwbReplayLesson"
-            onClick={replayLastLesson}
-            aria-label={t("lesson.replay")}
-          >
-            🔊 {t("lesson.replay")}
-          </button>,
+          <div className="bwbReplayLesson" style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px" }}>
+            <button
+              type="button"
+              onClick={() => stepLessonHistory(-1)}
+              disabled={lessonHistIdx <= 0}
+              aria-label="◀"
+              style={{ all: "unset", cursor: "pointer", padding: "4px 8px", opacity: lessonHistIdx <= 0 ? 0.3 : 1 }}
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              onClick={() => replayLesson(lessonHistory[lessonHistIdx] ?? lastLesson)}
+              aria-label={t("lesson.replay")}
+              style={{ all: "unset", cursor: "pointer", padding: "4px 6px" }}
+            >
+              🔊 {t("lesson.replay")}
+              {lessonHistory.length > 1 ? ` (${lessonHistIdx + 1}/${lessonHistory.length})` : ""}
+            </button>
+            <button
+              type="button"
+              onClick={() => stepLessonHistory(1)}
+              disabled={lessonHistIdx >= lessonHistory.length - 1}
+              aria-label="▶"
+              style={{ all: "unset", cursor: "pointer", padding: "4px 8px", opacity: lessonHistIdx >= lessonHistory.length - 1 ? 0.3 : 1 }}
+            >
+              ▶
+            </button>
+          </div>,
           document.body
         )}
 
@@ -3457,7 +3531,7 @@ return (
                   { player: state.turn, kind: "hungry_ghost" },
                   { player: state.turn, kind: "hell" },
                 ]
-              : []
+              : newbornHighlight
           }
           onSelectPiece={onSelectPiece}
           hoveredOption={hoveredOption}
@@ -3490,8 +3564,15 @@ return (
               showOnlineToast(t("online.buddhaOnlyYourTurn"), 2500);
               return;
             }
-            if (beginnerMode) setBuddhaHelpOpen(true);
-            else handleConsultBuda(onlineRole ?? state.turn);
+            // 7 dic 2026 — playtest: «pedí ayuda y me dio una reflexión
+            // del espejo». Fuera de las partidas a distancia, tocar al Buda
+            // Azul abre SIEMPRE la ayuda (el espejo es un botón dentro).
+            // Si estás atascado por los lotos, abre directo en «¿Por qué
+            // no he ganado?».
+            if (beginnerMode || !onlineRole) {
+              setBuddhaHelpTopic(finalAttachmentInfo(state, state.turn) ? "win" : "now");
+              setBuddhaHelpOpen(true);
+            } else handleConsultBuda(onlineRole ?? state.turn);
           }}
           beginnerMode={beginnerMode}
           // Sin pulsos de ayuda en el turno del bot o con las ayudas apagadas.
