@@ -19,7 +19,9 @@ import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { GameState, PlayerId, RealmPieceKind } from "../game/types";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
-import { finalAttachmentInfo, freeNidanas, lastAttachmentActive } from "../game/finalAttachment";
+import { finalAttachmentInfo, freeNidanas, lastAttachmentActive, redeemConsequences } from "../game/finalAttachment";
+import type { NidanaId } from "../game/nidanas";
+import { NIDANA_NUMBER_IMAGE } from "../game/nidanaNumberAssets";
 import { REALM_PIECE_ORDER as ORDER } from "../game/types";
 import lotusSeal from "../assets/lotus_seal.webp";
 
@@ -28,7 +30,7 @@ type Props = {
   /** De quién es esta pantalla (Buddha: blancas; a distancia: tu color; misma pantalla: quien tiene el turno). */
   viewer: PlayerId;
   canAct: boolean;
-  onRedeem: (player: PlayerId, avatar: RealmPieceKind) => void;
+  onRedeem: (player: PlayerId, avatar: RealmPieceKind, stake: NidanaId[]) => void;
 };
 
 export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
@@ -40,6 +42,8 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
   const info = finalAttachmentInfo(state, viewer);
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
+  // 7 dic 2026 — selección de las 3 monedas que se entregan (null = cerrada).
+  const [pickNid, setPickNid] = useState<NidanaId[] | null>(null);
   const autoOpenedRef = useRef<Record<string, boolean>>({});
   const hintShownRef = useRef<Record<string, boolean>>({});
   const gid = state.gameId;
@@ -122,20 +126,76 @@ export function FinalAttachment({ state, viewer, canAct, onRedeem }: Props) {
                 <div className="faPathName">{t("fa.x3.name")}</div>
                 <div className="faPathWhat">{t("fa.x3.what")}</div>
                 {pathStatus(`fa.x3.${info.redeem}`, info.redeem === "available", { n: info.nidanas })}
-                {info.redeem === "available" && canAct && (
-                  <button
-                    type="button"
-                    className="faRedeem"
-                    onClick={() => {
-                      onRedeem(viewer, info.missing);
-                      setOpen(false);
-                    }}
-                  >
-                    {t("fa.x3.button", { name })}
+                {info.redeem === "available" && canAct && pickNid === null && (
+                  <button type="button" className="faRedeem" onClick={() => setPickNid([])}>
+                    {t("fa.x3.choose")}
                   </button>
                 )}
               </div>}
             </div>
+            {pickNid !== null && info.redeem === "available" && canAct && (() => {
+              const carried = state.avatarNidana[viewer] ?? {};
+              const free = freeNidanas(state, viewer);
+              const cost = info.cost;
+              const c = redeemConsequences(state, viewer, pickNid);
+              const avName = (ks: RealmPieceKind[]) => ks.map((k) => REALM_AVATAR_NAME[k]).join(", ");
+              return (
+                <div className="faPick">
+                  <div className="faPickTitle">{t("fa.x3.pick", { name, n: cost })}</div>
+                  <div className="faPickCoins">
+                    {ORDER.filter((k) => carried[k]).map((k) => {
+                      const id = carried[k] as NidanaId;
+                      const usable = free.includes(id);
+                      const sel = pickNid.includes(id);
+                      return (
+                        <button
+                          type="button"
+                          key={k}
+                          disabled={!usable}
+                          className={"faPickCoin" + (sel ? " sel" : "")}
+                          onClick={() =>
+                            setPickNid((cur) =>
+                              cur === null ? cur : cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < cost ? [...cur, id] : cur
+                            )
+                          }
+                        >
+                          <img src={NIDANA_NUMBER_IMAGE[id]} alt="" draggable={false} />
+                          <span>{REALM_AVATAR_NAME[k]}</span>
+                          <i>{!usable ? t("nid.locked") : sel ? "✓" : ""}</i>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="faPickCount">
+                    {t("fa.x3.selected")} <b>{pickNid.length}/{cost}</b>
+                  </div>
+                  {c.loseShield.length > 0 && <div className="faPickBad">{t("fa.x3.loseShield", { names: avName(c.loseShield) })}</div>}
+                  {c.linksBroken.length > 0 && (
+                    <div className="faPickBad">{t("fa.x3.linkBroken", { pairs: c.linksBroken.map((n) => `${n} + ${n + 1}`).join(", ") })}</div>
+                  )}
+                  {c.linksKept.length > 0 && (
+                    <div className="faPickGood">{t("fa.x3.linkKept", { pairs: c.linksKept.map((n) => `${n} + ${n + 1}`).join(", ") })}</div>
+                  )}
+                  <div className="faPickBtns">
+                    <button type="button" className="faClose" onClick={() => setPickNid(null)}>
+                      {t("fa.x3.cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      className="faRedeem"
+                      disabled={pickNid.length !== cost}
+                      onClick={() => {
+                        onRedeem(viewer, info.missing, pickNid);
+                        setPickNid(null);
+                        setOpen(false);
+                      }}
+                    >
+                      {t("fa.x3.button", { name, n: cost })}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             <p className="faMotto">{t("fa.motto")}</p>
             <button type="button" className="faClose" onClick={() => setOpen(false)}>
               {t("fa.close")}
@@ -177,6 +237,20 @@ const CSS = `
 .faRedeem { margin-top: 2px; border-radius: 999px; border: 1px solid rgba(245,215,110,.9);
   background: linear-gradient(180deg, #5a4614, #2b220a); color: #ffe9a8; font: 800 12.5px/1.2 Cinzel, Georgia, serif;
   padding: 9px 10px; cursor: pointer; }
+.faPick { margin-top: 12px; padding: 12px; border-radius: 20px; border: 1px solid rgba(245,215,110,.45); background: rgba(255,255,255,.03); }
+.faPickTitle { font-size: 14px; margin-bottom: 8px; }
+.faPickCoins { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.faPickCoin { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 70px; padding: 6px 2px;
+  border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid transparent; font-size: 11.5px; }
+.faPickCoin img { width: 40px; height: 40px; }
+.faPickCoin.sel { background: rgba(245,215,110,.18); border-color: rgba(245,215,110,.8); }
+.faPickCoin:disabled { opacity: .35; cursor: not-allowed; }
+.faPickCoin i { font-style: normal; color: #f5d76e; min-height: 14px; }
+.faPickCount { margin: 8px 0 4px; font-size: 13px; }
+.faPickBad { font-size: 12.5px; color: #ffc9b8; margin-top: 3px; }
+.faPickGood { font-size: 12.5px; color: #bff2c8; margin-top: 3px; }
+.faPickBtns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+.faRedeem:disabled { opacity: .4; cursor: not-allowed; }
 .faMotto { margin: 12px 0 8px; font-style: italic; font-size: 13.5px; color: rgba(245,215,110,.9); }
 .faClose { border-radius: 999px; border: 1px solid rgba(239,230,210,.5); background: transparent; color: #efe6d2;
   font: 700 13px/1 Cinzel, Georgia, serif; padding: 9px 22px; cursor: pointer; letter-spacing: .1em; }

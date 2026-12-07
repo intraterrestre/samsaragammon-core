@@ -1773,8 +1773,8 @@ nidanaCoinSide={nidanaSide}
       // Dharma 777, pedido de Federico. Ver reducer.ts
       // (REQUEST_SNAKE_BET/ACCEPT_SNAKE_BET/REFUSE_SNAKE_BET/
       // DECLARE_DHARMA_777).
-      onRedeemLotus={(player, avatar) =>
-        dispatch({ type: "REDEEM_LOTUS_NIDANAS", player, avatar })
+      onRedeemLotus={(player, avatar, stake) =>
+        dispatch({ type: "REDEEM_LOTUS_NIDANAS", player, avatar, stake })
       }
       onRequestSnakeBet={(player, targetAvatar, stake) =>
         !botBlocks() && dispatch({ type: "REQUEST_SNAKE_BET", player, targetAvatar, stake })

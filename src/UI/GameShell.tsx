@@ -38,7 +38,7 @@ import watcherVideo from "../assets/video/jesus_watch.mp4";
 // 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
 import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
 import { FinalAttachment } from "./FinalAttachment";
-import { finalAttachmentInfo, freeNidanas } from "../game/finalAttachment";
+import { botRedeemStake, finalAttachmentInfo, freeNidanas } from "../game/finalAttachment";
 import { nirvanaPath } from "../game/nirvanaPath";
 import buddhaOhNoStill from "../assets/master/buddha_ohno_still.webp";
 import buddhaWatchingStill from "../assets/master/buddha_watching_still.webp";
@@ -258,7 +258,7 @@ nidanaCoinSide: "front" | "back";
   // DECLARE_DHARMA_777).
   onRequestSnakeBet: (player: PlayerId, targetAvatar: RealmPieceKind, stake: [NidanaId, NidanaId]) => void;
   // 6 dic 2026 — premortem «el último apego»: entregar 3 Nidanas por un loto.
-  onRedeemLotus?: (player: PlayerId, avatar: RealmPieceKind) => void;
+  onRedeemLotus?: (player: PlayerId, avatar: RealmPieceKind, stake?: NidanaId[]) => void;
   onAcceptSnakeBet: () => void;
   onRefuseSnakeBet: (skySign?: boolean) => void;
   onDeclareDharma777: (
@@ -1498,7 +1498,12 @@ React.useEffect(() => {
       // simulaciones). Solo existe con ?ultimo=nidanas.
       const s3 = botStateRef.current;
       const fa = s3.turn === me && s3.phase === "idle" ? finalAttachmentInfo(s3, me) : null;
-      if (fa?.redeem === "available") onRedeemLotus?.(me, fa.missing);
+      // 7 dic 2026 — Buddha elige qué 3 monedas entrega (botRedeemStake):
+      // primero conserva enlaces y escudos de los Avatares que ya cuentan.
+      if (fa?.redeem === "available") {
+        const stake = botRedeemStake(s3, me, fa.missing);
+        if (stake) onRedeemLotus?.(me, fa.missing, stake);
+      }
       handleRollWithPopup();
     });
     return;

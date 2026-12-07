@@ -16,6 +16,7 @@ import { countNirvanaFormationProgress, isVictoryEnabled } from "./victory/nirva
 import { realmFromPos } from "../UI/realm";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId, type RealmPieceKind } from "./types";
 import type { NidanaId } from "./nidanas";
+import { nidanaLinkLows } from "./rules/nidanaLink";
 
 /** Variante de reglas «el último apego» (?ultimo=nidanas). */
 export const lastAttachmentActive = (s: GameState) =>
@@ -90,4 +91,51 @@ export function finalAttachmentInfo(s: GameState, p: PlayerId): FinalAttachmentI
     wasCaptured: !!a.everCaptured, nidanas: nid, cost, variant,
     bet, betTurns: s.snakeBet?.byPlayer === p ? s.snakeBet.roundsLeft : 0, d777, redeem,
   };
+}
+
+// 7 dic 2026 — elegir las 3 monedas del último apego: qué pasa con cada
+// selección (escudos que se pierden, enlaces que se rompen o se quedan).
+export function redeemConsequences(s: GameState, p: PlayerId, stake: readonly NidanaId[]) {
+  const carried = s.avatarNidana[p] ?? {};
+  const after: Partial<Record<RealmPieceKind, NidanaId>> = {};
+  const loseShield: RealmPieceKind[] = [];
+  for (const k of REALM_PIECE_ORDER) {
+    const id = carried[k];
+    if (!id) continue;
+    if (stake.includes(id)) loseShield.push(k);
+    else after[k] = id;
+  }
+  const before = nidanaLinkLows(carried);
+  const kept = nidanaLinkLows(after);
+  return { loseShield, linksKept: kept, linksBroken: before.filter((n) => !kept.includes(n)) };
+}
+
+/**
+ * Buddha (bot): elige las 3 monedas que menos le cuestan. Romper un enlace
+ * pesa 3; dejar sin escudo a un Avatar que ya cuenta (loto + en Humanos)
+ * pesa 2; a cualquier otro, 1. El Avatar que recibe el loto no cuenta.
+ */
+export function botRedeemStake(s: GameState, p: PlayerId, target: RealmPieceKind): NidanaId[] | null {
+  const free = freeNidanas(s, p);
+  const cost = s.ruleVariants?.nidanaRedeem ?? 3;
+  if (free.length < cost) return null;
+  let best: NidanaId[] | null = null;
+  let bestScore = Infinity;
+  const pick = (start: number, cur: NidanaId[]) => {
+    if (cur.length === cost) {
+      const c = redeemConsequences(s, p, cur);
+      let score = c.linksBroken.length * 3;
+      for (const k of c.loseShield) {
+        if (k === target) continue;
+        const a = s.realmPieces[p]?.[k];
+        const counts = !!a && !a.inLimbo && realmFromPos(a.pos) === "HUMAN" && !!s.consolidatedAvatars[p]?.[k];
+        score += counts ? 2 : 1;
+      }
+      if (score < bestScore) { bestScore = score; best = [...cur]; }
+      return;
+    }
+    for (let i = start; i < free.length; i++) pick(i + 1, [...cur, free[i]]);
+  };
+  pick(0, []);
+  return best;
 }

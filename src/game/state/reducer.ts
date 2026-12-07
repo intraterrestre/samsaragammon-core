@@ -64,7 +64,7 @@ export type Action =
   | { type: "SET_TUTORIAL_MODE"; on: boolean }
   | { type: "SET_FLOW_START"; pace: { early: number; late: number } }
   // 6 dic 2026 — SOLO SIMULACIÓN (ruleVariants.nidanaRedeem): ver case.
-  | { type: "REDEEM_LOTUS_NIDANAS"; player: PlayerId; avatar: RealmPieceKind }
+  | { type: "REDEEM_LOTUS_NIDANAS"; player: PlayerId; avatar: RealmPieceKind; stake?: readonly NidanaId[] }
   | { type: "SET_RULE_VARIANTS"; variants: import("../types").RuleVariants | undefined }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
@@ -612,7 +612,18 @@ function reducerCore(state: GameState, action: Action): GameState {
         (id): id is NidanaId => !!id && !locked.includes(id)
       );
       if (carried.length < cost) return state;
-      const paid = returnStakeToBoard(state, player, carried.slice(0, cost));
+      // 7 dic 2026 — el jugador elige QUÉ monedas entrega (escudos y
+      // enlaces dependen de cuáles): exactamente `cost` monedas distintas,
+      // que lleve ahora y no apostadas. Sin `stake` (simulaciones viejas)
+      // se mantienen las primeras libres.
+      let pay = carried.slice(0, cost);
+      if (action.stake) {
+        const st = action.stake;
+        if (st.length !== cost || new Set(st).size !== cost) return state;
+        if (!st.every((id) => carried.includes(id))) return state;
+        pay = [...st];
+      }
+      const paid = returnStakeToBoard(state, player, pay);
       const next: GameState = {
         ...paid,
         consolidatedAvatars: {
