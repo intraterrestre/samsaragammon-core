@@ -107,10 +107,11 @@ import campanaFinalSound from "../assets/sounds/campana final.mp3";
 // ver más abajo). Suena una sola vez en el flanco false→true, mismo
 // patrón que el resto de audios de este archivo (prevFullFormationRef
 // etc.), no en cada render mientras la oportunidad sigue abierta.
-// 7 dic 2026 — Federico: en vez del spray/siseo, Fandango «te llama» con
-// un timbre de teléfono (CALLING NIDANAS, recortado a ~3 s). spray.mp3
-// queda en el repo sin usar.
-import fandangoSpraySound from "../assets/sounds/fandango_llamada.mp3";
+import fandangoSpraySound from "../assets/sounds/spray.mp3";
+// 7 dic 2026 — Federico: el spray se queda («llamado pícaro de la
+// serpiente tentadora»). El timbre de teléfono (CALLING NIDANAS, ~3 s) es
+// la llamada de atención SOLO para la ocasión de apuesta 666.
+import fandangoCallSound from "../assets/sounds/fandango_llamada.mp3";
 import cascabelSound from "../assets/sounds/cascabel.mp3";
 // 20 nov 2026 — siseo de serpiente (generado, 1,5 s) que acompaña al
 // cascabel cuando la apuesta 666 queda aceptada.
@@ -544,12 +545,25 @@ const playFandangoSpray = React.useCallback(() => {
     }, 120);
   });
 }, []);
+// La ocasión de 666 suena con el timbre; el resto de avisos, con el spray.
+const fandangoTradeCall = fandangoHasNotification && !fandangoBetCall;
+const prevFandangoBetCallRef = React.useRef(false);
 React.useEffect(() => {
-  if (fandangoHasNotification && !prevFandangoNotificationRef.current) {
+  if (fandangoTradeCall && !prevFandangoNotificationRef.current) {
     playFandangoSpray();
   }
-  prevFandangoNotificationRef.current = fandangoHasNotification;
-}, [fandangoHasNotification, playFandangoSpray]);
+  prevFandangoNotificationRef.current = fandangoTradeCall;
+}, [fandangoTradeCall, playFandangoSpray]);
+React.useEffect(() => {
+  if (fandangoBetCall && !prevFandangoBetCallRef.current) {
+    const a = fandangoCallAudio.current;
+    if (a) {
+      a.currentTime = 0;
+      a.play().catch(() => {});
+    }
+  }
+  prevFandangoBetCallRef.current = fandangoBetCall;
+}, [fandangoBetCall]);
 
 const [diceRolling, setDiceRolling] = React.useState(false);
 
@@ -668,6 +682,7 @@ const fanfarriaAudio = React.useRef<HTMLAudioElement | null>(null);
 const fanfarriaRequestedRef = React.useRef(false);
 const campanaFinalAudio = React.useRef<HTMLAudioElement | null>(null);
 const fandangoSprayAudio = React.useRef<HTMLAudioElement | null>(null);
+const fandangoCallAudio = React.useRef<HTMLAudioElement | null>(null);
 const [, setShowNidanaTitle] = React.useState(false);
 // v53 (17 agosto 2026) — ver import de campanaFinalSound: se pone en
 // true cuando termina la fanfarria del 6to Avatar, y hace que el mural
@@ -744,6 +759,7 @@ React.useEffect(() => {
   fanfarriaAudio.current = new Audio(fanfarriaSound);
   campanaFinalAudio.current = new Audio(campanaFinalSound);
   fandangoSprayAudio.current = new Audio(fandangoSpraySound);
+  fandangoCallAudio.current = new Audio(fandangoCallSound);
   cascabelAudio.current = new Audio(cascabelSound);
   round777Audio.current = new Audio(round777Sound);
   siseoAudio.current = new Audio(siseoSound);
@@ -762,6 +778,7 @@ React.useEffect(() => {
   if (fanfarriaAudio.current) fanfarriaAudio.current.volume = 0.5;
   if (campanaFinalAudio.current) campanaFinalAudio.current.volume = 0.5;
   if (fandangoSprayAudio.current) fandangoSprayAudio.current.volume = 1;
+  if (fandangoCallAudio.current) fandangoCallAudio.current.volume = 0.9;
   if (cascabelAudio.current) cascabelAudio.current.volume = 0.7;
   if (round777Audio.current) round777Audio.current.volume = 0.6;
   if (siseoAudio.current) siseoAudio.current.volume = 0.8;
