@@ -57,6 +57,13 @@ export function nidanaUses(s: GameState, p: PlayerId) {
     : [];
   const betBusy = !!s.snakeBet || !!s.pendingSnakeBet;
   const fa = finalAttachmentInfo(s, p);
+  // Hoy REDEEM_LOTUS_NIDANAS entrega las 3 primeras monedas libres en el
+  // orden de los Avatares (Bruno→Whitman): esos Avatares pierden su escudo.
+  const freeIds = freeNidanas(s, p);
+  const redeemLoses = REALM_PIECE_ORDER.filter((k) => {
+    const id = carriedMap[k];
+    return !!id && freeIds.slice(0, 3).includes(id as NidanaId);
+  });
   const variant = lastAttachmentActive(s);
   return {
     count: coins.length,
@@ -75,6 +82,7 @@ export function nidanaUses(s: GameState, p: PlayerId) {
     variant,
     redeem: (!variant ? "off" : fa?.redeem === "available" ? "now" : countNirvanaFormationProgress(s, p) < 5 ? "need5" : fa?.redeem === "needHumans" ? "needHumans" : "needCoins") as
       | "off" | "now" | "need5" | "needHumans" | "needCoins",
+    redeemLoses,
     progress: countNirvanaFormationProgress(s, p),
     free,
   };
