@@ -322,6 +322,11 @@ function SquareKarma666Block({
           )}
         </div>
         )}
+        {canAct && onRefuseSky && (
+          <div style={{ marginTop: 6, fontSize: 11.5, lineHeight: 1.35, color: "#d9d4ff", opacity: 0.9 }}>
+            {t("sky.tip")}
+          </div>
+        )}
       </div>
     );
   }
@@ -921,6 +926,12 @@ function TradeOfferPanel({
       ) : (
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.6, fontStyle: "italic" }}>
           {t("fan.waiting")}
+        </div>
+      )}
+      {/* 7 dic 2026 — que se sepa que existe la señal del cielo. */}
+      {incoming && canAct && onRefuseSky && (
+        <div style={{ marginTop: 8, fontSize: 11.5, lineHeight: 1.35, color: "#d9d4ff", opacity: 0.9 }}>
+          {t("sky.tip")}
         </div>
       )}
     </div>

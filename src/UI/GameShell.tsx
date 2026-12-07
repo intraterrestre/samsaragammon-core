@@ -2433,11 +2433,13 @@ React.useEffect(() => {
     const from = now.trade.fromPlayer;
     if (withBuddha) {
       if (from === botPlayer) showFandangoFx(pickFx("fan.fx.buddhaOffers"), "spray", true);
-      else showFandangoFx(pickFx("fan.fx.toBuddha"), "spray", true);
+      // 7 dic 2026 — Federico: «le hice una oferta y no dice nada». Las
+      // ofertas se contestan en el turno de quien las recibe: se avisa.
+      else showFandangoFx(`${pickFx("fan.fx.toBuddha")} ${t("fan.laterBuddha")}`, "spray", true);
     } else if (onlineRole && from !== viewer) {
       showFandangoFx(pickFx("fan.dj.offerIn"), "spray", false);
     } else {
-      showFandangoFx(pickFx("fan.dj.offerOut"), onlineRole ? null : "spray", false);
+      showFandangoFx(`${pickFx("fan.dj.offerOut")} ${t("fan.laterRival")}`, onlineRole ? null : "spray", false);
     }
     return;
   }
