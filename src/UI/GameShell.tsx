@@ -783,6 +783,35 @@ React.useEffect(() => {
   if (round777Audio.current) round777Audio.current.volume = 0.6;
   if (siseoAudio.current) siseoAudio.current.volume = 0.8;
 
+  // 7 dic 2026 — Federico (Safari, Mac): «el scratch del DJ no se
+  // escuchó». Safari solo deja sonar más tarde un <audio> que ya se
+  // reprodujo una vez dentro de un toque del jugador; el desbloqueo de
+  // App.tsx usaba un Audio vacío distinto y no servía para estos. En el
+  // primer toque se «ceban» todos los sonidos de efectos (play en
+  // silencio y pausa al instante) para que luego suenen solos.
+  const primeAll = () => {
+    for (const r of [scratchAudio, fanfarriaAudio, campanaFinalAudio, fandangoSprayAudio, fandangoCallAudio,
+      cascabelAudio, round777Audio, siseoAudio, cheeringAudio, fireworksAudio, clarityAudio, distortionAudio, tensionAudio]) {
+      const a = r.current;
+      if (!a) continue;
+      const wasMuted = a.muted;
+      a.muted = true;
+      a.play()
+        .then(() => {
+          a.pause();
+          a.currentTime = 0;
+          a.muted = wasMuted;
+        })
+        .catch(() => {
+          a.muted = wasMuted;
+        });
+    }
+    document.removeEventListener("pointerdown", primeAll);
+    document.removeEventListener("click", primeAll);
+  };
+  document.addEventListener("pointerdown", primeAll, { once: true });
+  document.addEventListener("click", primeAll, { once: true });
+
   // v55 (17 agosto 2026) — pedido de Federico, coreografía correcta
   // (corrige v53): la fanfarria NO suena cuando termina el video de
   // Whitman — suena cuando un jugador COMPLETA la formación física (6/6
