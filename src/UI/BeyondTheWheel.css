@@ -1,31 +1,75 @@
-/* src/UI/BeyondTheWheel.css — 8 dic 2026. Mismo lenguaje que
-   WhatNowScreen (Cinzel, marfil sobre noche) y formas curvas: puertas
-   ovaladas, nada de esquinas duras (Curvism instead Cubism). */
+/* src/UI/BeyondTheWheel.css — 8 dic 2026 (v2, "sorpréndeme").
+   Cielo nocturno con estrellas, la luna del Buda DJ encendida, puertas
+   redondas recortadas del mural que giran como la rueda, y nada de
+   esquinas duras (Curvism instead Cubism). */
 
 .beyondOverlay {
   position: fixed;
   inset: 0;
   z-index: 1000002;
-  background: radial-gradient(ellipse at 50% 0%, #11203f 0%, #05070d 70%);
+  background:
+    radial-gradient(ellipse 60% 45% at 22% 8%, rgba(120, 160, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 80% 100%, rgba(200, 168, 75, 0.08), transparent 70%),
+    #04060c;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   color: #f2e8d4;
 }
 
+/* Estrellas: tres capas de puntos que titilan a ritmos distintos. */
+.beyondStars,
+.beyondStars::before,
+.beyondStars::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background-repeat: repeat;
+}
+.beyondStars {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 140px 90px, #cfe0ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 260px 160px, #fff 50%, transparent 51%);
+  background-size: 300px 220px;
+  opacity: 0.5;
+  animation: beyondTwinkle 6s ease-in-out infinite;
+}
+.beyondStars::before {
+  background-image:
+    radial-gradient(1px 1px at 60px 120px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 210px 40px, #ffe9b0 50%, transparent 51%);
+  background-size: 260px 180px;
+  animation: beyondTwinkle 9s ease-in-out infinite reverse;
+}
+.beyondStars::after {
+  background-image: radial-gradient(2px 2px at 120px 60px, rgba(255, 255, 255, 0.9) 50%, transparent 51%);
+  background-size: 520px 400px;
+  animation: beyondTwinkle 4s ease-in-out infinite;
+}
+@keyframes beyondTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+
 .beyondInner {
-  max-width: 980px;
+  position: relative;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 24px 64px;
+  padding: 22px 24px 72px;
   box-sizing: border-box;
 }
 
 .beyondBack {
+  position: relative;
+  z-index: 2;
   font-family: system-ui, sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #f2e8d4;
-  background: rgba(242, 232, 212, 0.06);
+  background: rgba(4, 6, 12, 0.55);
+  backdrop-filter: blur(6px);
   border: 1px solid rgba(242, 232, 212, 0.3);
   border-radius: 999px;
   padding: 10px 20px;
@@ -33,22 +77,101 @@
   cursor: pointer;
 }
 
+/* ---------- Cabecera ---------- */
+
+.beyondHero {
+  display: grid;
+  grid-template-columns: minmax(180px, 340px) 1fr;
+  gap: clamp(16px, 4vw, 48px);
+  align-items: center;
+  margin-top: 6px;
+}
+
+.beyondHeroArt,
+.beyondDjArt {
+  position: relative;
+  border-radius: 46% 46% 40% 40% / 34% 34% 30% 30%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(242, 232, 212, 0.12), 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: beyondRise 1.1s ease-out both;
+}
+.beyondHeroArt img,
+.beyondDjArt img {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: cover;
+  object-position: 50% 0%;
+}
+
+/* La luna del cuadro (arriba a la izquierda) se enciende y respira. */
+.beyondMoonGlow {
+  position: absolute;
+  left: 15%;
+  top: 10.5%;
+  width: 26%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(225, 240, 255, 0.55) 0%, rgba(150, 190, 255, 0.18) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: beyondMoon 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes beyondMoon {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.92); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+@keyframes beyondRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+.beyondKicker {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #c8a84b;
+  margin: 0 0 6px;
+  animation: beyondRise 1.1s 0.15s ease-out both;
+}
+
 .beyondTitle {
   font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
   font-weight: 600;
   font-size: clamp(26px, 4.4vw, 42px);
   letter-spacing: 0.08em;
-  margin: 22px 0 10px;
+  margin: 18px 0 10px;
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.beyondTitleHero {
+  font-size: clamp(32px, 6.2vw, 68px);
+  line-height: 1.02;
+  margin: 0 0 16px;
+  background: linear-gradient(180deg, #fff6e0 0%, #f2e8d4 45%, #c8a84b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.6));
+  animation: beyondRise 1.1s 0.25s ease-out both;
 }
 
 .beyondLead,
 .beyondText {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 17px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: rgba(242, 232, 212, 0.88);
-  max-width: 720px;
+  max-width: 640px;
+}
+.beyondLead {
+  font-size: clamp(16px, 1.9vw, 20px);
+  font-style: italic;
+  animation: beyondRise 1.1s 0.35s ease-out both;
 }
 
 .beyondNote {
@@ -60,64 +183,114 @@
 .beyondSubTitle {
   font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: 0.06em;
-  margin: 36px 0 8px;
+  margin: 44px 0 6px;
 }
 
+/* ---------- Portales (puertas) ---------- */
+
+.beyondPortal {
+  position: relative;
+  display: block;
+  width: clamp(110px, 15vw, 168px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: 0 0 auto;
+  box-shadow:
+    0 0 0 2px rgba(200, 168, 75, 0.55),
+    0 0 0 7px rgba(4, 6, 12, 0.9),
+    0 0 0 8px rgba(242, 232, 212, 0.18),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.3s ease;
+}
+.beyondPortal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.35);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  display: block;
+}
+
+/* Las cuatro puertas en arco, como si orbitaran la luna. */
 .beyondDoors {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 18px;
-  margin-top: 26px;
-}
-
-.beyondDoor,
-.beyondLink {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  text-decoration: none;
-  color: #f2e8d4;
-  border: 1px solid rgba(242, 232, 212, 0.28);
-  background: rgba(242, 232, 212, 0.05);
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 34px;
 }
 
 .beyondDoor {
-  min-height: 190px;
-  padding: 28px 22px;
-  border-radius: 50% / 42%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 6px 10px;
+  text-align: center;
+  color: #f2e8d4;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  /* arco: las del centro bajan */
+  margin-top: calc((1.5 - (var(--i) - 1.5) * (var(--i) - 1.5) / 1.5) * 22px);
+  animation: beyondRise 0.9s calc(0.45s + var(--i) * 0.12s) ease-out both;
 }
 
-.beyondDoor:hover,
-.beyondLink:hover {
-  background: rgba(200, 168, 75, 0.12);
-  border-color: rgba(200, 168, 75, 0.75);
-  transform: translateY(-2px);
+.beyondDoor:hover .beyondPortal,
+.beyondDoor:focus-visible .beyondPortal {
+  box-shadow:
+    0 0 0 2px #e8c96a,
+    0 0 0 7px rgba(4, 6, 12, 0.9),
+    0 0 0 8px rgba(232, 201, 106, 0.55),
+    0 0 46px rgba(232, 201, 106, 0.35),
+    0 18px 40px rgba(0, 0, 0, 0.55);
 }
-
-.beyondDoor-curvist { box-shadow: inset 0 0 40px rgba(112, 224, 0, 0.08); }
-.beyondDoor-painting { box-shadow: inset 0 0 40px rgba(200, 168, 75, 0.12); }
-.beyondDoor-dj { box-shadow: inset 0 0 40px rgba(76, 201, 240, 0.12); }
-.beyondDoor-writings { box-shadow: inset 0 0 40px rgba(239, 35, 60, 0.1); }
+.beyondDoor:hover .beyondPortal img,
+.beyondDoor:focus-visible .beyondPortal img {
+  transform: scale(1.55) rotate(24deg);
+}
 
 .beyondDoorTitle {
   font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
   font-weight: 600;
-  font-size: 19px;
-  letter-spacing: 0.06em;
+  font-size: clamp(14px, 1.7vw, 18px);
+  letter-spacing: 0.07em;
 }
 
 .beyondDoorSub {
   font-family: system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.4;
-  color: rgba(242, 232, 212, 0.65);
+  color: rgba(242, 232, 212, 0.62);
+  max-width: 200px;
+}
+
+/* ---------- Secciones ---------- */
+
+.beyondSectionHead {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 18px;
+}
+.beyondSectionHead .beyondTitle { margin: 0; }
+
+.beyondQuote {
+  margin: 22px 0 0;
+  padding: 4px 0 4px 22px;
+  border-left: 2px solid rgba(200, 168, 75, 0.6);
+  border-radius: 0 0 0 40px;
+  max-width: 720px;
+}
+.beyondQuote p {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.7;
+  color: rgba(242, 232, 212, 0.9);
+  margin: 0 0 12px;
 }
 
 .beyondLinks {
@@ -128,133 +301,263 @@
 }
 
 .beyondLink {
-  padding: 20px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  text-decoration: none;
+  color: #f2e8d4;
+  padding: 20px 28px;
   border-radius: 999px;
-  margin-top: 18px;
+  margin-top: 22px;
+  border: 1px solid rgba(242, 232, 212, 0.28);
+  background: rgba(242, 232, 212, 0.05);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-
 .beyondLinks .beyondLink { margin-top: 0; }
-
+.beyondLink:hover {
+  background: rgba(200, 168, 75, 0.12);
+  border-color: rgba(200, 168, 75, 0.8);
+  transform: translateY(-2px);
+}
 .beyondLinkPrimary {
-  border-color: rgba(200, 168, 75, 0.6);
-  background: rgba(200, 168, 75, 0.1);
+  border-color: rgba(200, 168, 75, 0.7);
+  background: linear-gradient(90deg, rgba(200, 168, 75, 0.16), rgba(120, 160, 255, 0.1));
 }
 
-.beyondMurals {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px;
-}
+/* ---------- El mural que se pinta ---------- */
 
-.beyondMural,
-.beyondAvatar {
-  margin: 0;
-}
+.beyondTimeline { margin-top: 14px; }
 
-.beyondMural img {
+.beyondTimelineFrame {
+  position: relative;
+  aspect-ratio: 2210 / 1200;
+  border-radius: 48px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(242, 232, 212, 0.14), 0 30px 70px rgba(0, 0, 0, 0.55);
+}
+.beyondTimelineFrame img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: cover;
-  border-radius: 24px;
-  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.beyondTimelineFrame img.isOn { opacity: 1; }
+
+.beyondTimelineLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(4, 6, 12, 0.72);
+  border: 2px solid;
+  white-space: nowrap;
 }
 
-.beyondMural figcaption,
+.beyondTimelineControls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+.beyondTimelineControls input[type="range"] {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+.beyondTimelineControls input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f2e8d4;
+  border: 3px solid #c8a84b;
+  box-shadow: 0 0 14px rgba(232, 201, 106, 0.6);
+  cursor: grab;
+}
+.beyondTimelineControls input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f2e8d4;
+  border: 3px solid #c8a84b;
+  cursor: grab;
+}
+
+.beyondPlay {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #04060c;
+  background: linear-gradient(180deg, #f2e8d4, #c8a84b);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 20px;
+  min-height: 44px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ---------- Avatares ---------- */
+
+.beyondAvatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+  margin-top: 12px;
+}
+.beyondAvatar { margin: 0; }
+.beyondAvatar video,
+.beyondIntroVideo video {
+  width: 100%;
+  display: block;
+  border-radius: 40px;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(242, 232, 212, 0.12);
+}
 .beyondAvatar figcaption {
   font-family: system-ui, sans-serif;
   font-size: 13px;
   color: rgba(242, 232, 212, 0.75);
   text-align: center;
-  margin-top: 6px;
+  margin-top: 8px;
 }
+.beyondIntroVideo { max-width: 760px; margin-top: 12px; }
 
-.beyondAvatars {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.beyondAvatar video,
-.beyondIntroVideo video {
-  width: 100%;
-  border-radius: 24px;
-  background: #000;
-  display: block;
-}
-
-.beyondIntroVideo {
-  max-width: 720px;
-}
+/* ---------- Buddha DJ ---------- */
 
 .beyondDj {
   display: grid;
-  grid-template-columns: minmax(160px, 300px) 1fr;
-  gap: 28px;
+  grid-template-columns: minmax(180px, 340px) 1fr;
+  gap: clamp(16px, 4vw, 44px);
   align-items: start;
+  margin-top: 16px;
 }
-
 .beyondDjPoster {
-  width: 100%;
+  width: 140px;
   border-radius: 40% / 30%;
-  margin-top: 24px;
+  margin-top: 28px;
+  opacity: 0.85;
 }
 
-@media (max-width: 640px) {
-  .beyondDj { grid-template-columns: 1fr; }
-  .beyondDjPoster { max-width: 260px; margin: 16px auto 0; display: block; }
-}
+/* ---------- Los escritos ---------- */
 
 .beyondChapters {
   list-style: none;
   padding: 0;
-  margin: 18px 0 0;
+  margin: 22px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 720px;
+  gap: 12px;
+  max-width: 760px;
 }
 
 .beyondChapterBtn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
   font-size: 16px;
   letter-spacing: 0.03em;
   color: #f2e8d4;
   text-align: left;
   width: 100%;
-  min-height: 48px;
-  padding: 12px 22px;
+  min-height: 52px;
+  padding: 8px 24px 8px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(242, 232, 212, 0.25);
+  border: 1px solid rgba(242, 232, 212, 0.2);
   background: rgba(242, 232, 212, 0.04);
   cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
-
+.beyondChapterBtn .beyondPortal {
+  box-shadow: 0 0 0 1px rgba(200, 168, 75, 0.6);
+}
 .beyondChapterBtn:hover {
   border-color: rgba(200, 168, 75, 0.75);
   background: rgba(200, 168, 75, 0.1);
 }
+.beyondReaderNav .beyondChapterBtn { padding-left: 24px; }
 
-.beyondReader {
-  max-width: 700px;
+.beyondReader { max-width: 700px; margin: 0 auto; }
+
+.beyondReaderHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0 30px;
+  text-align: center;
+}
+.beyondReaderTitle {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(20px, 3vw, 28px);
+  letter-spacing: 0.05em;
+  margin: 0;
+  max-width: 560px;
 }
 
 .beyondReader p {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 18px;
-  line-height: 1.7;
+  font-size: 18.5px;
+  line-height: 1.75;
   color: rgba(242, 232, 212, 0.9);
   margin: 0 0 1em;
 }
-
+.beyondReader p.beyondDropCap::first-letter {
+  float: left;
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-size: 3.6em;
+  line-height: 0.9;
+  padding: 6px 10px 0 0;
+  color: #c8a84b;
+}
 .beyondReader p.beyondNote {
   font-family: system-ui, sans-serif;
   font-size: 13px;
   color: rgba(242, 232, 212, 0.5);
+  text-align: center;
 }
-
 .beyondReaderNav {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 28px 0 18px;
+  margin: 34px 0 18px;
+}
+
+/* ---------- Pantallas pequeñas (móvil apaisado) ---------- */
+
+@media (max-width: 900px), (max-height: 500px) {
+  .beyondHero { grid-template-columns: minmax(140px, 220px) 1fr; }
+  .beyondHeroArt img { max-height: 62vh; }
+  .beyondDjArt img { max-height: none; }
+  .beyondPortal { width: clamp(84px, 14vw, 130px); }
+  .beyondDoors { margin-top: 20px; }
+  .beyondDoor { margin-top: 0; }
+}
+
+@media (max-width: 560px) {
+  .beyondHero, .beyondDj { grid-template-columns: 1fr; }
+  .beyondDoors { grid-template-columns: repeat(2, 1fr); row-gap: 22px; }
+  .beyondHeroArt { max-width: 260px; margin: 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beyondStars, .beyondStars::before, .beyondStars::after,
+  .beyondMoonGlow, .beyondHeroArt, .beyondDjArt, .beyondKicker,
+  .beyondTitleHero, .beyondLead, .beyondDoor { animation: none; }
 }

@@ -291,6 +291,8 @@ export const en = {
   // 8 dic 2026 — BEYOND THE WHEEL
   "what.beyond": "BEYOND THE WHEEL",
   "what.beyondSub": "Discover the world beyond the game.",
+  "beyond.kicker": "You left Samsara",
+  "beyond.muralPlay": "Paint it",
   "beyond.title": "BEYOND THE WHEEL",
   "beyond.lead": "You got out of the wheel. This is what lies outside it: the painting, the art, the music and the words Samsaragammon was born from.",
   "beyond.curvist": "THE CURVIST WORLD",

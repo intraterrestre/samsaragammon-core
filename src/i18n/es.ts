@@ -284,6 +284,8 @@ export const es: Dictionary = {
   // 8 dic 2026 — BEYOND THE WHEEL
   "what.beyond": "MÁS ALLÁ DE LA RUEDA",
   "what.beyondSub": "Descubre el mundo que hay detrás del juego.",
+  "beyond.kicker": "Saliste del Samsara",
+  "beyond.muralPlay": "Pintar",
   "beyond.title": "MÁS ALLÁ DE LA RUEDA",
   "beyond.lead": "Saliste de la rueda. Esto es lo que hay fuera de ella: la pintura, el arte, la música y las palabras de las que nació Samsaragammon.",
   "beyond.curvist": "EL MUNDO CURVISTA",
