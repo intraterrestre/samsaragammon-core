@@ -2,18 +2,19 @@
 // propio cuando un jugador repite el mismo Veneno dos veces seguidas, como
 // Jesús FBI con la Serpiente:
 //   · Gallo  → gallo.mp3 (gallina/gallo que bajó Federico)
-//   · Cerdo  → cerdo.mp3 (pendiente: cuando Federico pase el archivo,
-//              basta con añadirlo a SOUNDS)
+//   · Cerdo  → cerdo.mp3 (gruñidos que bajó Federico, recortados a 2,6 s)
 // La Serpiente se queda con Jesús FBI. Desde Oriol (cuando elegir Avatar +
 // Veneno ya es una decisión), como mucho 3 veces por Veneno y partida y con
 // al menos 8 lances entre una y otra, para que no canse.
 import React from "react";
 import roosterSound from "../assets/sounds/gallo.mp3";
+import pigSound from "../assets/sounds/cerdo.mp3";
 import type { GameState, PlayerId } from "../game/types";
 import type { VenomId } from "../game/actors/actorProfiles";
 
 const SOUNDS: Partial<Record<VenomId, string>> = {
   rooster: roosterSound,
+  pig: pigSound,
 };
 const MAX_PER_VENOM = 3;
 const MIN_ROLLS_APART = 8;
