@@ -1155,6 +1155,7 @@ function reducerCore(state: GameState, action: Action): GameState {
               },
             }
           : {}),
+        lastDharma777: { player, avatar: targetAvatar, turnIndex: state.turnIndex },
         winner: didWin ? player : state.winner,
         turn: nextTurn,
         turnIndex: state.turnIndex + 1,

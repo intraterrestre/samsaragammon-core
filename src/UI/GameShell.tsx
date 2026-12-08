@@ -13,6 +13,7 @@ import {
   getPigForcedAvatar,
 } from "../game/rules/getMoveOptionsForPlayer";
 
+import { AsianFx } from "./AsianFx";
 import { FandangoKarma } from "../fandango/FandangoKarma";
 import { FandangoWindow } from "../fandango/FandangoWindow";
 import {
@@ -3599,6 +3600,10 @@ return (
           })()}
         </div>
       )}
+
+     {/* 8 dic 2026 — adornos asiáticos: pez de madera «功德 +1» al
+         perdonar (777) y triple zoom dramático al quitarle a alguien su 5/6. */}
+     <AsianFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
 
      {oriolEntered && (
        <FandangoKarma

@@ -383,6 +383,7 @@ export const en = {
   "help.avatarChosen": "{name} is chosen.",
   "help.tapVenom": "Now tap {venoms}, then a line.",
   "help.redLine": "A red line captures: that piece leaves the Samsara for 6 rolls.",
+  "fx.merit": "Merit +1",
   "help.dharma": "Round Dharma 777: you may spare a rival in Humans and give one of yours its lotus instead.",
   "help.dharmaFree": "Round Dharma 777: you may spare a rival in any realm and give its lotus to one of yours that is in Humans.",
   "help.dharmaHome": "Round Dharma 777: you may spare a rival in Humans or in its own realm and give its lotus to one of yours that is in Humans.",

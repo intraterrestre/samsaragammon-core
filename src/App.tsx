@@ -1247,6 +1247,11 @@ useEffect(() => {
   // jugador (ver game/state/onlineGuard.ts). Refs para no rehacer dispatch.
   const onlineRoleRef = useRef<"P1" | "P2" | null>(null);
   onlineRoleRef.current = gameMode === "multiplayer" ? myRole : null;
+  // Solo en desarrollo (vite dev): acceso para pruebas automáticas en el
+  // navegador. import.meta.env.DEV es false en la versión publicada.
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).__sg = { state, dispatch: dispatchBase };
+  }
   const dispatch = useCallback(
     (action: any) => {
    const role = onlineRoleRef.current;

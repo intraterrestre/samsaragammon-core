@@ -1,0 +1,149 @@
+/* 8 dic 2026 — adornos asiáticos (ver AsianFx.tsx). */
+
+/* ---------- Pez de madera «功德 +1» ---------- */
+.meritFx {
+  position: fixed;
+  z-index: 999950;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.meritFish {
+  position: absolute;
+  left: -38px;
+  top: -84px;
+  width: 76px;
+  height: 57px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+  animation: meritFishIn 2.4s ease forwards;
+}
+
+.meritMallet {
+  transform-origin: 86px 8px;
+  animation: meritTap 320ms ease-in-out 3;
+}
+
+@keyframes meritTap {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  45% {
+    transform: translate(-10px, 14px) rotate(-18deg);
+  }
+}
+
+@keyframes meritFishIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.meritPlus {
+  position: absolute;
+  left: 0;
+  top: -96px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 800 22px/1 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #ffe08a;
+  text-shadow:
+    0 0 6px rgba(0, 0, 0, 0.9),
+    0 2px 2px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  animation: meritFloat 1.3s ease-out forwards;
+}
+
+@keyframes meritFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -64px) scale(1);
+  }
+}
+
+.meritCaption {
+  position: absolute;
+  left: 0;
+  top: -26px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 8, 2, 0.72);
+  color: #ffe08a;
+  font: 700 14px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  animation: meritFishIn 2.4s ease 0.2s forwards;
+}
+
+/* ---------- Triple zoom dramático («DHAM DHAM DHAM») ----------
+   El escenario ya usa transform: scale(var(--scene-scale)); el zoom
+   multiplica esa escala a golpes, sobre la casilla de la captura. */
+.samsaraScene.dhamZoom {
+  transform-origin: var(--dham-origin, center center);
+  animation: dhamTripleZoom 1.85s linear forwards;
+  pointer-events: none;
+}
+
+@keyframes dhamTripleZoom {
+  0% {
+    transform: scale(var(--scene-scale, 0.85));
+    filter: none;
+  }
+  3% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 1.22));
+    filter: contrast(1.15) saturate(1.2);
+  }
+  29% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 1.22));
+  }
+  31% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 1.55));
+    filter: contrast(1.25) saturate(1.35);
+  }
+  54% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 1.55));
+  }
+  56% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 2.05));
+    filter: contrast(1.35) saturate(1.5) sepia(0.15);
+  }
+  86% {
+    transform: scale(calc(var(--scene-scale, 0.85) * 2.05));
+    filter: contrast(1.35) saturate(1.5) sepia(0.15);
+  }
+  100% {
+    transform: scale(var(--scene-scale, 0.85));
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .samsaraScene.dhamZoom {
+    animation: none;
+  }
+  .meritMallet,
+  .meritPlus {
+    animation-duration: 0.01s;
+  }
+}

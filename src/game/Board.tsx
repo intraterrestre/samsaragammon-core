@@ -1129,6 +1129,7 @@ const carriedNidana = state.avatarNidana[player][piece.kind];
             onSelectPiece?.(piece.kind);
           }
         }}
+        data-pos={piece.pos}
         className={`realmPieceToken realmPiece-${piece.kind} ${
           player === "P1" ? "realmPieceP1" : "realmPieceP2"
         }${

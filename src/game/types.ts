@@ -453,6 +453,10 @@ export type GameState = {
   skySignsUsed: PlayerId[];
 
   lastMove: LastMove | null;
+  // 8 dic 2026 — último Round Dharma 777 (solo para efectos: el pez de
+  // madera «功德 +1»). Va en el estado para que lo vean las dos pantallas
+  // y también cuando perdona Buddha. No interviene en ninguna regla.
+  lastDharma777?: { player: PlayerId; avatar: RealmPieceKind; turnIndex: number } | null;
 
   lastKarma: KarmaBreakdown | null;
 
