@@ -2444,7 +2444,20 @@ const showFandangoFx = (text: string, sound: "spray" | "clink" | "scratch" | nul
   const quiet = fandangoQuietRef.current;
   setFandangoToast(text);
   if (fandangoToastTimer.current) window.clearTimeout(fandangoToastTimer.current);
-  fandangoToastTimer.current = window.setTimeout(() => setFandangoToast(null), 4200);
+  // 8 dic 2026 — playtest: «salió un cartel de la negociación de las
+  // Nidanas, no lo pude leer y no lo puedo regresar». Dura según lo largo
+  // que sea (mín. 6 s) y queda en el historial ◀ ▶ de «Repetir explicación».
+  const readMs = Math.max(6000, Math.min(14000, 1500 + text.length * 70));
+  fandangoToastTimer.current = window.setTimeout(() => setFandangoToast(null), readMs);
+  const histText = text.replace(/^(¡?\s*Ps+!?\s*)/i, "").trim();
+  if (histText) {
+    setLastLesson({ id: "fandango", message: histText });
+    setLessonHistory((h) => {
+      const next = h[h.length - 1]?.message === histText ? h : [...h, { id: "fandango" as LessonId, message: histText }];
+      setLessonHistIdx(next.length - 1);
+      return next;
+    });
+  }
   if (quiet) return;
   if (sound === "spray") playFandangoSpray();
   else if (sound === "clink") playCoinClink();
