@@ -1,0 +1,80 @@
+// src/UI/VenomRepeatFx.tsx — 8 dic 2026, pedido de Federico: un sonido
+// propio cuando un jugador repite el mismo Veneno dos veces seguidas, como
+// Jesús FBI con la Serpiente:
+//   · Gallo  → gallo.mp3 (gallina/gallo que bajó Federico)
+//   · Cerdo  → cerdo.mp3 (pendiente: cuando Federico pase el archivo,
+//              basta con añadirlo a SOUNDS)
+// La Serpiente se queda con Jesús FBI. Desde Oriol (cuando elegir Avatar +
+// Veneno ya es una decisión), como mucho 3 veces por Veneno y partida y con
+// al menos 8 lances entre una y otra, para que no canse.
+import React from "react";
+import roosterSound from "../assets/sounds/gallo.mp3";
+import type { GameState, PlayerId } from "../game/types";
+import type { VenomId } from "../game/actors/actorProfiles";
+
+const SOUNDS: Partial<Record<VenomId, string>> = {
+  rooster: roosterSound,
+};
+const MAX_PER_VENOM = 3;
+const MIN_ROLLS_APART = 8;
+
+export function VenomRepeatFx({ state, quiet }: { state: GameState; quiet: boolean }) {
+  const audios = React.useRef<Partial<Record<VenomId, HTMLAudioElement>>>({});
+  React.useEffect(() => {
+    for (const [venom, src] of Object.entries(SOUNDS) as [VenomId, string][]) {
+      const a = new Audio(src);
+      a.volume = 0.8;
+      audios.current[venom] = a;
+    }
+    // Safari: «cebar» en el primer toque para que luego suene solo.
+    const prime = () => {
+      for (const a of Object.values(audios.current)) {
+        if (!a) continue;
+        const was = a.muted;
+        a.muted = true;
+        a.play()
+          .then(() => {
+            a.pause();
+            a.currentTime = 0;
+            a.muted = was;
+          })
+          .catch(() => {
+            a.muted = was;
+          });
+      }
+      document.removeEventListener("pointerdown", prime);
+    };
+    document.addEventListener("pointerdown", prime);
+    return () => document.removeEventListener("pointerdown", prime);
+  }, []);
+
+  const lastVenomRef = React.useRef<Record<PlayerId, VenomId | null>>({ P1: null, P2: null });
+  const lastMoveRef = React.useRef(state.lastMove);
+  const countRef = React.useRef<Partial<Record<VenomId, number>>>({});
+  const lastRollRef = React.useRef(-999);
+
+  React.useEffect(() => {
+    const move = state.lastMove;
+    if (!move || move === lastMoveRef.current) return;
+    lastMoveRef.current = move;
+    const player = move.player as PlayerId;
+    const venom = (move.venomUsed ?? null) as VenomId | null;
+    const prev = lastVenomRef.current[player];
+    lastVenomRef.current[player] = venom;
+    if (!venom || venom !== prev) return;
+    // Repetido: se reinicia para que haga falta repetir otra vez.
+    lastVenomRef.current[player] = null;
+    const audio = audios.current[venom];
+    if (!audio || quiet) return;
+    if ((state.realmProgress[player]?.currentRealmStep ?? 0) < 3) return;
+    if ((countRef.current[venom] ?? 0) >= MAX_PER_VENOM) return;
+    if (state.globalRollCount - lastRollRef.current < MIN_ROLLS_APART) return;
+    countRef.current[venom] = (countRef.current[venom] ?? 0) + 1;
+    lastRollRef.current = state.globalRollCount;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.lastMove]);
+
+  return null;
+}

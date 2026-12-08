@@ -14,6 +14,7 @@ import {
 } from "../game/rules/getMoveOptionsForPlayer";
 
 import { RebornHint } from "./RebornHint";
+import { VenomRepeatFx } from "./VenomRepeatFx";
 import { AsianFx } from "./AsianFx";
 import { FandangoKarma } from "../fandango/FandangoKarma";
 import { FandangoWindow } from "../fandango/FandangoWindow";
@@ -88,6 +89,8 @@ import djBuddhaPoster from "../assets/intro/buda_dj_poster.webp";
 // mejor/más suave. scratch_pre_win.wav queda sin usar en el repo (no
 // se pudo borrar el archivo desde acá) — se puede eliminar a mano.
 import scratchSound from "../assets/sounds/scratch_buda_dj.mp3";
+// 8 dic 2026 — Federico: segundo sonido del Buda DJ (voxmusic), se alterna con el scratch.
+import djVoxSound from "../assets/sounds/dj_vox.mp3";
 // v55 (17 agosto 2026) — pedido de Federico, coreografía correcta
 // (corrige v53, que la disparaba al terminar whitman_deva_intro.mp4 —
 // eso confundía "Whitman ya jugable" con "formación completa" y hacía
@@ -693,6 +696,7 @@ const tensionAudio = React.useRef<HTMLAudioElement | null>(null);
 const cheeringAudio = React.useRef<HTMLAudioElement | null>(null);
 const fireworksAudio = React.useRef<HTMLAudioElement | null>(null);
 const scratchAudio = React.useRef<HTMLAudioElement | null>(null);
+const djVoxAudio = React.useRef<HTMLAudioElement | null>(null);
 const fanfarriaAudio = React.useRef<HTMLAudioElement | null>(null);
 // 22 nov 2026 — Federico (iPhone): al empezar la partida salía el mural
 // de Nirvana (tablero totalmente destapado). El desbloqueo de sonidos de
@@ -777,6 +781,7 @@ React.useEffect(() => {
   cheeringAudio.current = new Audio(cheeringSound);
   fireworksAudio.current = new Audio(fireworksSound);
   scratchAudio.current = new Audio(scratchSound);
+  djVoxAudio.current = new Audio(djVoxSound);
   fanfarriaAudio.current = new Audio(fanfarriaSound);
   campanaFinalAudio.current = new Audio(campanaFinalSound);
   fandangoSprayAudio.current = new Audio(fandangoSpraySound);
@@ -796,6 +801,7 @@ React.useEffect(() => {
   // HTMLAudioElement.volume) para que suene con toda la fuerza que
   // trae el archivo.
   if (scratchAudio.current) scratchAudio.current.volume = 1.0;
+  if (djVoxAudio.current) djVoxAudio.current.volume = 1.0;
   if (fanfarriaAudio.current) fanfarriaAudio.current.volume = 0.5;
   if (campanaFinalAudio.current) campanaFinalAudio.current.volume = 0.5;
   if (fandangoSprayAudio.current) fandangoSprayAudio.current.volume = 1;
@@ -811,19 +817,28 @@ React.useEffect(() => {
   // primer toque se «ceban» todos los sonidos de efectos (play en
   // silencio y pausa al instante) para que luego suenen solos.
   const primeAll = () => {
-    for (const r of [scratchAudio, fanfarriaAudio, campanaFinalAudio, fandangoSprayAudio, fandangoCallAudio,
+    for (const r of [scratchAudio, djVoxAudio, fanfarriaAudio, campanaFinalAudio, fandangoSprayAudio, fandangoCallAudio,
       cascabelAudio, round777Audio, siseoAudio, cheeringAudio, fireworksAudio, clarityAudio, distortionAudio, tensionAudio]) {
       const a = r.current;
       if (!a) continue;
+      // 8 dic 2026 — si ya está sonando de verdad (p. ej. el DJ salió con
+      // este mismo toque), no se ceba: el cebado lo silenciaba y lo cortaba.
+      if (!a.paused && !a.muted) continue;
       const wasMuted = a.muted;
       a.muted = true;
+      (a as HTMLAudioElement & { __priming?: boolean }).__priming = true;
       a.play()
         .then(() => {
+          const pa = a as HTMLAudioElement & { __priming?: boolean };
+          // Si mientras tanto alguien lo mandó sonar, no se toca.
+          if (!pa.__priming) return;
+          pa.__priming = false;
           a.pause();
           a.currentTime = 0;
           a.muted = wasMuted;
         })
         .catch(() => {
+          (a as HTMLAudioElement & { __priming?: boolean }).__priming = false;
           a.muted = wasMuted;
         });
     }
@@ -1092,9 +1107,27 @@ const [djCeremony, setDjCeremony] = React.useState<{
   mode: "full" | "rival";
   step: 0 | 1 | 2;
 } | null>(null);
+// 8 dic 2026 — el Buda DJ alterna su sonido: una vez el scratch, la
+// siguiente el voxmusic (también de una partida a la siguiente).
+const pickDjAudio = (): HTMLAudioElement | null => {
+  let n = 0;
+  try {
+    n = Number(localStorage.getItem("sg.djSoundTurn") ?? "0") || 0;
+    localStorage.setItem("sg.djSoundTurn", String(n + 1));
+  } catch {
+    n = Math.floor(Math.random() * 2);
+  }
+  const chosen = (n % 2 === 0 ? scratchAudio.current : djVoxAudio.current) ?? scratchAudio.current;
+  return chosen;
+};
+const unprime = (a: HTMLAudioElement) => {
+  (a as HTMLAudioElement & { __priming?: boolean }).__priming = false;
+  a.muted = false;
+};
 const playDjScratch = () => {
-  const audio = scratchAudio.current;
+  const audio = pickDjAudio();
   if (!audio) return;
+  unprime(audio);
   audio.currentTime = 0;
   audio.play().catch(() => {
     window.setTimeout(() => {
@@ -1186,8 +1219,11 @@ const fireDharmaEvent = React.useCallback(
     // audios solapados, buffer todavía cargando) y el .catch() vacío se
     // lo tragaba sin dejar rastro. Mismo arreglo: un reintento + aviso
     // en consola para diagnosticar si vuelve a pasar.
-    if (withDjBuddha && djSound && scratchAudio.current) {
-      const audio = scratchAudio.current;
+    const djAudio = withDjBuddha && djSound ? pickDjAudio() : null;
+    if (djAudio) {
+      const audio = djAudio;
+      (audio as HTMLAudioElement & { __priming?: boolean }).__priming = false;
+      audio.muted = false;
       audio.currentTime = 0;
       audio.play().catch(() => {
         console.warn("[buda dj] scratch falló al reproducir, reintentando...");
@@ -3599,6 +3635,8 @@ return (
      {/* 8 dic 2026 — adornos asiáticos: pez de madera «功德 +1» al
          perdonar (777) y triple zoom dramático al quitarle a alguien su 5/6. */}
      <AsianFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
+     {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}
+     <VenomRepeatFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
 
      {oriolEntered && (
        <FandangoKarma
