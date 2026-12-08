@@ -1117,7 +1117,7 @@ const advanceDjCeremony = () => {
     if (c.mode === "full" && c.step === 1) return { ...c, step: 2 };
     if (c.mode === "full") {
       // Remate: la frase del DJ, ya con el juego libre.
-      window.setTimeout(() => fireDharmaEvent("ONLY ONE MORE.", true, true, 3000, false), 0);
+      window.setTimeout(() => fireDharmaEvent("ONLY ONE MORE.", true, false, 3000, false), 0);
     }
     return null;
   });
@@ -1135,6 +1135,25 @@ const [transientDharma, setTransientDharma] = React.useState<{
   fading: boolean;
   withDjBuddha: boolean;
 } | null>(null);
+
+// 8 dic 2026 — Federico: «sale Buda DJ, hay como un glitch y vuelve a
+// salir, se monta sobre los dados y dura mucho tiempo abierto… debe
+// salir un par de segundos y fuera». El póster ya no sigue al cartel de
+// texto ni a la ceremonia (que esperan toques o a la voz): tiene su
+// propio reloj, ~2 s y salida de 0,7 s, y una sola vez por color y
+// partida (los retrocesos desde 5/6 lo volvían a disparar).
+const [djFlash, setDjFlash] = React.useState<{ fading: boolean } | null>(null);
+const djFlashTimers = React.useRef<number[]>([]);
+const flashDjBuddha = React.useCallback(() => {
+  djFlashTimers.current.forEach((id) => window.clearTimeout(id));
+  setDjFlash({ fading: false });
+  djFlashTimers.current = [
+    window.setTimeout(() => setDjFlash((c) => (c ? { fading: true } : c)), 2000),
+    window.setTimeout(() => setDjFlash(null), 2700),
+  ];
+}, []);
+React.useEffect(() => () => djFlashTimers.current.forEach((id) => window.clearTimeout(id)), []);
+const djShownForRef = React.useRef<Set<PlayerId>>(new Set());
 
 // v43 (13 agosto 2026) — withDjBuddha es opcional (default false) para
 // no afectar "THE FIRST EYE OPENS.", que sigue sin la imagen/sonido.
@@ -1156,6 +1175,7 @@ const fireDharmaEvent = React.useCallback(
     if (dharmaFadeTimerRef.current) window.clearTimeout(dharmaFadeTimerRef.current);
 
     setTransientDharma({ message, big, fading: false, withDjBuddha });
+    if (withDjBuddha) flashDjBuddha();
 
     // v51 (14 agosto 2026) — Federico reportó el scratch del Buda DJ sin
     // sonar en un playtest real (el cartel y la imagen sí aparecieron).
@@ -1204,7 +1224,7 @@ const fireDharmaEvent = React.useCallback(
     };
     dharmaHideTimerRef.current = window.setTimeout(waitVoiceThenFade, durationMs);
   },
-  []
+  [flashDjBuddha]
 );
 
 React.useEffect(() => {
@@ -2264,6 +2284,8 @@ React.useEffect(() => {
         ? "P2"
         : null;
   if (reached) {
+    const djFirst = !djShownForRef.current.has(reached);
+    djShownForRef.current.add(reached);
     // v66 (27 agosto 2026) — mismo flanco de "ONLY ONE MORE": el mural
     // de fondo pasa directo a "7 nirvana dj.webp" (tablero ya
     // totalmente destapado, ver nirvanaMuralRevealed más arriba).
@@ -2290,19 +2312,22 @@ React.useEffect(() => {
             state.consolidatedAvatars[reached]?.[kind]
           );
         }) ?? "deva";
-      playDjScratch();
+      if (djFirst) {
+        playDjScratch();
+        flashDjBuddha();
+      }
       setDjCeremony({ player: reached, kind: missing, mode: firstEver ? "full" : "rival", step: 0 });
       window.setTimeout(
         () => setDjCeremony((c) => (c && c.step === 0 ? { ...c, step: 1 } : c)),
         1000
       );
     } else if (beginnerMode) {
-      fireDharmaEvent("ONLY ONE MORE.", true, true);
+      fireDharmaEvent("ONLY ONE MORE.", true, djFirst);
     } else {
       fireDharmaEvent(
         t("nearWin.oneMore", { color: t(reached === "P1" ? "color.P1" : "color.P2").toUpperCase() }),
         true,
-        true
+        djFirst
       );
     }
   }
@@ -2559,7 +2584,7 @@ const lessonNidanas = (() => {
 })();
 const isDharmaBig = transientDharma?.big ?? false;
 const isDharmaFading = transientDharma?.fading ?? false;
-const showDjBuddha = (transientDharma?.withDjBuddha ?? false) || !!djCeremony;
+const showDjBuddha = !!djFlash;
   
 return (
 
@@ -2951,7 +2976,7 @@ return (
       {showDjBuddha && (
         <div
           className={`djBuddhaPoster${
-            isDharmaFading ? " djBuddhaPosterFading" : ""
+            djFlash?.fading ? " djBuddhaPosterFading" : ""
           }`}
           style={{
             position: "absolute",
