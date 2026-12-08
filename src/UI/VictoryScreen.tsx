@@ -55,6 +55,7 @@ import exitVideo from "../assets/video/nirvana_exit.mp4";
 import type { PlayerId } from "../game/types";
 import type { FinalVestigium } from "../game/Vestigium";
 import { WhatNowScreen } from "./WhatNowScreen";
+import { ChampionParty } from "./ChampionParty";
 
 type Props = {
   winner: PlayerId;
@@ -64,6 +65,8 @@ type Props = {
 
 export function VictoryScreen(props: Props) {
   const [videoEnded, setVideoEnded] = useState(false);
+  // 8 dic 2026 — entre el video y «¿Y AHORA?» va la fiesta del campeón.
+  const [partyDone, setPartyDone] = useState(false);
   const [muted, setMuted] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -184,7 +187,11 @@ export function VictoryScreen(props: Props) {
         </button>
       )}
 
-      {videoEnded && (
+      {videoEnded && !partyDone && (
+        <ChampionParty winner={props.winner} onDone={() => setPartyDone(true)} />
+      )}
+
+      {videoEnded && partyDone && (
         <WhatNowScreen
           finalVestigium={props.finalVestigium}
           onPlayAgain={props.onPlayAgain}
