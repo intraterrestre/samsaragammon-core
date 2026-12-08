@@ -3636,7 +3636,7 @@ return (
          perdonar (777) y triple zoom dramático al quitarle a alguien su 5/6. */}
      <AsianFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}
-     <VenomRepeatFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
+     <VenomRepeatFx state={state} quiet={avatarVideoPlaying} />
 
      {oriolEntered && (
        <FandangoKarma

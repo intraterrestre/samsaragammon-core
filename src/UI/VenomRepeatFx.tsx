@@ -4,8 +4,11 @@
 //   · Gallo  → gallo.mp3 (gallina/gallo que bajó Federico)
 //   · Cerdo  → cerdo.mp3 (gruñidos que bajó Federico, recortados a 2,6 s)
 // La Serpiente se queda con Jesús FBI. Desde Oriol (cuando elegir Avatar +
-// Veneno ya es una decisión), como mucho 3 veces por Veneno y partida y con
-// al menos 8 lances entre una y otra, para que no canse.
+// Veneno ya es una decisión). 8 dic 2026, tarde — Federico usaba el Gallo
+// seguido y no oía nada: se callaba con cualquier cartel de Buddha y
+// exigía 8 lances de espera. Ahora suena en cada repetición seguida (2.ª,
+// 3.ª…), con 4 lances de respiro, hasta 5 veces por Veneno y partida, y
+// solo se calla durante un vídeo de Avatar.
 import React from "react";
 import roosterSound from "../assets/sounds/gallo.mp3";
 import pigSound from "../assets/sounds/cerdo.mp3";
@@ -16,8 +19,8 @@ const SOUNDS: Partial<Record<VenomId, string>> = {
   rooster: roosterSound,
   pig: pigSound,
 };
-const MAX_PER_VENOM = 3;
-const MIN_ROLLS_APART = 8;
+const MAX_PER_VENOM = 5;
+const MIN_ROLLS_APART = 4;
 
 export function VenomRepeatFx({ state, quiet }: { state: GameState; quiet: boolean }) {
   const audios = React.useRef<Partial<Record<VenomId, HTMLAudioElement>>>({});
@@ -63,8 +66,6 @@ export function VenomRepeatFx({ state, quiet }: { state: GameState; quiet: boole
     const prev = lastVenomRef.current[player];
     lastVenomRef.current[player] = venom;
     if (!venom || venom !== prev) return;
-    // Repetido: se reinicia para que haga falta repetir otra vez.
-    lastVenomRef.current[player] = null;
     const audio = audios.current[venom];
     if (!audio || quiet) return;
     if ((state.realmProgress[player]?.currentRealmStep ?? 0) < 3) return;
