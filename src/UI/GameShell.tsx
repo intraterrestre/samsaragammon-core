@@ -13,6 +13,7 @@ import {
   getPigForcedAvatar,
 } from "../game/rules/getMoveOptionsForPlayer";
 
+import { RebornHint } from "./RebornHint";
 import { AsianFx } from "./AsianFx";
 import { FandangoKarma } from "../fandango/FandangoKarma";
 import { FandangoWindow } from "../fandango/FandangoWindow";
@@ -2831,37 +2832,18 @@ return (
           volvió de Mara y todavía no se movió) — sin ningún aviso en
           pantalla de cuál. Este cartel avisa cuál Avatar hay que elegir
           este turno; se oculta apenas ese sea el Avatar seleccionado. */}
-      {showPigForcedHint && (
-        <div
-          style={{
-            position: "fixed",
-            left: "50%",
-            top: 96,
-            transform: "translateX(-50%)",
-            zIndex: 9500,
-            background: "rgba(20, 10, 0, 0.5)",
-            backdropFilter: "blur(2px)",
-            textShadow: "0 1px 3px rgba(0,0,0,0.9)",
-            border: "1px solid rgba(255, 200, 80, 0.6)",
-            borderRadius: "50%",
-            padding: "12px 34px",
-            color: "#ffe9a8",
-            fontFamily: "Georgia, 'Times New Roman', serif",
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: "0.02em",
-            textAlign: "center",
-            whiteSpace: "nowrap",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.5)",
-            pointerEvents: "none",
-          }}
-        >
-          {/* 6 oct 2026 — en JUEGA CON BUDDHA no se dice "Mara" hasta
-              Whitman: aviso neutro y traducido. Juego normal intacto. */}
-          {beginnerMode
-            ? t("pigHint.reborn", { name: pigForcedAvatarName ?? "" })
-            : `${pigForcedAvatarName} just returned from Mara — must move this turn`}
-        </div>
+      {/* 8 dic 2026 — el cartel tapaba la ficha que había que mover: ahora
+          va encima de Mara, más grande, con una flecha a la ficha (RebornHint). */}
+      {showPigForcedHint && pigForcedAvatarKind && (
+        <RebornHint
+          player={state.turn}
+          kind={pigForcedAvatarKind}
+          text={
+            beginnerMode
+              ? t("pigHint.reborn", { name: pigForcedAvatarName ?? "" })
+              : t("pigHint.returned", { name: pigForcedAvatarName ?? "" })
+          }
+        />
       )}
 
       {noLegalMove && onPass && (

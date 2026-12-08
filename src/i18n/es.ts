@@ -301,6 +301,7 @@ export const es: Dictionary = {
   "lesson.maraHolds": "MARA TE ATRAPA\nCuando una ficha es capturada, Mara la retiene fuera del Samsara.\nDespués de 6 lances, vuelve a renacer.",
   "lesson.rebirth": "EL RENACIMIENTO\nDespués de 6 lances, la ficha renace al azar en uno de los reinos del Samsara,\nexcepto en Humanos.",
   "lesson.maraRepeat": "MARA NO NECESITA DETENERTE\nLe basta con hacerte repetir.",
+  "pigHint.returned": "{name} volvió de Mara — debe moverse este turno",
   "pigHint.reborn": "{name} acaba de renacer — debe moverse este turno",
   "fandangoTour.welcome": "¡BIENVENIDO A CHAT FANDANGO!\nAquí puedes negociar Nidanas con tu rival.\nCada Nidana protege al Avatar que la lleva. Si reúnes dos Nidanas de números consecutivos, formas un enlace: tus próximos Avatares capturados regresarán de Mara en 3 lances en lugar de 6.\nPuedes intercambiar una Nidana por otra para conseguir un enlace.\nY cuando se desbloquee Square Karma 666, podrás apostar dos Nidanas para intentar ganar un loto.\n¡Pero cuidado! Un buen negocio para ti también puede beneficiar a tu rival.",
   "fandangoTour.mine": "ESTAS SON TUS NIDANAS\nAquí ves las que has recogido.",

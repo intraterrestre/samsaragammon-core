@@ -308,6 +308,7 @@ export const en = {
   "lesson.maraHolds": "MARA HOLDS YOU\nWhen a piece is captured, Mara keeps it outside the Samsara.\nAfter 6 rolls, it is reborn.",
   "lesson.rebirth": "REBIRTH\nAfter 6 rolls, the piece is reborn at random in one of the realms of the Samsara,\nexcept Humans.",
   "lesson.maraRepeat": "MARA DOES NOT NEED TO STOP YOU\nIt is enough to make you repeat.",
+  "pigHint.returned": "{name} just returned from Mara — must move this turn",
   "pigHint.reborn": "{name} has just been reborn — must move this turn",
   "fandangoTour.welcome": "WELCOME TO CHAT FANDANGO!\nHere you can trade Nidanas with your rival.\nEach Nidana protects the Avatar carrying it. If you gather two Nidanas with consecutive numbers, you form a link: your next captured Avatars will return from Mara in 3 rolls instead of 6.\nYou can swap one Nidana for another to get a link.\nAnd once Square Karma 666 unlocks, you can stake two Nidanas to try to win a lotus.\nBut careful! A good deal for you can also help your rival.",
   "fandangoTour.mine": "THESE ARE YOUR NIDANAS\nHere you see the ones you have collected.",
