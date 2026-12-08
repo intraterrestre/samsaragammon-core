@@ -1,0 +1,260 @@
+/* src/UI/BeyondTheWheel.css — 8 dic 2026. Mismo lenguaje que
+   WhatNowScreen (Cinzel, marfil sobre noche) y formas curvas: puertas
+   ovaladas, nada de esquinas duras (Curvism instead Cubism). */
+
+.beyondOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000002;
+  background: radial-gradient(ellipse at 50% 0%, #11203f 0%, #05070d 70%);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  color: #f2e8d4;
+}
+
+.beyondInner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+  box-sizing: border-box;
+}
+
+.beyondBack {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f2e8d4;
+  background: rgba(242, 232, 212, 0.06);
+  border: 1px solid rgba(242, 232, 212, 0.3);
+  border-radius: 999px;
+  padding: 10px 20px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.beyondTitle {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(26px, 4.4vw, 42px);
+  letter-spacing: 0.08em;
+  margin: 22px 0 10px;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.beyondLead,
+.beyondText {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  line-height: 1.6;
+  color: rgba(242, 232, 212, 0.88);
+  max-width: 720px;
+}
+
+.beyondNote {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: rgba(242, 232, 212, 0.6);
+}
+
+.beyondSubTitle {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  margin: 36px 0 8px;
+}
+
+.beyondDoors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.beyondDoor,
+.beyondLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  text-decoration: none;
+  color: #f2e8d4;
+  border: 1px solid rgba(242, 232, 212, 0.28);
+  background: rgba(242, 232, 212, 0.05);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.beyondDoor {
+  min-height: 190px;
+  padding: 28px 22px;
+  border-radius: 50% / 42%;
+}
+
+.beyondDoor:hover,
+.beyondLink:hover {
+  background: rgba(200, 168, 75, 0.12);
+  border-color: rgba(200, 168, 75, 0.75);
+  transform: translateY(-2px);
+}
+
+.beyondDoor-curvist { box-shadow: inset 0 0 40px rgba(112, 224, 0, 0.08); }
+.beyondDoor-painting { box-shadow: inset 0 0 40px rgba(200, 168, 75, 0.12); }
+.beyondDoor-dj { box-shadow: inset 0 0 40px rgba(76, 201, 240, 0.12); }
+.beyondDoor-writings { box-shadow: inset 0 0 40px rgba(239, 35, 60, 0.1); }
+
+.beyondDoorTitle {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+}
+
+.beyondDoorSub {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(242, 232, 212, 0.65);
+}
+
+.beyondLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.beyondLink {
+  padding: 20px 26px;
+  border-radius: 999px;
+  margin-top: 18px;
+}
+
+.beyondLinks .beyondLink { margin-top: 0; }
+
+.beyondLinkPrimary {
+  border-color: rgba(200, 168, 75, 0.6);
+  background: rgba(200, 168, 75, 0.1);
+}
+
+.beyondMurals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.beyondMural,
+.beyondAvatar {
+  margin: 0;
+}
+
+.beyondMural img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 24px;
+  display: block;
+}
+
+.beyondMural figcaption,
+.beyondAvatar figcaption {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: rgba(242, 232, 212, 0.75);
+  text-align: center;
+  margin-top: 6px;
+}
+
+.beyondAvatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.beyondAvatar video,
+.beyondIntroVideo video {
+  width: 100%;
+  border-radius: 24px;
+  background: #000;
+  display: block;
+}
+
+.beyondIntroVideo {
+  max-width: 720px;
+}
+
+.beyondDj {
+  display: grid;
+  grid-template-columns: minmax(160px, 300px) 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.beyondDjPoster {
+  width: 100%;
+  border-radius: 40% / 30%;
+  margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .beyondDj { grid-template-columns: 1fr; }
+  .beyondDjPoster { max-width: 260px; margin: 16px auto 0; display: block; }
+}
+
+.beyondChapters {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+}
+
+.beyondChapterBtn {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  color: #f2e8d4;
+  text-align: left;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 232, 212, 0.25);
+  background: rgba(242, 232, 212, 0.04);
+  cursor: pointer;
+}
+
+.beyondChapterBtn:hover {
+  border-color: rgba(200, 168, 75, 0.75);
+  background: rgba(200, 168, 75, 0.1);
+}
+
+.beyondReader {
+  max-width: 700px;
+}
+
+.beyondReader p {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  line-height: 1.7;
+  color: rgba(242, 232, 212, 0.9);
+  margin: 0 0 1em;
+}
+
+.beyondReader p.beyondNote {
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: rgba(242, 232, 212, 0.5);
+}
+
+.beyondReaderNav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 28px 0 18px;
+}

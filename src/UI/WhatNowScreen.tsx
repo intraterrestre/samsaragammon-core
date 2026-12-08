@@ -32,6 +32,7 @@ import { useState } from "react";
 import uthingoImage from "../assets/intro/uthingo_what_now.webp";
 import type { FinalVestigium } from "../game/Vestigium";
 import "./WhatNowScreen.css";
+import { BeyondTheWheel } from "./BeyondTheWheel";
 
 type Props = {
   finalVestigium: FinalVestigium;
@@ -49,6 +50,7 @@ export function WhatNowScreen({ finalVestigium, onPlayAgain }: Props) {
   const { t } = useI18n();
   const [view, setView] = useState<"menu" | "trace">("menu");
   const [inviteStatus, setInviteStatus] = useState<"idle" | "copied">("idle");
+  const [showBeyond, setShowBeyond] = useState(false);
 
   const handleInvite = async () => {
     const shareData = {
@@ -75,6 +77,8 @@ export function WhatNowScreen({ finalVestigium, onPlayAgain }: Props) {
       // la pantalla.
     }
   };
+
+  if (showBeyond) return <BeyondTheWheel onBack={() => setShowBeyond(false)} />;
 
   return (
     <div className="whatNowOverlay">
@@ -114,17 +118,19 @@ export function WhatNowScreen({ finalVestigium, onPlayAgain }: Props) {
                 </span>
               </button>
 
-              <a
-                href="https://www.federicogarcia.art"
-                target="_blank"
-                rel="noopener noreferrer"
+              {/* 8 dic 2026 — antes ENTER CURVISM (enlace directo a
+                  federicogarcia.art); ahora abre el Hub BEYOND THE WHEEL,
+                  que incluye ese enlace en su puerta "The Curvist World". */}
+              <button
+                type="button"
                 className="whatNowOption"
+                onClick={() => setShowBeyond(true)}
               >
-                <span className="whatNowOptionTitle">{t("what.curvism")}</span>
+                <span className="whatNowOptionTitle">{t("what.beyond")}</span>
                 <span className="whatNowOptionSubtitle">
-                  {t("what.curvismSub")}
+                  {t("what.beyondSub")}
                 </span>
-              </a>
+              </button>
             </div>
 
             <div className="whatNowFooter">
