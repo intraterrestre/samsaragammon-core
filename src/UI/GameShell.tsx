@@ -554,16 +554,35 @@ React.useEffect(() => {
   }
   prevFandangoNotificationRef.current = fandangoTradeCall;
 }, [fandangoTradeCall, playFandangoSpray]);
+// 8 dic 2026 — Federico: el timbre solo «se entiende que es un llamado
+// pero no está claro de quién», y si sonaba junto al spray no se
+// distinguían. Ahora la llamada del 666 va en dos tiempos:
+//   1) spray + latido de la foto de Fandango (lo mismo que un trato);
+//   2) al terminar el spray, el timbre CALLING NIDANAS + una flecha
+//      luminosa que señala la foto mientras suena (fandangoRinging).
+const [fandangoRinging, setFandangoRinging] = React.useState(false);
 React.useEffect(() => {
-  if (fandangoBetCall && !prevFandangoBetCallRef.current) {
+  if (!fandangoBetCall || prevFandangoBetCallRef.current) {
+    prevFandangoBetCallRef.current = fandangoBetCall;
+    return;
+  }
+  prevFandangoBetCallRef.current = true;
+  playFandangoSpray();
+  const ringId = window.setTimeout(() => {
     const a = fandangoCallAudio.current;
     if (a) {
       a.currentTime = 0;
       a.play().catch(() => {});
     }
-  }
-  prevFandangoBetCallRef.current = fandangoBetCall;
-}, [fandangoBetCall]);
+    setFandangoRinging(true);
+  }, 1500);
+  const stopId = window.setTimeout(() => setFandangoRinging(false), 1500 + 3200);
+  return () => {
+    window.clearTimeout(ringId);
+    window.clearTimeout(stopId);
+    setFandangoRinging(false);
+  };
+}, [fandangoBetCall, playFandangoSpray]);
 
 const [diceRolling, setDiceRolling] = React.useState(false);
 
@@ -3560,6 +3579,7 @@ return (
        <FandangoKarma
          onOpen={() => setFandangoOpen(true)}
          hasNotification={fandangoHasNotification}
+         ringing={fandangoRinging}
        />
      )}
 

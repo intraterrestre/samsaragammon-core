@@ -124,3 +124,48 @@
     transform: scale(1);
   }
 }
+
+/* 8 dic 2026 — pedido de Federico: flecha luminosa junto a la foto de
+   Fandango mientras suena el timbre CALLING NIDANAS (llamada del 666),
+   para que se entienda de dónde viene el llamado. Apunta a la foto,
+   desde su derecha, y empuja hacia ella al ritmo del timbre. */
+.fandangoCallArrow {
+  position: absolute;
+  left: 236px;
+  top: 30%;
+  width: 150px;
+  height: 75px;
+  pointer-events: none;
+  overflow: visible;
+  animation: fandangoArrowPush 0.6s ease-in-out infinite;
+}
+
+.fandangoCallArrow path {
+  fill: #fff0b0;
+  stroke: #3a2400;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter:
+    drop-shadow(0 0 4px rgba(255, 240, 180, 1))
+    drop-shadow(0 0 12px rgba(255, 200, 70, 1))
+    drop-shadow(0 0 26px rgba(255, 160, 40, 0.9));
+}
+
+@keyframes fandangoArrowPush {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(-22px);
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fandangoCallArrow {
+    animation: none;
+  }
+}
