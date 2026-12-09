@@ -634,6 +634,19 @@ useEffect(() => {
   const syncInFlight = useRef(false);
   const latestStateRef = useRef(state);
 
+  // 9 dic 2026 — antes, cada inicio de sesión hacía upsert de
+  // display_name = parte del correo antes de la @. Eso (1) borraba en cada
+  // sesión cualquier nombre que el jugador hubiera elegido y (2) guardaba
+  // un trozo de su correo como nombre. Ahora solo se crea la fila si no
+  // existe, sin nombre: el jugador lo elegirá cuando exista esa opción, y
+  // nada pide datos antes de la primera partida. Los perfiles ya eran
+  // privados en la base de datos (RLS: cada uno solo lee el suyo).
+  const ensureOwnProfile = async (userId: string) => {
+    await supabase
+      .from("profiles")
+      .upsert({ id: userId }, { onConflict: "id", ignoreDuplicates: true });
+  };
+
   useEffect(() => {
     const init = async () => {
       const { data } = await supabase.auth.getSession();
@@ -641,10 +654,7 @@ useEffect(() => {
       setSession(sess);
 
       if (sess?.user) {
-        await supabase.from("profiles").upsert({
-          id: sess.user.id,
-          display_name: sess.user.email?.split("@")[0] ?? "player",
-        });
+        await ensureOwnProfile(sess.user.id);
 
         const { data: p } = await supabase
           .from("profiles")
@@ -665,10 +675,7 @@ useEffect(() => {
       setSession(sess);
 
       if (sess?.user) {
-        await supabase.from("profiles").upsert({
-          id: sess.user.id,
-          display_name: sess.user.email?.split("@")[0] ?? "player",
-        });
+        await ensureOwnProfile(sess.user.id);
 
         const { data: p } = await supabase
           .from("profiles")
