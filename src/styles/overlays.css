@@ -92,7 +92,11 @@
 
 .watcherOverlay {
   position: absolute;   /* 🔥 antes era fixed */
-  left: -220px;         /* distancia desde la rueda */
+  /* 9 dic 2026 — con left:-220px quedaba FUERA de la pantalla en todo
+     ordenador (la escena ocupa todo el ancho): Jesús FBI y el Buda
+     "¡oh no!" salían, pero nadie los veía. Ahora, sobre la barba de
+     Mara, entre su cara y la rueda. pointer-events:none: no bloquea. */
+  left: 22%;
   top: 65%;             /* baja el watcher */
   transform: translateY(-50%);
   z-index: 1000000;
