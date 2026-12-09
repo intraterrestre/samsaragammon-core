@@ -155,6 +155,7 @@ export const en = {
   // Ecuador no probó el juego porque la portada estaba en inglés).
   "welcome.title": "A PAINTING YOU CAN PLAY.",
   "welcome.back": "The canvas is your board.",
+  "welcome.universe": "A game to discover. A universe to explore.",
   "welcome.beyond": "The dice, your destiny.",
   "welcome.goLead": "YOU ARE TRAPPED IN THE WHEEL OF SAMSARA.",
   "welcome.go": "PLAY TO ESCAPE",
@@ -294,7 +295,7 @@ export const en = {
   "beyond.kicker": "You left Samsara",
   "beyond.muralPlay": "Paint it",
   "beyond.title": "BEYOND THE WHEEL",
-  "beyond.lead": "You got out of the wheel. This is what lies outside it: the painting, the art, the music and the words Samsaragammon was born from.",
+  "beyond.lead": "Did you think it all ended here?",
   "beyond.curvist": "THE CURVIST WORLD",
   "beyond.curvistSub": "The art movement that gave birth to the board.",
   "beyond.curvistText": "Curvism instead Cubism: painting on hinged canvases that bend around corners, and research into how straight and curved spaces affect us.",

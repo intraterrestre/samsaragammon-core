@@ -185,6 +185,8 @@ export default function Intro({ onEnd }: { onEnd: () => void }) {
               <span>{t("welcome.back")}</span>
               <span className="sgw-beyond">{t("welcome.beyond")}</span>
             </p>
+            {/* 9 dic 2026 — Federico: crear curiosidad sin prometer duración. */}
+            <p className="sgw-universe">{t("welcome.universe")}</p>
             <button type="button" onClick={start} className="sgw-wake">
               <span className="sgw-wake-lead">{t("welcome.goLead")}</span>
               <span>{t("welcome.go")}</span>
@@ -258,6 +260,7 @@ const CSS = `
   font-family: Cinzel, Georgia, serif; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
 .sgw-tag { margin: 2px 0 6px; line-height: 1.35; text-shadow: 0 1px 10px rgba(0,0,0,.85); }
 .sgw-tag span { display: block; }
+.sgw-universe { margin: 0 0 10px; font-style: italic; font-size: 0.86em; letter-spacing: .04em; color: #e8c96a; opacity: .9; text-shadow: 0 1px 10px rgba(0,0,0,.85); }
 .sgw-beyond { color: #f5d76e; font-style: italic; }
 /* 6 dic 2026 — botón en dos líneas (welcome.goLead + welcome.go), pedido de Federico */
 .sgw-wake { align-self: flex-start; min-height: 54px; padding: 10px 30px; border-radius: 999px;
