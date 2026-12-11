@@ -15,6 +15,7 @@
 //   - FinalVestigium = un único resumen al TERMINAR la partida ("SEE
 //     YOUR TRACE" en el cartel de cierre).
 import type { GameState, PlayerId } from "./types";
+import type { TimeTrace } from "./time/timeTrace";
 import { countNirvanaFormationProgress } from "./victory/nirvana";
 
 /* =========================================================
@@ -93,6 +94,10 @@ export type FinalVestigium = {
   avatarsInHumans: number; // 0-6
   durationMs: number;
   completedAt: number; // Date.now()
+  // 11 dic 2026 — huella temporal (src/game/time/timeTrace.ts). Opcional:
+  // los Vestigium guardados antes no la tienen, y solo existe si este
+  // dispositivo midió a ese jugador.
+  time?: TimeTrace;
 };
 
 // Construye el FinalVestigium de UN jugador a partir del estado real
@@ -101,9 +106,11 @@ export type FinalVestigium = {
 // gatillo que ya usa VictoryScreen).
 export function buildFinalVestigium(
   state: GameState,
-  playerId: PlayerId
+  playerId: PlayerId,
+  time?: TimeTrace | null
 ): FinalVestigium {
   return {
+    ...(time ? { time } : {}),
     version: 1,
     gameId: state.gameId,
     playerId,

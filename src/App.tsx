@@ -574,6 +574,35 @@ useEffect(() => {
     } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
+  // 11 dic 2026 — sistema temporal (src/game/time): para experimentar con
+  // reloj antes de que lo decida Samsara Matrix. Solo partidas locales.
+  //   ?reloj=45      → 45 s por decisión (tirar o mover), con aviso
+  //   ?relojbhs=60   → 60 s por visita a la Big Head School, con aviso
+  // Sin parámetros no hay ningún límite. Nunca penaliza: solo muestra el
+  // indicador y lo anota en la huella del Vestigium.
+  const timeOverrides = (() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const secs = (k: string) => {
+        const n = Number(q.get(k));
+        return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : null;
+      };
+      const turn = secs("reloj");
+      const bhs = secs("relojbhs");
+      if (turn === null && bhs === null) return undefined;
+      return {
+        ...(turn !== null ? { turnBudgetMs: turn, onTurnExpire: "notify" as const } : {}),
+        ...(bhs !== null ? { contexts: { bigHeadSchool: { budgetMs: bhs, onExpire: "notify" as const } } } : {}),
+      };
+    } catch {
+      return undefined;
+    }
+  })();
+  useEffect(() => {
+    if (gameMode !== "local" || !timeOverrides) return;
+    dispatchBase({ type: "SET_TIME_CONFIG", config: timeOverrides } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMode, genesisResetSeq]);
   useEffect(() => {
     if (!flowMode || gameMode !== "local") return;
     dispatchBase({ type: "SET_FLOW_START", pace: FLOW_PACE } as never);

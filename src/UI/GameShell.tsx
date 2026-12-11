@@ -131,6 +131,8 @@ import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 // reducer ni ninguna regla — solo lee game/Vestigium.ts, que ya es la
 // única fuente de verdad para esto (ver ese archivo).
 import { buildFinalVestigium, saveFinalVestigium } from "../game/Vestigium";
+import { useTimeKeeper } from "../game/time/useTimeKeeper";
+import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
 import { EvolutionClockIndicator } from "./EvolutionClockIndicator";
 import { VenomBanner } from "./VenomBanner";
@@ -354,25 +356,6 @@ export function GameShell({
 }: Props) {
 // Multilingüe (2 oct 2026): textos de PLAY WITH BUDDHA en src/i18n.
 const { t, lang } = useI18n();
-// v68 (27 agosto 2026) — FinalVestigium del jugador que ganó, para el
-// menú WHAT NOW? (ver VictoryScreen.tsx/WhatNowScreen.tsx). Se recalcula
-// solo cuando cambia state.winner (useMemo — no en cada tirada), y se
-// persiste en localStorage una única vez por partida (useEffect + ref
-// con el gameId ya guardado, para no duplicar el guardado en cada
-// re-render mientras la pantalla de victoria queda montada).
-const finalVestigium = React.useMemo(() => {
-  if (!state.winner) return null;
-  return buildFinalVestigium(state, state.winner);
-}, [state.winner]);
-
-const savedFinalVestigiumGameIdRef = React.useRef<string | null>(null);
-React.useEffect(() => {
-  if (!finalVestigium) return;
-  if (savedFinalVestigiumGameIdRef.current === finalVestigium.gameId) return;
-  saveFinalVestigium(finalVestigium);
-  savedFinalVestigiumGameIdRef.current = finalVestigium.gameId;
-}, [finalVestigium]);
-
 const [hoveredOption, setHoveredOption] = React.useState<MoveOption | null>(null);
 const [dicePopupVisible, setDicePopupVisible] = React.useState(false);
 // v72 (28 agosto 2026) — abre/cierra FandangoWindow (ver
@@ -2423,6 +2406,85 @@ const lessonOnScreen =
   !!transientDharma &&
   lessonShowingRef.current?.message === transientDharma.message;
 const fandangoLessonOnScreen = lessonOnScreen && lessonShowingRef.current?.id === "fandango";
+
+// ===================================================================
+// 11 dic 2026 — SISTEMA TEMPORAL CENTRAL (src/game/time). Un solo
+// registrador para el tablero, la Big Head School, el Espejo, el Fandango
+// y las decisiones del 666 y el 777. Aquí solo se le dice qué está abierto
+// y qué tiempo impone el juego; él reparte el tiempo y alimenta el
+// Vestigium. Mide solo a los humanos de este dispositivo. Sin
+// penalizaciones: con presupuestos (Samsara Matrix o ?reloj) como mucho
+// avisa con el indicador TimeBudgetPill.
+// ===================================================================
+const timePlayers = React.useMemo<PlayerId[]>(
+  () => (onlineRole ? [onlineRole] : (["P1", "P2"] as PlayerId[]).filter((p) => p !== botPlayer)),
+  [onlineRole, botPlayer]
+);
+// Un cartel de Buddha es tiempo impuesto solo mientras se lee (LESSON_MS,
+// lo que dura un cartel normal). Si se queda en pantalla más tiempo y el
+// jugador sigue jugando, ese tiempo vuelve a ser suyo.
+const lessonMsgKey = lessonOnScreen ? transientDharma?.message ?? "" : "";
+const [lessonReadFor, setLessonReadFor] = React.useState<string | null>(null);
+React.useEffect(() => {
+  if (!lessonMsgKey) return;
+  const id = window.setTimeout(() => setLessonReadFor(lessonMsgKey), LESSON_MS);
+  return () => window.clearTimeout(id);
+}, [lessonMsgKey]);
+const lessonReading = !!lessonMsgKey && lessonReadFor !== lessonMsgKey;
+const mirrorStepOpen =
+  !!budaConsultingPlayer &&
+  !!budaSpeech &&
+  budaSpeech.steps[budaSpeech.index]?.title === t("consult.mirrorTitle");
+const time = useTimeKeeper({
+  state,
+  players: timePlayers,
+  online: !!onlineRole,
+  running: genesisComplete && !state.winner,
+  imposed: {
+    intro: !genesisComplete || splashOpen,
+    video: !!avatarVideoPlaying || showWatcher || !!skySignShowing,
+    ceremony: !!djCeremony,
+    lesson: lessonReading || bigHeadIntro,
+    animation: diceRolling || budaConsultationOpenBy !== null,
+  },
+  contexts: {
+    bigHeadSchool: budaConsultingPlayer && !mirrorStepOpen ? budaConsultingPlayer : null,
+    mirror: mirrorStepOpen ? budaConsultingPlayer : null,
+    fandango: fandangoOpen ? onlineRole ?? state.turn : null,
+    // Responder a un Square Karma 666 se hace en el propio turno.
+    decision666: state.pendingSnakeBet && state.pendingSnakeBet.byPlayer !== state.turn ? state.turn : null,
+    decision777: pendingDharmaChoice ? state.turn : null,
+  },
+});
+
+// v68 (27 agosto 2026) — FinalVestigium para el menú WHAT NOW? (ver
+// VictoryScreen.tsx/WhatNowScreen.tsx). Se calcula al aparecer el ganador
+// y se guarda en localStorage una sola vez por partida.
+// 11 dic 2026 — es la huella de QUIEN MIRA esta pantalla (a distancia, tu
+// jugador; con Buddha, el humano), no siempre la del ganador; en la misma
+// pantalla entre dos personas sigue siendo la del ganador. Lleva la huella
+// temporal si este dispositivo midió a ese jugador.
+const traceViewer: PlayerId | null = state.winner
+  ? onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : state.winner)
+  : null;
+const finalVestigium = React.useMemo(() => {
+  if (!state.winner || !traceViewer) return null;
+  return buildFinalVestigium(state, traceViewer, time.traceOf(traceViewer));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.winner, traceViewer]);
+const rivalTimeTrace = React.useMemo(() => {
+  if (!state.winner || !traceViewer) return null;
+  return time.traceOf(traceViewer === "P1" ? "P2" : "P1");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.winner, traceViewer]);
+
+const savedFinalVestigiumGameIdRef = React.useRef<string | null>(null);
+React.useEffect(() => {
+  if (!finalVestigium) return;
+  if (savedFinalVestigiumGameIdRef.current === finalVestigium.gameId) return;
+  saveFinalVestigium(finalVestigium);
+  savedFinalVestigiumGameIdRef.current = finalVestigium.gameId;
+}, [finalVestigium]);
 // 20 nov 2026 — el cartel "Chat Fandango te llama" suena con su siseo
 // primero; la voz espera a que termine (ver narrationDelayMs abajo).
 React.useEffect(() => {
@@ -3033,10 +3095,19 @@ return (
 
       {/* v34 (12 agosto 2026) — state.winner ya se calculaba bien, nada
           en la interfaz lo mostraba. Encima de todo lo demás. */}
+      {/* 11 dic 2026 — indicador del sistema temporal: solo con presupuestos. */}
+      {!state.winner && (
+        <TimeBudgetPill
+          keeper={time.keeper}
+          config={time.config}
+          player={genesisComplete && timePlayers.includes(state.turn) ? state.turn : null}
+        />
+      )}
       {state.winner && finalVestigium && (
         <VictoryScreen
           winner={state.winner}
           finalVestigium={finalVestigium}
+          rivalTime={rivalTimeTrace}
           onPlayAgain={onReset}
         />
       )}

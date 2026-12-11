@@ -550,6 +550,12 @@ export type GameState = {
   // público nunca define este campo: sin él, todas las reglas son las
   // actuales. Ver src/dev/sim/ruleVariants.sim.test.ts.
   ruleVariants?: RuleVariants;
+  // 11 dic 2026 — sistema temporal central (src/game/time): presupuestos de
+  // tiempo de ESTA partida por contexto (tablero, Big Head School, Espejo,
+  // Fandango, 666, 777). Sin definir = sin límites. Va en el estado para que
+  // en partidas a distancia ambos jugadores tengan los mismos. Pensado para
+  // que Samsara Matrix lo fije antes de empezar.
+  timeConfig?: import("./time/timeConfig").TimeConfigOverrides;
   /** SOLO SIMULACIÓN (d777OncePerAvatar): Avatares de cada jugador ya perdonados. */
   forgivenAvatars?: Partial<Record<PlayerId, Partial<Record<RealmPieceKind, true>>>>;
 

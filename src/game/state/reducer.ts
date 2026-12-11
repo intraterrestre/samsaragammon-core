@@ -20,6 +20,7 @@ import { behaviorAfterMove } from "../behavior/behavior";
 import { recordMove } from "../behavior/patternEngine";
 import { realmFromPos, canonicalRealmFromPos } from "../../UI/realm";
 import { SNAKE_BET_ROUNDS } from "../snakeBet";
+import { resolveTimeConfig } from "../time/timeConfig";
 import { buildTesterScenario, type TesterScenario } from "../tester/scenarios";
 import { nidanaLinkLows, MARA_ROLLS, MARA_LINK_ROLLS } from "../rules/nidanaLink";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
@@ -66,6 +67,8 @@ export type Action =
   // 6 dic 2026 — SOLO SIMULACIÓN (ruleVariants.nidanaRedeem): ver case.
   | { type: "REDEEM_LOTUS_NIDANAS"; player: PlayerId; avatar: RealmPieceKind; stake?: readonly NidanaId[] }
   | { type: "SET_RULE_VARIANTS"; variants: import("../types").RuleVariants | undefined }
+  // 11 dic 2026 — presupuestos de tiempo de la partida (src/game/time).
+  | { type: "SET_TIME_CONFIG"; config: import("../time/timeConfig").TimeConfigOverrides | undefined }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
   | { type: "TESTER_SCENARIO"; name: TesterScenario }
@@ -584,12 +587,17 @@ function reducerCore(state: GameState, action: Action): GameState {
         evolutionPace: state.evolutionPace,
         // Variantes experimentales (premortem): se conservan al reiniciar.
         ruleVariants: state.ruleVariants,
+        // Presupuestos de tiempo (premortem / Samsara Matrix): también se conservan.
+        timeConfig: state.timeConfig,
       };
 
     case "SET_RULE_VARIANTS":
       // 5 dic 2026 — premortem: activa variantes de reglas para probarlas
       // jugando (rama premortem). main nunca envía esta acción.
       return { ...state, ruleVariants: action.variants };
+
+    case "SET_TIME_CONFIG":
+      return { ...state, timeConfig: action.config };
 
     // 6 dic 2026 (noche) — SOLO SIMULACIÓN, variante D: el jugador en su
     // turno paga N Nidanas que porta (no las apostadas en un 666 vivo) y
@@ -1316,7 +1324,9 @@ function reducerCore(state: GameState, action: Action): GameState {
         // una activa a la vez tiene sentido).
         budaFreeLookOffer: {
           offeredTo: otherPlayer(player),
-          expiresAt: Date.now() + 15000,
+          // 11 dic 2026 — la ventana sale de la configuración temporal
+          // central (15000 por defecto, igual que antes).
+          expiresAt: Date.now() + resolveTimeConfig(state).windows.buddhaFreeLookMs,
         },
       };
     }

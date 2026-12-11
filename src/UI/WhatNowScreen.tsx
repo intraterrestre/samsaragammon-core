@@ -31,11 +31,14 @@ import { useI18n } from "../i18n";
 import { useState } from "react";
 import uthingoImage from "../assets/intro/uthingo_what_now.webp";
 import type { FinalVestigium } from "../game/Vestigium";
+import { formatSeconds, timeObservations, type TimeTrace } from "../game/time/timeTrace";
 import "./WhatNowScreen.css";
 import { BeyondTheWheel } from "./BeyondTheWheel";
 
 type Props = {
   finalVestigium: FinalVestigium;
+  /** 11 dic 2026 — huella temporal del otro jugador, si se midió aquí. */
+  rivalTime?: TimeTrace | null;
   onPlayAgain: () => void;
 };
 
@@ -46,7 +49,7 @@ function formatDuration(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-export function WhatNowScreen({ finalVestigium, onPlayAgain }: Props) {
+export function WhatNowScreen({ finalVestigium, rivalTime, onPlayAgain }: Props) {
   const { t } = useI18n();
   const [view, setView] = useState<"menu" | "trace">("menu");
   const [inviteStatus, setInviteStatus] = useState<"idle" | "copied">("idle");
@@ -196,6 +199,45 @@ export function WhatNowScreen({ finalVestigium, onPlayAgain }: Props) {
                 </span>
               </div>
             </div>
+
+            {/* 11 dic 2026 — huella temporal (src/game/time). Observa y
+                pregunta; no juzga ni puntúa. */}
+            {finalVestigium.time && finalVestigium.time.moves > 0 && (() => {
+              const tt = finalVestigium.time;
+              const consult = tt.voluntaryMs.bigHeadSchool + tt.voluntaryMs.mirror;
+              const thinking = Object.values(tt.voluntaryMs).reduce((a, b) => a + b, 0);
+              const notes = timeObservations(tt, rivalTime);
+              return (
+                <>
+                  <div className="whatNowTimeTitle">{t("what.timeTitle")}</div>
+                  <div className="whatNowTraceGrid">
+                    {tt.moveMedianMs !== null && (
+                      <div className="whatNowTraceRow">
+                        <span className="whatNowTraceLabel">{t("what.pace")}</span>
+                        <span className="whatNowTraceValue">{formatSeconds(tt.moveMedianMs)}</span>
+                      </div>
+                    )}
+                    <div className="whatNowTraceRow">
+                      <span className="whatNowTraceLabel">{t("what.thinking")}</span>
+                      <span className="whatNowTraceValue">{formatDuration(thinking)}</span>
+                    </div>
+                    {consult >= 1000 && (
+                      <div className="whatNowTraceRow">
+                        <span className="whatNowTraceLabel">{t("what.bigHead")}</span>
+                        <span className="whatNowTraceValue">{formatDuration(consult)}</span>
+                      </div>
+                    )}
+                  </div>
+                  {notes.length > 0 && (
+                    <ul className="whatNowTimeNotes">
+                      {notes.map((n) => (
+                        <li key={n.key}>{t(n.key, n.vars)}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              );
+            })()}
 
             <button
               type="button"

@@ -54,12 +54,15 @@ import { createPortal } from "react-dom";
 import exitVideo from "../assets/video/nirvana_exit.mp4";
 import type { PlayerId } from "../game/types";
 import type { FinalVestigium } from "../game/Vestigium";
+import type { TimeTrace } from "../game/time/timeTrace";
 import { WhatNowScreen } from "./WhatNowScreen";
 import { ChampionParty } from "./ChampionParty";
 
 type Props = {
   winner: PlayerId;
   finalVestigium: FinalVestigium;
+  /** 11 dic 2026 — huella temporal del otro jugador, si se midió en este dispositivo. */
+  rivalTime?: TimeTrace | null;
   onPlayAgain: () => void;
 };
 
@@ -194,6 +197,7 @@ export function VictoryScreen(props: Props) {
       {videoEnded && partyDone && (
         <WhatNowScreen
           finalVestigium={props.finalVestigium}
+          rivalTime={props.rivalTime}
           onPlayAgain={props.onPlayAgain}
         />
       )}

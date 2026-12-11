@@ -53,10 +53,20 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* 11 dic 2026 — centrado que no corta: con justify-content:center, si el
+     contenido es más alto que la pantalla (la huella con «Tu ritmo») la
+     parte de arriba quedaba fuera de alcance. Dos espaciadores flexibles
+     centran cuando cabe y desaparecen cuando no. */
+  justify-content: flex-start;
   padding: 48px 56px;
   box-sizing: border-box;
   overflow-y: auto;
+}
+
+.whatNowContent::before,
+.whatNowContent::after {
+  content: "";
+  flex: 1 0 0;
 }
 
 .whatNowHeader {
@@ -196,6 +206,30 @@
   font-size: 16px;
   letter-spacing: 0.04em;
   color: #f2e8d4;
+}
+
+/* 11 dic 2026 — huella temporal */
+.whatNowTimeTitle {
+  font-family: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: rgba(242, 232, 212, 0.85);
+  margin: -14px 0 10px;
+}
+
+.whatNowTimeNotes {
+  list-style: none;
+  margin: -18px 0 28px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  font-style: italic;
+  color: rgba(242, 232, 212, 0.85);
 }
 
 .whatNowBackButton {
