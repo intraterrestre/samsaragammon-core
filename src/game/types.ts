@@ -145,6 +145,11 @@ export type MoveOption = {
   // ese Veneno viaja junto con el Avatar al aplicarse la opción.
   // undefined cuando pieceKind ya es un Veneno moviéndose por sí mismo.
   venomId?: BasePieceKind;
+  // 19 dic 2026 — cintas: encuentro que el Avatar podría perdonar con un
+  // 777 pero NO capturar (su cinta le da perdón sin ataque). Nunca se
+  // ejecuta como jugada: getMoveOptionsForPlayer solo lo devuelve si se
+  // le pide expresamente (ver belts.ts, includeForgiveOnly).
+  forgiveOnly?: true;
 };
 
 // v77 (28 agosto 2026) — Fandango: FORM DEAL, pedido de Federico
@@ -556,6 +561,10 @@ export type GameState = {
   // en partidas a distancia ambos jugadores tengan los mismos. Pensado para
   // que Samsara Matrix lo fije antes de empezar.
   timeConfig?: import("./time/timeConfig").TimeConfigOverrides;
+  // 19 dic 2026 — Samsara Matrix, las seis cintas (src/game/belts). Perfil
+  // de facultades de cada jugador en ESTA partida. Sin definir = el juego
+  // de siempre (Flechazo): nada de lo que lee este campo cambia.
+  belts?: Partial<Record<PlayerId, import("./belts/belts").BeltProfile>>;
   /** SOLO SIMULACIÓN (d777OncePerAvatar): Avatares de cada jugador ya perdonados. */
   forgivenAvatars?: Partial<Record<PlayerId, Partial<Record<RealmPieceKind, true>>>>;
 

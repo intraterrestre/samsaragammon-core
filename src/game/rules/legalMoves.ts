@@ -29,7 +29,7 @@ import type {
   RealmPieceKind,
 } from "../types";
 import { REALM_PIECE_ORDER } from "../types";
-import { getUnlockedBasePieces } from "../era";
+import { venomsOf } from "../belts/belts";
 import { getMoveOptionsForPlayer } from "./getMoveOptionsForPlayer";
 
 const BASE_PIECES: BasePieceKind[] = ["pig", "snake", "rooster"];
@@ -86,7 +86,7 @@ export function getAllLegalMoves(
   const moves: LegalMove[] = [];
   for (const avatar of REALM_PIECE_ORDER) {
     if (!state.realmPieces[player]?.[avatar]?.unlocked) continue;
-    for (const venom of getUnlockedBasePieces(BASE_PIECES)) {
+    for (const venom of venomsOf(state, player)) {
       const options = getMoveOptionsForPlayer(
         withSelection(state, player, avatar, venom),
         player

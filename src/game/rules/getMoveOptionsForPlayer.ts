@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { getUnlockedBasePieces } from "../era";
+import { canCapture, canForgive, impulseActive, venomsOf } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -23,7 +23,6 @@ import {
 
 const BASE_PIECES: BasePieceKind[] = ["pig", "snake", "rooster"];
 
-const ACTIVE_BASE_PIECES: BasePieceKind[] = getUnlockedBasePieces(BASE_PIECES);
 
 // REALM_PIECE_ORDER importado de types.ts (fuente única — ver reducer.ts).
 const REALM_PIECES: RealmPieceKind[] = REALM_PIECE_ORDER;
@@ -83,7 +82,8 @@ function countEnemyPiecesAtPos(
   // posición física real"). Solo pierden la capacidad de iniciar un
   // movimiento por su cuenta — eso se controla en getMoveOptionsForPlayer,
   // no aquí.
-  const enemyVenoms = ACTIVE_BASE_PIECES.filter((kind) => {
+  // 19 dic 2026 — cintas: solo los Venenos que el rival tiene (sin perfil, los de siempre).
+  const enemyVenoms = venomsOf(state, opp).filter((kind) => {
     const piece = state.pieces[opp][kind];
     return !piece.inLimbo && piece.pos === targetPos;
   }).length;
@@ -146,6 +146,7 @@ function pushMoveIfLegal(params: {
   enemyPositions: number[];
   isSame?: boolean;
   venomId?: BasePieceKind; // v3: Veneno cuya posición originó este destino
+  includeForgiveOnly?: boolean;
 }) {
   const blockingCount = countEnemyAvatarsForBlocking(
     params.state,
@@ -180,6 +181,7 @@ function pushMoveIfLegal(params: {
 
     if (
       impulse === "ROOSTER" &&
+      impulseActive(params.state, params.player, "ROOSTER") &&
       wouldEndStacked(params.state, params.player, avatarKind, params.toPos)
     ) {
       // ROOSTER v0: estaba apilado — si se mueve, no puede terminar
@@ -187,8 +189,38 @@ function pushMoveIfLegal(params: {
       return;
     }
 
-    if (impulse === "SNAKE" && meaning === "IMPACT") {
+    if (
+      impulse === "SNAKE" &&
+      impulseActive(params.state, params.player, "SNAKE") &&
+      meaning === "IMPACT"
+    ) {
       // SNAKE v0: estaba solo — no puede capturar.
+      return;
+    }
+
+    // 19 dic 2026 — cintas: un Avatar sin permiso de captura (un
+    // "espíritu") no puede ir a una casilla con una ficha rival que el
+    // reductor capturaría. Mismo criterio que el reductor (cualquier
+    // pieza rival en la casilla, ya descartado el bloqueo de 2+). Si su
+    // cinta le deja perdonar, el encuentro existe solo para el 777.
+    if (enemyCount >= 1 && !canCapture(params.state, params.player, avatarKind)) {
+      if (
+        !params.includeForgiveOnly ||
+        meaning !== "IMPACT" ||
+        !canForgive(params.state, params.player, avatarKind)
+      ) {
+        return;
+      }
+      params.options.push({
+        pieceKind: params.pieceKind,
+        choice: params.choice,
+        value: params.value,
+        fromPos: params.fromPos,
+        toPos: params.toPos,
+        venomId: params.venomId,
+        meaning,
+        forgiveOnly: true,
+      });
       return;
     }
   }
@@ -220,8 +252,9 @@ function pushOptionsFromOrigin(params: {
   isDouble: boolean;
   enemyPositions: number[];
   venomId?: BasePieceKind;
+  includeForgiveOnly?: boolean;
 }) {
-  const { state, options, player, pieceKind, fromPos, a, b, isDouble, enemyPositions, venomId } = params;
+  const { state, options, player, pieceKind, fromPos, a, b, isDouble, enemyPositions, venomId, includeForgiveOnly } = params;
 
   const toA = resolveFinalPreviewPos({
     fromPos,
@@ -242,6 +275,7 @@ function pushOptionsFromOrigin(params: {
     toPos: toA,
     enemyPositions,
     venomId,
+    includeForgiveOnly,
   });
 
   if (!isDouble) {
@@ -264,6 +298,7 @@ function pushOptionsFromOrigin(params: {
       toPos: toB,
       enemyPositions,
       venomId,
+      includeForgiveOnly,
     });
 
     if (toA === toB) {
@@ -279,6 +314,7 @@ function pushOptionsFromOrigin(params: {
         enemyPositions,
         isSame: true,
         venomId,
+        includeForgiveOnly,
       });
     }
   }
@@ -305,6 +341,7 @@ function pushOptionsFromOrigin(params: {
       toPos: toAB,
       enemyPositions,
       venomId,
+      includeForgiveOnly,
     });
   }
 }
@@ -319,7 +356,8 @@ function pushOptionsFromOrigin(params: {
 // turnos y nunca fue elegido), sin ningún indicio visual de cuál era.
 function buildRawOptions(
   state: GameState,
-  player: PlayerId
+  player: PlayerId,
+  includeForgiveOnly = false
 ): { options: MoveOption[]; phase2: boolean } {
   const [a, b] = state.rollOptions!;
   const isDouble = a === b;
@@ -337,7 +375,7 @@ function buildRawOptions(
   // v27 — revertido el v25: los Venenos rivales siguen contando para
   // enemyPositions (posición física real), sin importar la fase.
   const enemyPositions = [
-    ...ACTIVE_BASE_PIECES.filter(
+    ...venomsOf(state, opp).filter(
       (kind) => !state.pieces[opp][kind].inLimbo
     ).map((kind) => state.pieces[opp][kind].pos),
     ...REALM_PIECE_ORDER.filter((kind) => {
@@ -353,7 +391,7 @@ function buildRawOptions(
         (kind) => state.realmPieces[player]?.[kind]?.unlocked
       )
     : [
-        ...ACTIVE_BASE_PIECES,
+        ...venomsOf(state, player),
         ...REALM_PIECES.filter(
           (kind) => state.realmPieces[player]?.[kind]?.unlocked
         ),
@@ -392,7 +430,7 @@ function buildRawOptions(
     const realmPiece = state.realmPieces[player]?.[pieceKind];
     if (!realmPiece || realmPiece.inLimbo) continue;
 
-    for (const venomId of ACTIVE_BASE_PIECES) {
+    for (const venomId of venomsOf(state, player)) {
       const venomPiece = state.pieces[player][venomId];
       if (!venomPiece || venomPiece.inLimbo) continue;
 
@@ -407,6 +445,7 @@ function buildRawOptions(
         isDouble,
         enemyPositions,
         venomId,
+        includeForgiveOnly,
       });
     }
   }
@@ -428,6 +467,7 @@ export function getPigForcedAvatar(
 
   const { options, phase2 } = buildRawOptions(state, player);
   if (!phase2) return null;
+  if (!impulseActive(state, player, "PIG")) return null;
 
   return (
     REALM_PIECE_ORDER.find(
@@ -440,11 +480,14 @@ export function getPigForcedAvatar(
 
 export function getMoveOptionsForPlayer(
   state: GameState,
-  player: PlayerId
+  player: PlayerId,
+  // 19 dic 2026 — cintas: true solo para el 777 (encuentros que el
+  // Avatar puede perdonar sin poder capturar). Las jugadas nunca lo piden.
+  opts: { includeForgiveOnly?: boolean } = {}
 ): MoveOption[] {
   if (!state.rollOptions) return [];
 
-  const { options, phase2 } = buildRawOptions(state, player);
+  const { options, phase2 } = buildRawOptions(state, player, !!opts.includeForgiveOnly);
 
   if (!phase2) return options;
 
@@ -473,7 +516,7 @@ export function getMoveOptionsForPlayer(
   // lo deciden Rooster/Snake normalmente si aplican (ver venomImpulse.ts:
   // son capas distintas, selección vs. resultado, no una cadena de
   // prioridad).
-  const pigForcedAvatar = REALM_PIECE_ORDER.find(
+  const pigForcedAvatar = !impulseActive(state, player, "PIG") ? undefined : REALM_PIECE_ORDER.find(
     (kind) =>
       mustMoveDueToPig(state, player, kind) &&
       options.some((o) => o.pieceKind === kind)

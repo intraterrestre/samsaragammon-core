@@ -22,7 +22,16 @@ import { realmFromPos, canonicalRealmFromPos } from "../../UI/realm";
 import { SNAKE_BET_ROUNDS } from "../snakeBet";
 import { resolveTimeConfig } from "../time/timeConfig";
 import { buildTesterScenario, type TesterScenario } from "../tester/scenarios";
-import { nidanaLinkLows, MARA_ROLLS, MARA_LINK_ROLLS } from "../rules/nidanaLink";
+import { nidanaLinkLows, MARA_LINK_ROLLS } from "../rules/nidanaLink";
+import {
+  maraRollsOf,
+  rebirthForbidden,
+  usesNidanas,
+  venomsOf,
+  beltOf,
+  startBeltGame,
+  type BeltProfile,
+} from "../belts/belts";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
 import { updateDecisionSignature } from "../Karma/updateDecisionSignature";
 import { computeKarmaTurn } from "../engine/computeKarmaTurn";
@@ -69,6 +78,8 @@ export type Action =
   | { type: "SET_RULE_VARIANTS"; variants: import("../types").RuleVariants | undefined }
   // 11 dic 2026 — presupuestos de tiempo de la partida (src/game/time).
   | { type: "SET_TIME_CONFIG"; config: import("../time/timeConfig").TimeConfigOverrides | undefined }
+  // 19 dic 2026 — Samsara Matrix: partida de cintas (ver src/game/belts).
+  | { type: "SET_BELT_GAME"; profiles: Record<PlayerId, BeltProfile> }
   | { type: "DEV_SKIP_TO_RUFUS" }
   | { type: "TESTER_SKIP_TO_STEP"; step: number }
   | { type: "TESTER_SCENARIO"; name: TesterScenario }
@@ -344,7 +355,7 @@ function findEmptySpawnPos(
 // Math.random() en el reducer es seguro en multijugador por la misma
 // razón que los dados (rollDie): el estado resultante se sincroniza
 // entero, el otro cliente nunca recalcula el sorteo.
-function pickMaraRebirthPos(state: GameState): number {
+function pickMaraRebirthPos(state: GameState, owner?: PlayerId): number {
   const occupied = new Set<number>();
   for (const player of ["P1", "P2"] as PlayerId[]) {
     for (const kind of BASE_PIECES) {
@@ -360,6 +371,8 @@ function pickMaraRebirthPos(state: GameState): number {
   for (let pos = 0; pos < state.trackSize; pos++) {
     if (occupied.has(pos)) continue;
     if (canonicalRealmFromPos(pos) === "humans") continue;
+    // 19 dic 2026 — cintas: algunas evitan también renacer en su destino.
+    if (owner && rebirthForbidden(state, owner, pos)) continue;
     candidates.push(pos);
   }
   if (candidates.length === 0) {
@@ -368,6 +381,21 @@ function pickMaraRebirthPos(state: GameState): number {
     return findEmptySpawnPos(state, 1);
   }
   return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+// 19 dic 2026 — cintas que ganan por presencia (Bruno, Margot): si el
+// regreso de Mara completa legalmente la formación, se gana en el acto.
+// Decisión de Federico: "el regreso también forma parte del juego".
+// Sin perfil de cinta no hace nada (en el juego de hoy el regreso cae
+// fuera de Humanos y no puede completar el 6/6).
+function maraReturnVictory(next: GameState, returned: boolean): GameState {
+  if (!returned || !next.belts || next.winner) return next;
+  for (const p of [next.turn, otherPlayer(next.turn)]) {
+    if (beltOf(next, p)?.victory === "presence" && checkNirvana(next, p)) {
+      return { ...next, winner: p, phase: "idle", rollOptions: null };
+    }
+  }
+  return next;
 }
 
 function isStaked(state: GameState, id: NidanaId): boolean {
@@ -595,6 +623,11 @@ function reducerCore(state: GameState, action: Action): GameState {
       // 5 dic 2026 — premortem: activa variantes de reglas para probarlas
       // jugando (rama premortem). main nunca envía esta acción.
       return { ...state, ruleVariants: action.variants };
+
+    // 19 dic 2026 — cintas: solo al empezar (nadie ha tirado todavía).
+    case "SET_BELT_GAME":
+      if (state.globalRollCount > 0 || state.winner) return state;
+      return startBeltGame(state, action.profiles);
 
     case "SET_TIME_CONFIG":
       return { ...state, timeConfig: action.config };
@@ -988,6 +1021,7 @@ function reducerCore(state: GameState, action: Action): GameState {
     case "REQUEST_SNAKE_BET": {
       const { player, targetAvatar } = action;
       if (player !== state.turn) return state;
+      if (!usesNidanas(state, player)) return state;
       // Solo una solicitud/apuesta a la vez — mismo criterio que
       // pendingTrade arriba.
       if (state.pendingSnakeBet || state.snakeBet) return state;
@@ -1111,7 +1145,9 @@ function reducerCore(state: GameState, action: Action): GameState {
 
       // 1-2-3-4-5: la jugada sacrificada sigue siendo legal AHORA
       // MISMO, y de verdad es la oportunidad de Dharma que dice ser.
-      const legalOptionsNow = getMoveOptionsForPlayer(state, player);
+      // 19 dic 2026 — cintas: también los encuentros que el Avatar puede
+      // perdonar sin poder capturar (Whitman canónico). Sin perfil, idéntico.
+      const legalOptionsNow = getMoveOptionsForPlayer(state, player, { includeForgiveOnly: true });
       const isOptionStillLegal = legalOptionsNow.some(
         (o) =>
           o.pieceKind === option.pieceKind &&
@@ -1210,6 +1246,8 @@ function reducerCore(state: GameState, action: Action): GameState {
     case "SEND_TRADE_OFFER": {
       const { player, offer, want } = action;
       if (player !== state.turn) return state;
+      // 19 dic 2026 — cintas: no hay canje si una parte no usa Nidanas.
+      if (!usesNidanas(state, player) || !usesNidanas(state, otherPlayer(player))) return state;
       if (offer === want) return state;
       // Una sola oferta pendiente a la vez — mientras no se resuelva
       // (ACCEPT/REFUSE), no se puede mandar otra.
@@ -1402,7 +1440,8 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
     if (piece.inLimbo && piece.maraLevel !== null) {
       const nextLevel = piece.maraLevel + 1;
 
-      if (nextLevel > 6) {
+      // 19 dic 2026 — cintas: lances en Mara del dueño (sin perfil, 6).
+      if (nextLevel > maraRollsOf(state, player)) {
         // v23 (10 agosto 2026) — bug real reportado: un Avatar volviendo
         // de Mara podía aterrizar donde ya había un Veneno (o viceversa,
         // ver el otro bucle más abajo) porque cada uno solo comprobaba
@@ -1412,7 +1451,8 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
         // nacimiento de Bruno.
         // Rule Canon Repair — ver pickMaraRebirthPos.
         const spawnPos = pickMaraRebirthPos(
-          { pieces: releasedPieces, realmPieces: releasedPiecesRealm, trackSize: state.trackSize } as GameState
+          { pieces: releasedPieces, realmPieces: releasedPiecesRealm, trackSize: state.trackSize, belts: state.belts } as GameState,
+          player
         );
 
         if (spawnPos !== null) {
@@ -1435,13 +1475,14 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
 
     const nextLevel = piece.maraLevel + 1;
 
-    if (nextLevel > 6) {
+    if (nextLevel > maraRollsOf(state, player)) {
       // v23 — mismo arreglo que el bucle de Venenos de arriba: antes
       // solo comprobaba colisión contra OTROS Avatares del rival, nunca
       // contra Venenos. findEmptySpawnPos ya revisa todo.
       // Rule Canon Repair — ver pickMaraRebirthPos.
       const spawnPos = pickMaraRebirthPos(
-        { pieces: releasedPieces, realmPieces: releasedPiecesRealm, trackSize: state.trackSize } as GameState
+        { pieces: releasedPieces, realmPieces: releasedPiecesRealm, trackSize: state.trackSize, belts: state.belts } as GameState,
+        player
       );
 
       if (spawnPos !== null) {
@@ -1620,7 +1661,7 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
         // activa) termina el turno igual que PASS_NO_MOVES: avanza
         // turnIndex/cycleIndex y consume un turno de 666 si el que pasa
         // es el apostador. Antes solo cambiaba state.turn.
-        return {
+        return maraReturnVictory({
           ...nextState,
           venomTrio: nextVenomTrio,
           turn: otherPlayer(state.turn),
@@ -1636,10 +1677,10 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
           cosmicClock: nextCosmicClockOnRoll,
           realmAscension: nextRealmAscensionOnRoll,
           realmProgress: nextRealmProgressOnRoll,
-        };
+        }, anyMaraReturnThisRoll);
       }
 
-      return {
+      return maraReturnVictory({
         ...nextState,
         venomTrio: nextVenomTrio,
         brunoRevealed: nextBrunoRevealed,
@@ -1648,7 +1689,7 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
         cosmicClock: nextCosmicClockOnRoll,
         realmAscension: nextRealmAscensionOnRoll,
         realmProgress: nextRealmProgressOnRoll,
-      };
+      }, anyMaraReturnThisRoll);
     }
 
     case "SELECT_PIECE": {
@@ -1659,7 +1700,9 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
       // unaffected — they carry their own `unlocked` flag.
       if (
         isBasePieceKind(action.piece) &&
-        !isBasePieceUnlocked(action.piece)
+        (!isBasePieceUnlocked(action.piece) ||
+          // 19 dic 2026 — cintas: un Veneno que tu cinta no tiene.
+          !venomsOf(state, action.player).includes(action.piece))
       ) {
         return state;
       }
@@ -2148,7 +2191,8 @@ if (enemyRefsAtTarget.length >= 1) {
         // de 6. Queda fijado aquí: perder o ganar Nidanas después no lo
         // cambia. maraLevel cuenta hasta 6 (ver ROLL), así que empezar
         // en 4 deja 3 lances.
-        maraLevel: capturedLink != null ? MARA_ROLLS - MARA_LINK_ROLLS + 1 : 1,
+        maraLevel:
+          capturedLink != null ? Math.max(1, maraRollsOf(state, opp) - MARA_LINK_ROLLS + 1) : 1,
         maraLink: capturedLink,
         // v84 (6 septiembre 2026) — ver types.ts: esta captura real
         // cierra el camino normal de consolidación para este Avatar;
@@ -2252,6 +2296,9 @@ if (isBasePiece) {
   if (
     nidanaOnLandingCell &&
     landingRealmMatchesAvatar &&
+    // 19 dic 2026 — cintas sin Nidanas (Bruno, Margot): pasa por encima
+    // sin recogerla y la Nidana sigue en la casilla.
+    usesNidanas(state, me) &&
     !nextAvatarNidana[me][activeRealmPiece]
   ) {
     nextAvatarNidana = {
@@ -2382,7 +2429,8 @@ if (capturedAvatarVacatedPos !== null) {
       attackerIsRealmPiece &&
       Boolean(nextAvatarNidana[me][activePiece as RealmPieceKind]);
 
-    if (attackerIsRealmPiece && !attackerAlreadyCarries) {
+    // 19 dic 2026 — cintas: quien no usa Nidanas no se la queda; cae suelta.
+    if (attackerIsRealmPiece && !attackerAlreadyCarries && usesNidanas(state, me)) {
       nextAvatarNidana = {
         ...nextAvatarNidana,
         [me]: {

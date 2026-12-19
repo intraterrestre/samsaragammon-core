@@ -3,6 +3,7 @@
 // Federico/Chat. Hermana de Snake Bet (666), pero instantánea y sin
 // estado persistente: en vez de "apuesto que voy a morder", es "podía
 // morder y decidí no hacerlo". Ver reducer.ts, case DECLARE_DHARMA_777.
+import { canForgive } from "./belts/belts";
 import { humansRevealed } from "./rules/humansReveal";
 import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
@@ -40,6 +41,14 @@ export function getDharma777Opportunity(
     );
   });
   if (!capturedAvatar) return null; // era un Veneno, no un Avatar — no aplica
+
+  // 19 dic 2026 — cintas: perdona el Avatar que habría capturado; su
+  // cinta tiene que permitirle perdonar (sin Nidanas, no hay 777).
+  if (REALM_PIECE_ORDER.includes(option.pieceKind as RealmPieceKind)) {
+    if (!canForgive(state, player, option.pieceKind as RealmPieceKind)) return null;
+  } else if (state.belts) {
+    return null;
+  }
 
   const v = state.ruleVariants;
   const inHumans = realmFromPos(option.toPos) === "HUMAN";

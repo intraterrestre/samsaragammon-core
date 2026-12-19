@@ -15,6 +15,7 @@
 import type { GameState, PlayerId } from "../types";
 import { REALM_PIECE_ORDER } from "../types";
 import { realmFromPos } from "../../UI/realm";
+import { beltOf, presenceProgress } from "../belts/belts";
 
 export type NirvanaReadiness = "NOT_READY" | "APPROACHING" | "READY";
 
@@ -89,6 +90,9 @@ export function countNirvanaFormationProgress(
   state: GameState,
   player: PlayerId
 ): number {
+  // 19 dic 2026 — cintas que ganan por presencia (Bruno, Margot): cuentan
+  // los Avatares que están ahora en su destino, sin lotos.
+  if (beltOf(state, player)?.victory === "presence") return presenceProgress(state, player);
   const pieces = state.realmPieces[player];
   // v82 (1 septiembre 2026) — Snake Bet V0, decisión de diseño cerrada:
   // IN HUMANS (posición física) ya no basta por sí solo. Un Avatar

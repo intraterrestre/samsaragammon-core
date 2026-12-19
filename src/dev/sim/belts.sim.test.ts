@@ -1,0 +1,129 @@
+// 19 dic 2026 — Samsara Matrix, fase 1: Bruno contra Bruno.
+// Buddha V2 (normal) contra Buddha V2 con perfil de cinta. El 777 de
+// referencia es el «libre» de hoy en local (no interviene en Bruno).
+// Alterna quién sale primero (semillas pares: P1; impares: P2).
+//
+//   SIM_BELTS=bruno-base SIM_N=200 SIM_OUT=/ruta/x.jsonl \
+//     npx vitest run src/dev/sim/belts.sim.test.ts
+import { it, beforeAll, afterAll } from "vitest";
+import { reducer } from "../../game/state/reducer";
+import { initialState } from "../../game/state/state";
+import * as V2 from "../../game/bot/buddhaBot";
+import { BELTS, presenceProgress, type BeltProfile } from "../../game/belts/belts";
+import { REALM_PIECE_ORDER, type GameState, type PlayerId } from "../../game/types";
+
+const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
+const env = (globalThis as any).process.env as Record<string, string | undefined>;
+const CONFIG = env.SIM_BELTS ?? "bruno-base";
+const N = Number(env.SIM_N ?? 10);
+const SEED0 = Number(env.SIM_SEED0 ?? 1000);
+const OUT = env.SIM_OUT ?? "/dev/stdout";
+const MAX_PLIES = 600;
+const LEVEL: V2.BotLevel = (env.SIM_LEVEL as V2.BotLevel) ?? "normal";
+const PLAYERS: PlayerId[] = ["P1", "P2"];
+const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
+
+export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
+  "bruno-base": { P1: BELTS.bruno, P2: BELTS.bruno },
+  "bruno-cochino": { P1: { ...BELTS.bruno, impulses: ["PIG"] }, P2: { ...BELTS.bruno, impulses: ["PIG"] } },
+  "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
+};
+
+const orig = { log: console.log, warn: console.warn, info: console.info, random: Math.random };
+beforeAll(() => { console.log = () => {}; console.warn = () => {}; console.info = () => {}; });
+afterAll(() => { Object.assign(console, { log: orig.log, warn: orig.warn, info: orig.info }); Math.random = orig.random; });
+
+function mulberry32(a: number) {
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function start(first: PlayerId): GameState {
+  let s = { ...initialState, gameStartedAt: 1, gameId: "belts" } as GameState;
+  s = reducer(s, { type: "SET_GENESIS_UI_COMPLETE" } as never);
+  s = reducer(s, { type: "SET_BELT_GAME", profiles: CONFIGS[CONFIG] } as never);
+  return { ...s, ruleVariants: { d777AnyRealm: true }, turn: first };
+}
+
+const inMara = (s: GameState, p: PlayerId) =>
+  REALM_PIECE_ORDER.filter((k) => s.realmPieces[p]?.[k]?.inLimbo).length;
+const squares = (s: GameState, p: PlayerId) =>
+  new Set(REALM_PIECE_ORDER.map((k) => s.realmPieces[p]?.[k]).filter((a) => a && !a.inLimbo).map((a) => a!.pos)).size;
+
+function play(seed: number) {
+  Math.random = mulberry32(seed);
+  const first: PlayerId = seed % 2 === 0 ? "P1" : "P2";
+  let s = start(first);
+  let plies = 0;
+  const firstAt5: Record<PlayerId, number | null> = { P1: null, P2: null };
+  const R = {
+    passes: { P1: 0, P2: 0 } as Record<PlayerId, number>,
+    captures: { P1: 0, P2: 0 } as Record<PlayerId, number>,
+    brunoCaptured: 0, // el gruñido: capturan a un Bruno
+    maraPlies: 0, // suma, por jugada, de Avatares fuera en Mara (los dos jugadores)
+    regress5: 0, // alguien estaba en 5/6 y retrocede
+    leadChanges: 0,
+    longestQuiet: 0, // jugadas seguidas sin captura ni cambio de presencia
+    squaresSum: 0, // dispersión media del rebaño (casillas distintas ocupadas)
+    winByMaraReturn: false,
+  };
+  let quiet = 0;
+  let leader: PlayerId | null = null;
+
+  while (!s.winner && plies < MAX_PLIES) {
+    const pl = s.turn, opp = other(pl);
+    if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
+      s = reducer(s, { type: V2.botAnswersSnakeBet(s, pl) === "accept" ? "ACCEPT_SNAKE_BET" : "REFUSE_SNAKE_BET", by: pl } as never);
+    }
+    const before = { me: presenceProgress(s, pl), opp: presenceProgress(s, opp), maraOpp: inMara(s, opp), brunoOpp: !!s.realmPieces[opp]?.hungry_ghost?.inLimbo };
+    s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
+    if (s.winner) { R.winByMaraReturn = true; plies++; break; }
+    const choice = V2.chooseBotMove(s, pl, LEVEL);
+    if (!choice) {
+      s = reducer(s, { type: "PASS_NO_MOVES", player: pl } as never);
+      R.passes[pl]++;
+    } else {
+      s = V2.applyBotAction(s, pl, choice.action);
+    }
+    let event = false;
+    if (inMara(s, opp) > before.maraOpp) { R.captures[pl] += inMara(s, opp) - before.maraOpp; event = true; }
+    if (!before.brunoOpp && s.realmPieces[opp]?.hungry_ghost?.inLimbo) R.brunoCaptured++;
+    const me = presenceProgress(s, pl), op = presenceProgress(s, opp);
+    if (me !== before.me || op !== before.opp) event = true;
+    if (before.opp >= 5 && op < 5) R.regress5++;
+    if (before.me >= 5 && me < 5) R.regress5++;
+    R.maraPlies += inMara(s, "P1") + inMara(s, "P2");
+    R.squaresSum += squares(s, "P1") + squares(s, "P2");
+    plies++;
+    for (const p of PLAYERS) if (firstAt5[p] == null && presenceProgress(s, p) >= 5) firstAt5[p] = plies;
+    const a = presenceProgress(s, "P1"), b = presenceProgress(s, "P2");
+    const lead: PlayerId | null = a > b ? "P1" : b > a ? "P2" : leader;
+    if (leader && lead && lead !== leader) R.leadChanges++;
+    leader = lead;
+    if (event) quiet = 0; else { quiet++; R.longestQuiet = Math.max(R.longestQuiet, quiet); }
+  }
+  const at5 = [firstAt5.P1, firstAt5.P2].filter((x): x is number => x != null);
+  const first5 = at5.length ? Math.min(...at5) : null;
+  const loser = s.winner ? other(s.winner as PlayerId) : null;
+  return {
+    config: CONFIG, level: LEVEL, seed, first, won: !!s.winner, winner: s.winner ?? null,
+    winnerWasFirst: s.winner ? s.winner === first : null,
+    plies, rolls: s.globalRollCount, first5,
+    endgame: s.winner && first5 != null ? plies - first5 : null,
+    loserPresence: loser ? presenceProgress(s, loser) : null,
+    ...R,
+    herdSquaresAvg: plies ? R.squaresSum / plies / 2 : null,
+    nidanasOnBoard: Object.values(s.boardNidanas ?? {}).filter(Boolean).length,
+    presenceEnd: { P1: presenceProgress(s, "P1"), P2: presenceProgress(s, "P2") },
+    // Dónde quedó cada Avatar (-1 = Mara): para leer los atascos.
+    endPos: Object.fromEntries(PLAYERS.map((p) => [p, REALM_PIECE_ORDER.map((k) => (s.realmPieces[p]?.[k]?.inLimbo ? -1 : s.realmPieces[p]?.[k]?.pos))])),
+  };
+}
+
+it(`cintas ${CONFIG}`, () => {
+  for (let i = 0; i < N; i++) appendFileSync(OUT, JSON.stringify(play(SEED0 + i)) + "\n");
+}, 7_200_000);

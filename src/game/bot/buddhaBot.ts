@@ -22,22 +22,35 @@ import { getAllLegalMoves, type LegalMove } from "../rules/legalMoves";
 import { previewMove } from "../rules/preview";
 import { realmFromPos } from "../../UI/realm";
 import { REALM_PIECE_ORDER } from "../types";
-import type { BasePieceKind, GameState, MoveOption, PlayerId, RealmPieceKind } from "../types";
+import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "../types";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
+import {
+  beltOf,
+  canCapture,
+  isDestination,
+  presenceProgress,
+  usesNidanas,
+  venomsOf,
+} from "../belts/belts";
 
 export type BotLevel = "easy" | "normal" | "hard";
 export const BOT_LEVELS: BotLevel[] = ["easy", "normal", "hard"];
 
-const VENOMS: BasePieceKind[] = ["pig", "snake", "rooster"];
 const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 const dirOf = (p: PlayerId) => (p === "P1" ? "clockwise" : "counterclockwise");
 const isHuman = (pos: number) => realmFromPos(pos) === "HUMAN";
 
-/** Pasos (en la dirección del jugador) hasta la primera casilla de Humanos. */
-function distToHumans(pos: number, p: PlayerId, track: number): number {
-  if (isHuman(pos)) return 0;
+// 19 dic 2026 — cintas: el destino es el de la cinta del jugador (sin
+// perfil, Humanos, como siempre).
+const inDest = (s: GameState, p: PlayerId, pos: number) =>
+  s.belts ? isDestination(s, p, pos) : isHuman(pos);
+const lotusBelt = (s: GameState, p: PlayerId) => beltOf(s, p)?.victory !== "presence";
+
+/** Pasos (en la dirección del jugador) hasta la primera casilla de su destino. */
+function distToDest(s: GameState, pos: number, p: PlayerId, track: number): number {
+  if (inDest(s, p, pos)) return 0;
   for (let k = 1; k < track; k++) {
-    if (isHuman(previewMove(pos, k, track, dirOf(p)))) return k;
+    if (inDest(s, p, previewMove(pos, k, track, dirOf(p)))) return k;
   }
   return track;
 }
@@ -45,8 +58,14 @@ function distToHumans(pos: number, p: PlayerId, track: number): number {
 /** Cuántas distancias de dado (1..6) dejan a alguna ficha rival justo encima de `pos`. */
 function threatsOn(s: GameState, pos: number, owner: PlayerId): number {
   const opp = other(owner);
+  // 19 dic 2026 — cintas: si ningún Avatar rival que pueda capturar está
+  // en el tablero, nadie amenaza (los espíritus no capturan).
+  if (s.belts && !REALM_PIECE_ORDER.some((k) => {
+    const a = s.realmPieces[opp]?.[k];
+    return !!a && a.unlocked && !a.inLimbo && canCapture(s, opp, k);
+  })) return 0;
   const origins: number[] = [];
-  for (const v of VENOMS) {
+  for (const v of venomsOf(s, opp)) {
     const pc = s.pieces[opp][v];
     if (pc && !pc.inLimbo) origins.push(pc.pos);
   }
@@ -74,9 +93,9 @@ function sideScore(s: GameState, p: PlayerId): number {
       score -= 35;
       continue;
     }
-    if (isHuman(a.pos)) {
+    if (inDest(s, p, a.pos)) {
       score += 45;
-      if (s.consolidatedAvatars?.[p]?.[kind]) score += 70;
+      if (lotusBelt(s, p) && s.consolidatedAvatars?.[p]?.[kind]) score += 70;
       // 5 dic 2026 (premortem) — Humanos no es refugio: un Avatar solo
       // allí puede ser capturado. Dos o más propios en la misma casilla
       // quedan protegidos (regla 2+), así que el bot aprende a apilarse.
@@ -84,27 +103,41 @@ function sideScore(s: GameState, p: PlayerId): number {
       else score -= threatsOn(s, a.pos, p) * 6;
       continue;
     }
-    score += (track - distToHumans(a.pos, p, track)) * 2.2;
+    score += (track - distToDest(s, a.pos, p, track)) * 2.2;
     // 5 dic 2026 (premortem) — un loto ganado fuera de Humanos vale: le
     // basta entrar para contar. Antes no se valoraba nada.
-    if (s.consolidatedAvatars?.[p]?.[kind]) score += 30;
-    else if (a.everCaptured) score -= 8; // ya no florecerá solo al llegar
+    if (lotusBelt(s, p)) {
+      if (s.consolidatedAvatars?.[p]?.[kind]) score += 30;
+      else if (a.everCaptured) score -= 8; // ya no florecerá solo al llegar
+    }
     const stacked = (occupancy.get(a.pos) ?? 0) >= 2;
     if (stacked) score += 6;
     else score -= threatsOn(s, a.pos, p) * 5;
   }
 
-  for (const v of VENOMS) {
+  for (const v of venomsOf(s, p)) {
     const pc = s.pieces[p][v];
     if (!pc) continue;
     if (pc.inLimbo) score -= 8;
-    else score += (track - distToHumans(pc.pos, p, track)) * 0.25;
+    else score += (track - distToDest(s, pc.pos, p, track)) * 0.25;
+  }
+
+  // 19 dic 2026 — «Secar el pozo» (nombre de Federico): quien no usa
+  // Nidanas puede impedir que el rival las consiga sentándose encima con
+  // una pila (2+ propios bloquean la casilla). Solo cuenta si el rival sí
+  // las usa. Una Nidana atrapada además sigue contando entre las 12 en
+  // juego, así que nacen menos.
+  if (s.belts && !usesNidanas(s, p) && usesNidanas(s, other(p))) {
+    for (const [posStr, nid] of Object.entries(s.boardNidanas ?? {})) {
+      if (nid && (occupancy.get(Number(posStr)) ?? 0) >= 2) score += 7;
+    }
   }
   return score;
 }
 
 /** Avatares de `p` con loto y físicamente en Humanos (lo que cuenta para el 6/6). */
 export function formationProgress(s: GameState, p: PlayerId): number {
+  if (!lotusBelt(s, p)) return presenceProgress(s, p);
   return REALM_PIECE_ORDER.filter((k) => {
     const a = s.realmPieces[p]?.[k];
     return !!a && a.unlocked && !a.inLimbo && isHuman(a.pos) && !!s.consolidatedAvatars?.[p]?.[k];
@@ -146,7 +179,7 @@ export function applyLegalMove(s: GameState, p: PlayerId, m: LegalMove): GameSta
 export function applyBotAction(s: GameState, p: PlayerId, a: BotAction): GameState {
   if (a.kind === "move") return applyLegalMove(s, p, a.move);
   const selected = withSelection(s, p, a.move);
-  const allOptions = getMoveOptionsForPlayer(selected, p);
+  const allOptions = getMoveOptionsForPlayer(selected, p, { includeForgiveOnly: true });
   return reducer(selected, {
     type: "DECLARE_DHARMA_777",
     player: p,
@@ -166,6 +199,23 @@ export function getBotActions(s: GameState, p: PlayerId): BotAction[] {
     const selected = withSelection(s, p, move);
     if (!getDharma777Opportunity(selected, p, move.option as MoveOption)) continue;
     for (const target of targets) actions.push({ kind: "dharma777", move, target });
+  }
+  // 19 dic 2026 — cintas: encuentros que un Avatar puede perdonar sin
+  // poder capturar (Whitman canónico). No son jugadas: solo 777.
+  const belt = beltOf(s, p);
+  if (targets.length > 0 && belt?.forgivers && s.rollOptions) {
+    for (const avatar of belt.forgivers) {
+      if (canCapture(s, p, avatar) || !s.realmPieces[p]?.[avatar]?.unlocked) continue;
+      for (const venom of venomsOf(s, p)) {
+        const sel = withSelection(s, p, { avatar, venom, option: null as never });
+        for (const option of getMoveOptionsForPlayer(sel, p, { includeForgiveOnly: true })) {
+          if (!option.forgiveOnly) continue;
+          if (!getDharma777Opportunity(sel, p, option)) continue;
+          const move: LegalMove = { avatar, venom, option };
+          for (const target of targets) actions.push({ kind: "dharma777", move, target });
+        }
+      }
+    }
   }
   return actions;
 }
@@ -270,8 +320,15 @@ export function chooseBotMove(
   return { action: best.action, score: bestValue };
 }
 
-/** Buddha ante una apuesta Square Karma 666 que le pides: siempre acepta (es tu vía para que florezca un Avatar capturado). */
-export function botAnswersSnakeBet(): "accept" {
+/**
+ * Buddha ante una apuesta Square Karma 666 que le pides: siempre acepta
+ * (es tu vía para que florezca un Avatar capturado).
+ * 19 dic 2026 — cintas: quien no usa Nidanas (Bruno, Margot) no gana nada
+ * aceptando y rechazar no le cuesta nada, así que rechaza. Federico pidió
+ * medir qué produce ese rechazo libre antes de tocar la regla.
+ */
+export function botAnswersSnakeBet(s?: GameState, bot?: PlayerId): "accept" | "refuse" {
+  if (s?.belts && bot && !usesNidanas(s, bot)) return "refuse";
   return "accept";
 }
 
