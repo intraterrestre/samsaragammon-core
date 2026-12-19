@@ -16,6 +16,8 @@ export type LotusVisual = "fulfilled" | "waiting" | "lost" | null;
 export function lotusVisualState(s: GameState, p: PlayerId, k: RealmPieceKind): LotusVisual {
   const a = s.realmPieces[p]?.[k];
   if (!a?.unlocked) return null;
+  // 19 dic 2026 — cintas por presencia: sin lotos que mostrar.
+  if (s.belts?.[p]?.victory === "presence") return null;
   if (s.consolidatedAvatars[p]?.[k]) {
     return !a.inLimbo && realmFromPos(a.pos) === "HUMAN" ? "fulfilled" : "waiting";
   }

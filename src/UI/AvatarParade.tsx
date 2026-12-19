@@ -48,9 +48,12 @@ type Spot = {
 };
 
 const SPOTS: Record<ParadeRealm, Spot> = {
-  hungry_ghost: { img: brunoImg, tok: brunoTok, x: 21, y: 96, ratio: 0.869, tx: 40, ty: 80, side: "L" },
-  asura: { img: rufusImg, tok: rufusTok, x: 15, y: 68.9, ratio: 0.667, tx: 32.5, ty: 49.8, side: "L" },
-  deva: { img: whitmanImg, tok: whitmanTok, x: 19.5, y: 38.2, ratio: 0.667, tx: 41.5, ty: 22.2, side: "L" },
+  // 19 dic 2026 — casillas recolocadas en la pintura: negro arriba a la
+  // izquierda (9–12), blanco a la izquierda (5–8), rojo abajo (1–4).
+  // Cada estatua va junto a su reino nuevo.
+  hungry_ghost: { img: brunoImg, tok: brunoTok, x: 19.5, y: 38.2, ratio: 0.869, tx: 41.5, ty: 22.2, side: "L" },
+  deva: { img: whitmanImg, tok: whitmanTok, x: 15, y: 68.9, ratio: 0.667, tx: 32.5, ty: 49.8, side: "L" },
+  asura: { img: rufusImg, tok: rufusTok, x: 21, y: 96, ratio: 0.667, tx: 40, ty: 80, side: "L" },
   hell: { img: margotImg, tok: margotTok, x: 81.5, y: 38.2, ratio: 0.667, tx: 63.5, ty: 23.1, side: "R" },
   animals: { img: oriolImg, tok: oriolTok, x: 86.5, y: 68.9, ratio: 0.667, tx: 69, ty: 56.9, side: "R" },
   humans: { img: marinoImg, tok: marinoTok, x: 79.5, y: 96, ratio: 0.664, tx: 56.5, ty: 84.4, side: "R" },

@@ -25,6 +25,9 @@ export function revealHumansLotuses(prev: GameState, next: GameState): GameState
   if (humansRevealed(prev) || !humansRevealed(next)) return next;
   let consolidated = next.consolidatedAvatars;
   for (const player of ["P1", "P2"] as PlayerId[]) {
+    // 19 dic 2026 — cintas que ganan por presencia (Bruno, Margot): no
+    // hay lotos. Con la pintura recolocada, Bruno sale de Humanos.
+    if (next.belts?.[player]?.victory === "presence") continue;
     for (const kind of REALM_PIECE_ORDER as readonly RealmPieceKind[]) {
       const piece = next.realmPieces[player]?.[kind];
       if (!piece?.unlocked || piece.inLimbo || piece.everCaptured) continue;

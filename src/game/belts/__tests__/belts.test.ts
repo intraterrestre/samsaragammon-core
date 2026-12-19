@@ -57,11 +57,20 @@ describe("perfil de cinta", () => {
     }
   });
 
+  it("en la cinta negra nadie recibe lotos al empezar, aunque Bruno salga de Humanos", () => {
+    const s = belt();
+    expect(Object.values(s.consolidatedAvatars.P1).filter(Boolean)).toHaveLength(0);
+    expect(Object.values(s.consolidatedAvatars.P2).filter(Boolean)).toHaveLength(0);
+  });
+
   it("los dos jugadores empiezan a 12 casillas de su destino", () => {
-    expect(beltStartPos(BELTS.bruno, "P1")).toBe(13);
-    expect(beltStartPos(BELTS.bruno, "P2")).toBe(16);
+    // Con la pintura recolocada (19 dic): negro 9–12, frente a Humanos.
+    expect(beltStartPos(BELTS.bruno, "P1")).toBe(21);
+    expect(beltStartPos(BELTS.bruno, "P2")).toBe(0);
     expect(beltStartPos(BELTS.margot, "P1")).toBe(1);
     expect(beltStartPos(BELTS.margot, "P2")).toBe(4);
+    expect(beltStartPos(BELTS.oriol, "P1")).toBe(9);
+    expect(beltStartPos(BELTS.oriol, "P2")).toBe(12);
   });
 
   it("solo se calcula desde los Venenos de la cinta", () => {
@@ -102,12 +111,12 @@ describe("perfil de cinta", () => {
     s = park(s, "P1", [5, 6, 7]);
     s = park(s, "P2", [20, 21, 22]);
     s = placeVenom(s, "P1", 5);
-    // casilla 8 = Asura (5-8): el Avatar que podría recogerla es asura
+    // casilla 8 = Deva (5-8, blanco): el Avatar que podría recogerla es deva
     s = { ...s, boardNidanas: { 8: "IGNORANCE" } } as GameState;
     s = rolled(s, 3, 6);
-    const opt = getMoveOptionsForPlayer(sel(s, "P1", "asura"), "P1").find((o) => o.toPos === 8)!;
-    const after = applyLegalMove(s, "P1", { avatar: "asura", venom: "pig", option: opt });
-    expect(after.realmPieces.P1.asura?.pos).toBe(8);
+    const opt = getMoveOptionsForPlayer(sel(s, "P1", "deva"), "P1").find((o) => o.toPos === 8)!;
+    const after = applyLegalMove(s, "P1", { avatar: "deva", venom: "pig", option: opt });
+    expect(after.realmPieces.P1.deva?.pos).toBe(8);
     expect(after.boardNidanas[8]).toBe("IGNORANCE");
     expect(Object.values(after.avatarNidana.P1).filter(Boolean)).toHaveLength(0);
   });
@@ -140,7 +149,7 @@ describe("perfil de cinta", () => {
 
   it("seis Avatares caben en el negro y ganan por presencia, sin lotos", () => {
     let s = belt();
-    s = park(s, "P1", [1, 2, 3]);
+    s = park(s, "P1", [9, 10, 11]);
     expect(checkNirvana(s, "P1")).toBe(true);
     s = place(s, "P1", "deva", 5);
     expect(checkNirvana(s, "P1")).toBe(false);
@@ -148,7 +157,7 @@ describe("perfil de cinta", () => {
 
   it("victoria inmediata si el regreso de Mara completa la formación", () => {
     let s = belt();
-    s = park(s, "P1", [1, 2, 3]);
+    s = park(s, "P1", [9, 10, 11]);
     s = { ...s, realmPieces: { ...s.realmPieces, P1: { ...s.realmPieces.P1, deva: { ...s.realmPieces.P1.deva!, pos: -1, inLimbo: true, maraLevel: 2 } } } };
     // El regreso cae al azar en una casilla libre fuera de Humanos: se repite
     // la tirada desde el mismo estado hasta que caiga en el negro.

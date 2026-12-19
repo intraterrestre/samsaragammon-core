@@ -43,7 +43,14 @@ export type MuralZoneId = "NARAKA" | "PRETA" | "ANIMAL" | "HUMAN" | "ASURA" | "D
  * 1–4 PRETA (negro), 5–8 ASURA (rojo), 9–12 DEVA (blanco),
  * 13–16 NARAKA (morado), 17–20 ANIMAL (amarillo), 21–23,0 HUMAN (azul)
  */
-export const MURAL_ZONES: MuralZoneId[] = ["PRETA", "ASURA", "DEVA", "NARAKA", "ANIMAL", "HUMAN"];
+// 19 dic 2026 — Federico recolocó las casillas de la pintura siguiendo el
+// ascenso de colores de Mara (negro, morado, amarillo, azul, rojo,
+// blanco) en el sentido de avance de las blancas: las negras pasan a
+// 9–12, las blancas a 5–8 y las rojas a 1–4. Morado, amarillo y azul
+// (Humanos en 21–0) no se mueven. Antes: PRETA, ASURA, DEVA, NARAKA…
+//   1–4 ASURA (rojo), 5–8 DEVA (blanco), 9–12 PRETA (negro),
+//   13–16 NARAKA (morado), 17–20 ANIMAL (amarillo), 21–23,0 HUMAN (azul)
+export const MURAL_ZONES: MuralZoneId[] = ["ASURA", "DEVA", "PRETA", "NARAKA", "ANIMAL", "HUMAN"];
 
 // Alias retro-compatible (varios comentarios/commits previos usan este
 // nombre); mismo array, mismo orden.

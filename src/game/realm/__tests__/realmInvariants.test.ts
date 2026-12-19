@@ -40,10 +40,12 @@ const REALM_COLOR: Record<CanonicalRealmId, string> = {
   deva: "white",
 };
 
+// 19 dic 2026 — casillas recolocadas en la pintura (ascenso de Mara):
+// negro 9–12, blanco 5–8, rojo 1–4. Morado, amarillo y azul igual.
 const REALM_CELLS: Record<CanonicalRealmId, number[]> = {
-  hungry_ghost: [1, 2, 3, 4],
-  asura: [5, 6, 7, 8],
-  deva: [9, 10, 11, 12],
+  asura: [1, 2, 3, 4],
+  deva: [5, 6, 7, 8],
+  hungry_ghost: [9, 10, 11, 12],
   hell: [13, 14, 15, 16],
   animals: [17, 18, 19, 20],
   // getCellsByRealm recorre pos 0..23 en orden, asi que la casilla 0
