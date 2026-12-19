@@ -1,4 +1,5 @@
 // src/App.tsx
+import { BELTS } from "./game/belts/belts";
 import { FLOW_PACE } from "./game/orchestrator/Orchestrator";
 import { isBrunoEraDone, setVideoPending } from "./UI/lessonGate";
 import { AvatarParade } from "./UI/AvatarParade";
@@ -606,6 +607,25 @@ useEffect(() => {
   useEffect(() => {
     if (!flowMode || gameMode !== "local") return;
     dispatchBase({ type: "SET_FLOW_START", pace: FLOW_PACE } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameMode, genesisResetSeq]);
+  // 19 dic 2026 — Samsara Matrix, cinta negra jugable (solo partidas
+  // locales de premortem; Flechazo y main no lo ven):
+  //   ?cinta=bruno          → Bruno contra Bruno, sin impulsos
+  //   ?cinta=bruno-cochino  → Bruno contra Bruno con el impulso del Cochino
+  // Va DESPUÉS de SET_FLOW_START: reemplaza el arranque por la cueva.
+  const beltMode = (() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get("cinta");
+      return v === "bruno" || v === "bruno-cochino" ? v : null;
+    } catch {
+      return null;
+    }
+  })();
+  useEffect(() => {
+    if (!beltMode || gameMode !== "local") return;
+    const prof = beltMode === "bruno-cochino" ? { ...BELTS.bruno, impulses: ["PIG" as const] } : BELTS.bruno;
+    dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: prof } } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
   // 3 oct 2026 — el reducer necesita saber si la partida es de tutorial
@@ -1737,7 +1757,9 @@ useEffect(() => {
       beginnerMode={beginnerMode}
       botPlayer={botPlayer}
       onlineRole={gameMode === "multiplayer" ? myRole : null}
-      helpsOff={helpsOff}
+      // 19 dic 2026 — cinta negra: las lecciones del Flechazo (Nidanas,
+      // Oriol, lotos…) no aplican a Bruno contra Bruno; se apagan.
+      helpsOff={helpsOff || beltMode !== null}
       onDisableHelps={() => setHelpsOff(true)}
       botLevel={botLevel}
       onBotAct={(fn: () => void) => {

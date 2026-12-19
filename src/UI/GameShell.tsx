@@ -23,6 +23,8 @@ import {
 } from "../fandango/nidanaLinks";
 import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
+import { usesNidanas } from "../game/belts/belts";
+import CavemanGrunt from "./CavemanGrunt";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import type { NidanaId } from "../game/nidanas";
 import { NIDANA_LIST } from "../game/nidanas";
@@ -1504,7 +1506,7 @@ React.useEffect(() => {
   // 1. Respuestas pendientes dirigidas a Buddha.
   if (state.pendingSnakeBet && state.pendingSnakeBet.byPlayer !== me) {
     botLater(1200, () => {
-      if (botAnswersSnakeBet() === "accept") onAcceptSnakeBet();
+      if (botAnswersSnakeBet(state, me) === "accept") onAcceptSnakeBet();
       else onRefuseSnakeBet(false);
     });
     return;
@@ -3037,7 +3039,7 @@ return (
       )}
 
       {genesisComplete && <MaraPanel state={state} />}
-      {genesisComplete && (
+      {genesisComplete && !state.belts && (
         <EvolutionClockIndicator
           state={state}
           highlight={lessonOnScreen && lessonShowingRef.current?.id === "evoClock"}
@@ -3706,10 +3708,13 @@ return (
      {/* 8 dic 2026 — adornos asiáticos: pez de madera «功德 +1» al
          perdonar (777) y triple zoom dramático al quitarle a alguien su 5/6. */}
      <AsianFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
+     {/* 19 dic 2026 — cinta negra: gruñido cuando capturan a SU Bruno. */}
+     <CavemanGrunt state={state} />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}
      <VenomRepeatFx state={state} quiet={avatarVideoPlaying} />
 
-     {oriolEntered && (
+     {/* 19 dic 2026 — cintas: sin Nidanas (Bruno, Margot) no hay Fandango. */}
+     {oriolEntered && usesNidanas(state, "P1") && usesNidanas(state, "P2") && (
        <FandangoKarma
          onOpen={() => setFandangoOpen(true)}
          hasNotification={fandangoHasNotification}

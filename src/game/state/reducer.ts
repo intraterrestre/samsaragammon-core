@@ -388,6 +388,10 @@ function pickMaraRebirthPos(state: GameState, owner?: PlayerId): number {
 // Decisión de Federico: "el regreso también forma parte del juego".
 // Sin perfil de cinta no hace nada (en el juego de hoy el regreso cae
 // fuera de Humanos y no puede completar el 6/6).
+function anyPlayerUsesNidanas(state: GameState): boolean {
+  return usesNidanas(state, "P1") || usesNidanas(state, "P2");
+}
+
 function maraReturnVictory(next: GameState, returned: boolean): GameState {
   if (!returned || !next.belts || next.winner) return next;
   for (const p of [next.turn, otherPlayer(next.turn)]) {
@@ -627,7 +631,7 @@ function reducerCore(state: GameState, action: Action): GameState {
     // 19 dic 2026 — cintas: solo al empezar (nadie ha tirado todavía).
     case "SET_BELT_GAME":
       if (state.globalRollCount > 0 || state.winner) return state;
-      return startBeltGame(state, action.profiles);
+      return { ...startBeltGame(state, action.profiles), genesisUIComplete: true };
 
     case "SET_TIME_CONFIG":
       return { ...state, timeConfig: action.config };
@@ -1518,8 +1522,10 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
       // v77 — ver nota junto a pickUnusedNidana: mismo disparador (cada 3
       // lances), pero el tipo ahora sale solo de las que faltan por
       // aparecer, nunca repite una que ya esté en juego.
+      // 19 dic 2026 — cintas: si ningún jugador usa Nidanas (Bruno contra
+      // Bruno), no nacen: nadie podría recogerlas.
       const nidanaToSpawnOnRoll =
-        nextRollCount % 3 === 0
+        nextRollCount % 3 === 0 && anyPlayerUsesNidanas(state)
           ? pickUnusedNidana(state.boardNidanas, state.avatarNidana)
           : null;
 
@@ -1748,9 +1754,14 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
         // Veneno elegido antes — cada Avatar empieza su propia
         // selección de motivo de cero. Esto no afecta Fase 1 (los
         // Venenos allí no usan selectedVenom para nada).
+        // 19 dic 2026 — cintas con un solo Veneno (Bruno): no hay nada
+        // que elegir, el Cochino queda elegido con el Avatar.
         selectedVenom: {
           ...state.selectedVenom,
-          [action.player]: null,
+          [action.player]:
+            phase2 && !isBasePieceKind(action.piece) && venomsOf(state, action.player).length === 1 && beltOf(state, action.player)
+              ? venomsOf(state, action.player)[0]
+              : null,
         },
       };
     }
@@ -2269,6 +2280,8 @@ if (isBasePiece) {
   if (
     canonicalRealmFromPos(finalToPos) === "humans" &&
     !realmPiece.everCaptured &&
+    // 19 dic 2026 — cintas por presencia (Bruno, Margot): no hay lotos.
+    beltOf(state, me)?.victory !== "presence" &&
     // 6 oct 2026 — sin loto mientras Humanos no está destapado (Marino).
     humansRevealed(state)
   ) {
@@ -2743,7 +2756,7 @@ if (!didCapture) {
         (ev) => ev.type === "avatar_sent_to_mara" || ev.type === "realm_stuck"
       );
 
-      if (nidanaSpawnTrigger) {
+      if (nidanaSpawnTrigger && anyPlayerUsesNidanas(state)) {
         // v77 — mismo fix que el spawn de cada 3 lances: usa
         // nextBoardNidanas/nextAvatarNidana (el estado YA actualizado por
         // esta jugada, no el de antes de moverse) para no repetir un tipo

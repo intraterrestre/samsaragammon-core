@@ -19,7 +19,7 @@ import { useI18n } from "../i18n";
 import lotusSeal from "../assets/lotus_seal.webp";
 import budaKarmaER from "../assets/tokens/buda-karma-er.webp";
 import BigHeadSchoolOverlay from "../UI/BigHeadSchoolOverlay";
-import { getUnlockedBasePieces } from "./era";
+import { venomsOf } from "./belts/belts";
 import { NIDANA_FRONT_IMAGE, NIDANA_BACK_IMAGE } from "./nidanaAssets";
 import { NIDANA_NUMBER_IMAGE, NIDANA_NUMBER } from "./nidanaNumberAssets";
 import { NIDANAS } from "./nidanas";
@@ -173,9 +173,8 @@ type Props = {
 // eso es lo que TS7053 señalaba mas abajo, cada vez que se usa esta
 // lista para indexar state.pieces[player][kind] (que solo tiene
 // pig/snake/rooster). Mismos valores en runtime, tipo correcto.
-const ACTIVE_PIECE_KINDS: BasePieceKind[] = getUnlockedBasePieces(
-  ["pig", "snake", "rooster"] as BasePieceKind[]
-);
+// 19 dic 2026 — cintas: los Venenos que se dibujan son los de cada
+// jugador (venomsOf, src/game/belts). Sin cinta, los tres de siempre.
 
 // Visual size per base piece. Pig is enlarged vs. the previous uniform
 // 50px so it reads clearly as the sole active drive of Era 1. Capped at
@@ -485,7 +484,7 @@ const wheelCenter = {
     {};
 
   (["P1", "P2"] as PlayerId[]).forEach((player) => {
-   ACTIVE_PIECE_KINDS.forEach((kind) => {
+   venomsOf(state, player).forEach((kind) => {
       const pieceState = state.pieces[player][kind];
       if (pieceState.inLimbo) return;
 
@@ -560,7 +559,7 @@ const wheelCenter = {
     // paso de una selección Avatar+Veneno, nunca inician un movimiento
     // por su cuenta).
 
-    return ACTIVE_PIECE_KINDS.map((kind) => {
+    return venomsOf(state, player).map((kind) => {
       const pieceState = state.pieces[player][kind];
       if (pieceState.inLimbo) return null;
 
@@ -978,7 +977,7 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
         const piece = state.realmPieces[enemyPlayer]?.[kind];
         return piece?.unlocked && !piece.inLimbo && piece.pos === i;
       })
-    : ACTIVE_PIECE_KINDS.filter((kind) => {
+    : venomsOf(state, enemyPlayer).filter((kind) => {
         const piece = state.pieces[enemyPlayer][kind];
         return !piece.inLimbo && piece.pos === i;
       });

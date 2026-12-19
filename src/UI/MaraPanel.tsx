@@ -1,4 +1,5 @@
 
+import { maraRollsOf } from "../game/belts/belts";
 import pigWhite from "../assets/pieces/pig_white.png";
 import pigBlack from "../assets/pieces/pig_black.png";
 
@@ -164,6 +165,8 @@ function EyeRail({ x, y, rotate = 0, cells }: EyeRailProps) {
 
 function buildMaraCells(state: any, player: "P1" | "P2") {
 
+ const limit = Math.min(6, maraRollsOf(state, player));
+
  const cells: any[] = Array(6).fill(null);
 
   for (const kind of PIECES) {
@@ -174,7 +177,9 @@ function buildMaraCells(state: any, player: "P1" | "P2") {
 
     const level = Math.max(1, Math.min(6, piece.maraLevel));
 
-    const index = 6 - level;
+    // 19 dic 2026 — cintas: con Mara más corta (Bruno, 2 lances) la ficha
+    // se dibuja cerca de la salida. Sin cinta, limit = 6 y nada cambia.
+    const index = Math.max(0, limit - level);
 
   cells[index] = { player, kind };
 
@@ -191,7 +196,7 @@ function buildMaraCells(state: any, player: "P1" | "P2") {
 
     const level = Math.max(1, Math.min(6, piece.maraLevel));
 
-    const index = 6 - level;
+    const index = Math.max(0, limit - level);
 
     if (!cells[index]) cells[index] = { player, kind, link: piece.maraLink ?? null };
 
