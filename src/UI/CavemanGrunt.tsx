@@ -27,6 +27,21 @@ import oriolGroanSrc from "../assets/sounds/oriol_quejido.mp3";
 import marinoFallSrc from "../assets/sounds/marino_caida.mp3";
 import rufusScreamSrc from "../assets/sounds/rufus_grito.mp3";
 import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
+// 20 dic 2026 — El Rayo de Bruno: trueno (Pixabay, soundmarker33, «thunder
+// clap», 512544), primeros 3,5 s con cola desvanecida, bajado 4 dB.
+import thunderSrc from "../assets/sounds/rayo_trueno.mp3";
+
+let thunderAudio: HTMLAudioElement | null = null;
+function playThunder(): void {
+  try {
+    thunderAudio ??= new Audio(thunderSrc);
+    thunderAudio.volume = 0.8;
+    thunderAudio.currentTime = 0;
+    void thunderAudio.play().catch(() => {});
+  } catch {
+    /* sin audio: no pasa nada */
+  }
+}
 
 const CAPTURE_SOUNDS: Partial<Record<RealmPieceKind, string>> = {
   hungry_ghost: brunoScreamSrc,
@@ -55,6 +70,17 @@ function playCaptureSound(kind: RealmPieceKind): void {
 const WATCHED = Object.keys(CAPTURE_SOUNDS) as RealmPieceKind[];
 
 export default function CavemanGrunt({ state }: { state: GameState }) {
+  // El Rayo: suena cuando se juega el Cochino solo en una cinta (jugador o Buddha).
+  const lastMoveRef = useRef(state.lastMove);
+  useEffect(() => {
+    const m = state.lastMove;
+    if (!m || m === lastMoveRef.current) return;
+    lastMoveRef.current = m;
+    const p = m.player as PlayerId;
+    if (m.pieceKind === "pig" && beltOf(state, p)?.lightning) playThunder();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.lastMove]);
+
   const prev = useRef<Record<string, boolean> | null>(null);
   const caught: Record<string, boolean> = {};
   for (const p of ["P1", "P2"] as PlayerId[])

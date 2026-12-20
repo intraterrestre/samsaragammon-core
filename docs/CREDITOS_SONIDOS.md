@@ -19,3 +19,4 @@ Uso aquí: integrado y editado (recortado, nivelado) dentro del juego.
 | `src/assets/sounds/marino_caida.mp3` | Grito de Marino al ser capturado (partidas de cintas) | Pixabay | universfield | 326183 («male falling scream») — enlace pendiente | dic 2026 | Pixabay Content License |
 | `src/assets/sounds/rufus_grito.mp3` | Grito de Rufus al ser capturado (partidas de cintas) | Pixabay | universfield | 352706 («male death scream horror») — enlace pendiente | dic 2026 | Pixabay Content License |
 | `src/assets/sounds/oriol_quejido.mp3` | Quejido de Oriol al ser capturado (partidas de cintas) | Pixabay | (autor pendiente) | 357971 («male groan of pain») — enlace pendiente | dic 2026 | Pixabay Content License |
+| `src/assets/sounds/rayo_trueno.mp3` | Trueno del Rayo de Bruno (cinta negra, variante rayo) | Pixabay | soundmarker33 | 512544 («thunder clap») — enlace pendiente | dic 2026 | Pixabay Content License |
