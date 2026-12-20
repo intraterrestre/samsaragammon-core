@@ -14,6 +14,7 @@
 // con cerdo.mp3 y gallo.mp3:
 //   Bruno   — grito de dolor (universfield, 567205), bajado 4 dB y recortado
 //   Margot  — grito de dolor (kuzu420, 240383), bajado 3 dB
+//   Oriol   — quejido de dolor (Pixabay 357971), primeros 2,2 s, subido 7 dB
 //   Marino  — grito de caída (universfield, 326183), bajado 4,5 dB
 //   Rufus   — grito de muerte (universfield, 352706), subido 3,5 dB y recortado
 //   Whitman — reacción de sorpresa (universfield, 242637), subido 5 dB y recortado
@@ -22,6 +23,7 @@ import type { GameState, PlayerId, RealmPieceKind } from "../game/types";
 import { beltOf } from "../game/belts/belts";
 import brunoScreamSrc from "../assets/sounds/bruno_grito.mp3";
 import margotScreamSrc from "../assets/sounds/margot_grito.mp3";
+import oriolGroanSrc from "../assets/sounds/oriol_quejido.mp3";
 import marinoFallSrc from "../assets/sounds/marino_caida.mp3";
 import rufusScreamSrc from "../assets/sounds/rufus_grito.mp3";
 import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
@@ -29,6 +31,7 @@ import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
 const CAPTURE_SOUNDS: Partial<Record<RealmPieceKind, string>> = {
   hungry_ghost: brunoScreamSrc,
   hell: margotScreamSrc,
+  animals: oriolGroanSrc,
   humans: marinoFallSrc,
   asura: rufusScreamSrc,
   deva: whitmanSurpriseSrc,
