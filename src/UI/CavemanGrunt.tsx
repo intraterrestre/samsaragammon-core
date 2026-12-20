@@ -12,6 +12,23 @@
 import { useEffect, useRef } from "react";
 import type { GameState, PlayerId } from "../game/types";
 import { beltOf } from "../game/belts/belts";
+// 20 dic 2026 — grito de dolor de Margot (Pixabay, kuzu420, «intense crying
+// scream», 240383), bajado 3 dB para igualarlo con cerdo.mp3 y gallo.mp3.
+import margotScreamSrc from "../assets/sounds/margot_grito.mp3";
+
+let margotAudio: HTMLAudioElement | null = null;
+function playMargotScream(): void {
+  try {
+    if (!margotAudio) {
+      margotAudio = new Audio(margotScreamSrc);
+      margotAudio.volume = 0.8;
+    }
+    margotAudio.currentTime = 0;
+    void margotAudio.play().catch(() => {});
+  } catch {
+    /* sin audio: no pasa nada */
+  }
+}
 
 let ctx: AudioContext | null = null;
 
@@ -93,19 +110,24 @@ function playGrunt(): void {
 }
 
 export default function CavemanGrunt({ state }: { state: GameState }) {
-  const prev = useRef<Record<PlayerId, boolean> | null>(null);
-  const caught: Record<PlayerId, boolean> = {
-    P1: !!state.realmPieces.P1?.hungry_ghost?.inLimbo,
-    P2: !!state.realmPieces.P2?.hungry_ghost?.inLimbo,
+  // 20 dic 2026 — además del gruñido de Bruno (cinta negra), el grito de
+  // Margot cuando la capturan, en cualquier partida de cintas.
+  const prev = useRef<Record<string, boolean> | null>(null);
+  const caught: Record<string, boolean> = {
+    "P1-bruno": !!state.realmPieces.P1?.hungry_ghost?.inLimbo,
+    "P2-bruno": !!state.realmPieces.P2?.hungry_ghost?.inLimbo,
+    "P1-margot": !!state.realmPieces.P1?.hell?.inLimbo,
+    "P2-margot": !!state.realmPieces.P2?.hell?.inLimbo,
   };
   useEffect(() => {
     const before = prev.current;
     prev.current = caught;
     if (!before) return;
     for (const p of ["P1", "P2"] as PlayerId[]) {
-      if (!before[p] && caught[p] && beltOf(state, p)?.belt === "bruno") playGrunt();
+      if (!before[`${p}-bruno`] && caught[`${p}-bruno`] && beltOf(state, p)?.belt === "bruno") playGrunt();
+      if (!before[`${p}-margot`] && caught[`${p}-margot`] && beltOf(state, p)) playMargotScream();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caught.P1, caught.P2]);
+  }, [caught["P1-bruno"], caught["P2-bruno"], caught["P1-margot"], caught["P2-margot"]]);
   return null;
 }
