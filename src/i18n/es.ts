@@ -616,4 +616,9 @@ export const es: Dictionary = {
   "belt.bruno.chip": "AL NEGRO",
   "belt.bruno.rayo": "⚡ El Rayo de Bruno: con cinco Avatares en el negro, puedes mover solo al Cochino con tus dados, sin sacar a nadie de la cueva. Pero, solo, el Cochino puede ser cazado.",
   "belt.bruno.rayoBtn": "⚡ RAYO · MOVER SOLO AL COCHINO",
+  "belt.rayoCall.kicker": "MOMENTO DE CLARIDAD",
+  "belt.rayoCall.title": "BRUNO MIRA AL CIELO",
+  "belt.rayoCall.body": "Tienes cinco Avatares en la cueva. No saques a ninguno: invoca al dios del trueno y que salga el Cochino. Así podrás traer a tu último Avatar. Pero cuidado: solo, el Cochino puede ser cazado.",
+  "belt.rayoCall.invoke": "⚡ INVOCAR EL RAYO",
+  "belt.rayoCall.notNow": "AHORA NO",
 };

@@ -627,6 +627,11 @@ export const en = {
   "belt.bruno.chip": "TO THE BLACK",
   "belt.bruno.rayo": "⚡ Bruno's Lightning: with five Avatars in the black, you can move the Pig alone with your dice, without taking anyone out of the cave. But, alone, the Pig can be hunted.",
   "belt.bruno.rayoBtn": "⚡ LIGHTNING · MOVE THE PIG ALONE",
+  "belt.rayoCall.kicker": "A MOMENT OF CLARITY",
+  "belt.rayoCall.title": "BRUNO LOOKS TO THE SKY",
+  "belt.rayoCall.body": "You have five Avatars in the cave. Don't take any of them out: call on the thunder god and send the Pig out instead. Then you can bring in your last Avatar. But beware: alone, the Pig can be hunted.",
+  "belt.rayoCall.invoke": "⚡ CALL THE LIGHTNING",
+  "belt.rayoCall.notNow": "NOT NOW",
 } as const;
 
 export type MessageKey = keyof typeof en;

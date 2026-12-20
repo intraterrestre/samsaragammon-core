@@ -56,7 +56,18 @@ export function BeltIntro({ state, hold, lightningReady = false, onLightning }: 
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
-  useNarration(open ? spoken : null, { source: "lesson" });
+  // 20 dic 2026 — Federico: el Rayo necesita presencia teatral. La primera
+  // vez de cada jugador en la partida, al tener el Rayo con los dados ya
+  // tirados, se abre «el llamado del trueno» con destello; después queda el
+  // botón grande que late cada turno en que se puede invocar.
+  const [calledFor, setCalledFor] = useState<string[]>([]);
+  const callKey = `${gid}|${state.turn}`;
+  const calling = lightningReady && !!onLightning && !open && !state.winner && !calledFor.includes(callKey);
+  const dismissCall = () => setCalledFor((xs) => [...xs, callKey]);
+  useNarration(
+    open ? spoken : calling ? `${t("belt.rayoCall.title")}. ${t("belt.rayoCall.body")}` : null,
+    { source: "lesson" }
+  );
 
   if (belt !== "bruno") return null;
   const pig = pigImpulse;
@@ -72,7 +83,33 @@ export function BeltIntro({ state, hold, lightningReady = false, onLightning }: 
           {t("belt.bruno.chip")} · ○ {w}/6 · ● {b}/6
         </button>
       )}
-      {!open && !state.winner && lightningReady && onLightning && (
+      {calling && (
+        <div className="biCallOverlay" onClick={dismissCall}>
+          <div className="biFlashScreen" />
+          <div className="biCallCard" onClick={(e) => e.stopPropagation()}>
+            <div className="biBolt" aria-hidden>⚡</div>
+            <div className="biKicker">{t("belt.rayoCall.kicker")}</div>
+            <h2 className="biTitle">{t("belt.rayoCall.title")}</h2>
+            <p className="biCallBody">{t("belt.rayoCall.body")}</p>
+            <div className="biCallBtns">
+              <button
+                type="button"
+                className="biRayoBig"
+                onClick={() => {
+                  dismissCall();
+                  onLightning!();
+                }}
+              >
+                {t("belt.rayoCall.invoke")}
+              </button>
+              <button type="button" className="biGo" onClick={dismissCall}>
+                {t("belt.rayoCall.notNow")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {!open && !calling && !state.winner && lightningReady && onLightning && (
         <button
           type="button"
           className={"biRayo" + (state.selectedPiece[state.turn] === "pig" ? " on" : "")}
@@ -110,10 +147,28 @@ const CSS = `
   border: 1px solid rgba(239,230,210,.6); background: rgba(10,10,12,.88); color: #efe6d2;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
 .biRayo { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 50%; transform: translateX(-50%);
-  z-index: 100000; padding: 9px 18px; border-radius: 999px; border: 1px solid #ffe27a;
+  z-index: 100000; padding: 13px 24px; border-radius: 999px; border: 2px solid #ffe27a;
   background: linear-gradient(180deg, #3b3410, #15130a); color: #fff3b0; cursor: pointer; white-space: nowrap;
-  font: 800 13px/1 Cinzel, Georgia, serif; letter-spacing: .06em; box-shadow: 0 0 16px rgba(255,226,122,.5);
+  font: 800 16px/1 Cinzel, Georgia, serif; letter-spacing: .06em; box-shadow: 0 0 16px rgba(255,226,122,.5);
   animation: biFlash 1.8s ease-in-out infinite; }
+.biCallOverlay { position: fixed; inset: 0; z-index: 100002; background: rgba(2,4,10,.6);
+  display: flex; align-items: center; justify-content: center; padding: 16px; }
+.biFlashScreen { position: fixed; inset: 0; pointer-events: none; background: #fffbe0;
+  animation: biStrike 1.2s ease-out both; }
+@keyframes biStrike { 0% { opacity: 0; } 6% { opacity: .9; } 14% { opacity: .05; } 22% { opacity: .75; } 40%, 100% { opacity: 0; } }
+.biCallCard { position: relative; width: min(520px, 100%); border-radius: 28px; padding: 18px 22px 18px; text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, #3a3210 0%, #0c0b06 72%); border: 1px solid #ffe27a; color: #fff6cf;
+  font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 0 60px rgba(255,226,122,.45), 0 20px 60px rgba(0,0,0,.7);
+  animation: biShake .5s ease-out .1s both; }
+@keyframes biShake { 0% { transform: translate(0,0) } 20% { transform: translate(-6px,3px) } 40% { transform: translate(5px,-3px) }
+  60% { transform: translate(-3px,2px) } 80% { transform: translate(2px,-1px) } 100% { transform: translate(0,0) } }
+.biBolt { font-size: 64px; line-height: 1; filter: drop-shadow(0 0 18px #ffe27a); animation: biBoltPulse 1.6s ease-in-out infinite; }
+@keyframes biBoltPulse { 50% { transform: scale(1.12); filter: drop-shadow(0 0 30px #fff3b0); } }
+.biCallBody { margin: 0 auto 14px; max-width: 440px; font-size: 15px; line-height: 1.45; }
+.biCallBtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.biRayoBig { border-radius: 999px; border: 1px solid #ffe27a; background: linear-gradient(180deg, #a88b1c, #4a3f10);
+  color: #fff; font: 800 15px/1 Cinzel, Georgia, serif; padding: 13px 26px; cursor: pointer; letter-spacing: .08em;
+  box-shadow: 0 0 24px rgba(255,226,122,.8); }
 .biRayo.on { background: linear-gradient(180deg, #8a7417, #3b3410); animation: none; box-shadow: 0 0 26px rgba(255,226,122,.95); }
 @keyframes biFlash { 50% { box-shadow: 0 0 30px rgba(255,226,122,.95); } }
 .biDot { width: 12px; height: 12px; border-radius: 50%; background: #111; border: 2px solid #8a8a8a; flex: none; }
