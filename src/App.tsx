@@ -579,6 +579,7 @@ useEffect(() => {
   // reloj antes de que lo decida Samsara Matrix. Solo partidas locales.
   //   ?reloj=45      → 45 s por decisión (tirar o mover), con aviso
   //   ?relojbhs=60   → 60 s por visita a la Big Head School, con aviso
+  //   ?cinta=bruno   → 30 s por decisión aunque no se escriba ?reloj
   // Sin parámetros no hay ningún límite. Nunca penaliza: solo muestra el
   // indicador y lo anota en la huella del Vestigium.
   const timeOverrides = (() => {
@@ -588,7 +589,9 @@ useEffect(() => {
         const n = Number(q.get(k));
         return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : null;
       };
-      const turn = secs("reloj");
+      // 20 dic 2026 — Federico: en la cinta negra el reloj sale siempre, 30 s
+      // por decisión (?reloj=N lo cambia).
+      const turn = secs("reloj") ?? (q.get("cinta")?.startsWith("bruno") ? 30_000 : null);
       const bhs = secs("relojbhs");
       if (turn === null && bhs === null) return undefined;
       return {
