@@ -24,6 +24,7 @@ import {
 import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
 import { lightningAvailable, usesNidanas } from "../game/belts/belts";
+import { mustMoveDueToPig } from "../game/rules/venomImpulse";
 import CavemanGrunt from "./CavemanGrunt";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import type { NidanaId } from "../game/nidanas";
@@ -1425,6 +1426,20 @@ const moveOptions =
 // Rule Canon Repair (30 sept 2026): tras tirar, si no existe NINGUNA
 // jugada legal (con ninguna combinación de pieza), el turno se termina
 // con PASS. Antes la partida se quedaba congelada en este punto.
+// 20 dic 2026 — impulso del Cochino (cintas): si un Avatar recién vuelto de
+// Mara está obligado a jugar primero, el juego lo elige solo para quien juega
+// en esta pantalla. Federico se quedó bloqueado con un doble 4 tocando otras
+// fichas que no mostraban ninguna línea.
+const pigForced: RealmPieceKind | null =
+  state.belts && state.phase === "rolled" && !state.winner && state.turn !== botPlayer
+    ? (getAllLegalMoves(state, state.turn).find((m) => m.avatar && mustMoveDueToPig(state, state.turn, m.avatar))
+        ?.avatar ?? null)
+    : null;
+React.useEffect(() => {
+  if (pigForced && state.selectedPiece[state.turn] !== pigForced) onSelectPiece(pigForced);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [pigForced, state.turn, state.phase]);
+
 const noLegalMove =
   genesisComplete &&
   state.phase === "rolled" &&
@@ -3731,6 +3746,7 @@ return (
          getAllLegalMoves(state, state.turn).some((m) => m.avatar === null)
        }
        lightningOwned={state.turn !== botPlayer && lightningAvailable(state, state.turn)}
+       pigForcedName={pigForced ? REALM_AVATAR_NAME[pigForced] : null}
        onLightning={() => onSelectPiece("pig")}
      />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}

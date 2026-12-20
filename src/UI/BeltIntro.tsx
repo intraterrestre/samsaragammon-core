@@ -22,10 +22,12 @@ type Props = {
   lightningReady?: boolean;
   /** El Rayo está disponible para quien juega en esta pantalla (aún sin tirar). */
   lightningOwned?: boolean;
+  /** Avatar obligado a jugar primero por el impulso del Cochino (nombre), o null. */
+  pigForcedName?: string | null;
   onLightning?: () => void;
 };
 
-export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, onLightning }: Props) {
+export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, pigForcedName = null, onLightning }: Props) {
   const { t } = useI18n();
   const belt = beltOf(state, "P1")?.belt;
   // Se abre sola una vez por partida, cuando ya no hay presentación en pantalla.
@@ -138,7 +140,10 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           {t("belt.bruno.rayoBtn")}
         </button>
       )}
-      {!open && !calling && !state.winner && lightningOwned && !lightningReady && (
+      {!open && !calling && !state.winner && pigForcedName && (
+        <div className="biRayoHint biPigHint">{t("belt.pigForced", { name: pigForcedName })}</div>
+      )}
+      {!open && !calling && !state.winner && !pigForcedName && lightningOwned && !lightningReady && (
         <div className="biRayoHint">{t(state.phase === "rolled" ? "belt.rayoHint.blocked" : "belt.rayoHint.roll")}</div>
       )}
       {open && (
@@ -190,6 +195,7 @@ const CSS = `
   z-index: 100000; padding: 9px 18px; border-radius: 999px; border: 1px dashed rgba(255,226,122,.7);
   background: rgba(20,18,8,.85); color: #ffe9a0; white-space: nowrap; pointer-events: none;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .05em; }
+.biPigHint { border-style: solid; border-color: rgba(255,170,190,.8); color: #ffd6e0; background: rgba(30,10,16,.88); }
 .biCallCard { position: relative; width: min(520px, 100%); border-radius: 28px; padding: 18px 22px 18px; text-align: center;
   background: radial-gradient(120% 90% at 50% 0%, #3a3210 0%, #0c0b06 72%); border: 1px solid #ffe27a; color: #fff6cf;
   font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 0 60px rgba(255,226,122,.45), 0 20px 60px rgba(0,0,0,.7);
