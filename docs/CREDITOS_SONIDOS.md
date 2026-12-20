@@ -6,3 +6,4 @@ como prueba de licencia (Kickstarter / uso comercial).
 | Archivo | Uso en el juego | Origen | Autor | ID / enlace | Descargado | Licencia |
 |---|---|---|---|---|---|---|
 | `src/assets/sounds/margot_grito.mp3` | Grito de Margot al ser capturada (partidas de cintas) | Pixabay | kuzu420 | 240383 («intense crying scream») — enlace pendiente | dic 2026 | Pixabay Content License (pendiente de comprobar) |
+| `src/assets/sounds/whitman_sorpresa.mp3` | Reacción de Whitman al ser capturado (partidas de cintas) | Pixabay | universfield | 242637 («male surprise reaction») — enlace pendiente | dic 2026 | Pixabay Content License (pendiente de comprobar) |
