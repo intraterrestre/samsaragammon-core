@@ -611,26 +611,23 @@ useEffect(() => {
   }, [gameMode, genesisResetSeq]);
   // 19 dic 2026 — Samsara Matrix, cinta negra jugable (solo partidas
   // locales de premortem; Flechazo y main no lo ven):
-  //   ?cinta=bruno          → Bruno contra Bruno, sin impulsos
-  //   ?cinta=bruno-cochino  → Bruno contra Bruno con el impulso del Cochino
-  //   ?cinta=bruno-rayo / bruno-cochino-rayo → lo mismo + El Rayo de Bruno
+  //   ?cinta=bruno → Bruno contra Bruno con el impulso del Cochino y el Rayo
   // Va DESPUÉS de SET_FLOW_START: reemplaza el arranque por la cueva.
   const beltMode = (() => {
     try {
       const v = new URLSearchParams(window.location.search).get("cinta");
-      // 20 dic 2026 — + «-rayo»: El Rayo de Bruno (experimental).
-      return v === "bruno" || v === "bruno-cochino" || v === "bruno-rayo" || v === "bruno-cochino-rayo" ? v : null;
+      // 20 dic 2026 — Federico: un solo enlace. ?cinta=bruno = impulso del
+      // Cochino + El Rayo de Bruno. Los enlaces viejos (bruno-cochino,
+      // bruno-rayo, bruno-cochino-rayo) llevan a lo mismo. Las variantes de
+      // control siguen en las simulaciones (src/dev/sim/belts.sim.test.ts).
+      return v && v.startsWith("bruno") ? "bruno" : null;
     } catch {
       return null;
     }
   })();
   useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
-    const prof = {
-      ...BELTS.bruno,
-      ...(beltMode.includes("cochino") ? { impulses: ["PIG" as const] } : {}),
-      ...(beltMode.endsWith("rayo") ? { lightning: true } : {}),
-    };
+    const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
     dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: prof } } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
