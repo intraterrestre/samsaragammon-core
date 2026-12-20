@@ -3123,6 +3123,76 @@ return (
       {/* v34 (12 agosto 2026) — state.winner ya se calculaba bien, nada
           en la interfaz lo mostraba. Encima de todo lo demás. */}
       {/* 11 dic 2026 — indicador del sistema temporal: solo con presupuestos. */}
+      {/* 20 dic 2026 — diagnóstico de partidas congeladas (solo cintas,
+          premortem): copia el estado y las banderas de pantalla para
+          pegárselo a Claude. No cambia nada del juego. */}
+      {state.belts && genesisComplete && (
+        <button
+          type="button"
+          title="Copiar diagnóstico"
+          onClick={() => {
+            const legal = getAllLegalMoves(state, state.turn).map((m) => [m.avatar, m.option.pieceKind, m.option.fromPos, m.option.toPos, m.option.value]);
+            const diag = JSON.stringify({
+              v: "diag1",
+              turn: state.turn,
+              bot: botPlayer,
+              phase: state.phase,
+              roll: state.rollOptions,
+              sel: state.selectedPiece,
+              selV: state.selectedVenom,
+              legal,
+              opts: moveOptions.length,
+              noLegalMove,
+              ui: {
+                consulting: budaConsultingPlayer,
+                speech: !!budaSpeech,
+                bigHeadIntro,
+                splashOpen,
+                video: !!avatarVideoPlaying,
+                watcher: showWatcher,
+                sky: skySignShowing,
+                dj: !!djCeremony,
+                dharma: !!pendingDharmaChoice,
+                fandango: fandangoOpen,
+                botPaused,
+              },
+              jr: state.justReturnedFromMara,
+              pieces: state.pieces,
+              realm: state.realmPieces,
+              belts: state.belts,
+              level: state.level,
+              steps: { P1: state.realmProgress.P1.currentRealmStep, P2: state.realmProgress.P2.currentRealmStep },
+              winner: state.winner,
+              trackSize: state.trackSize,
+            });
+            const manual = () => window.prompt("Copia este texto y pégalo en el chat con Claude:", diag);
+            try {
+              navigator.clipboard
+                .writeText(diag)
+                .then(() => window.alert("Diagnóstico copiado. Pégalo en el chat con Claude."))
+                .catch(manual);
+            } catch {
+              manual();
+            }
+          }}
+          style={{
+            position: "fixed",
+            right: 12,
+            bottom: 12,
+            zIndex: 100003,
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            border: "1px solid rgba(255,255,255,.35)",
+            background: "rgba(10,10,14,.7)",
+            color: "#fff",
+            fontSize: 16,
+            cursor: "pointer",
+          }}
+        >
+          🔧
+        </button>
+      )}
       {!state.winner && (
         <TimeBudgetPill
           keeper={time.keeper}
