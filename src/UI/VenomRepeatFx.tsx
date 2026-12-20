@@ -14,6 +14,7 @@ import roosterSound from "../assets/sounds/gallo.mp3";
 import pigSound from "../assets/sounds/cerdo.mp3";
 import type { GameState, PlayerId } from "../game/types";
 import type { VenomId } from "../game/actors/actorProfiles";
+import { venomsOf } from "../game/belts/belts";
 
 const SOUNDS: Partial<Record<VenomId, string>> = {
   rooster: roosterSound,
@@ -66,6 +67,9 @@ export function VenomRepeatFx({ state, quiet }: { state: GameState; quiet: boole
     const prev = lastVenomRef.current[player];
     lastVenomRef.current[player] = venom;
     if (!venom || venom !== prev) return;
+    // 20 dic 2026 — cinta negra: con un solo Veneno, repetirlo no es una
+    // elección (sonaba en cada partida a la segunda jugada).
+    if (state.belts && venomsOf(state, player).length <= 1) return;
     const audio = audios.current[venom];
     if (!audio || quiet) return;
     if ((state.realmProgress[player]?.currentRealmStep ?? 0) < 3) return;
