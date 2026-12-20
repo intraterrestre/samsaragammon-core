@@ -17,6 +17,7 @@ import { realmFromPos } from "../UI/realm";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId, type RealmPieceKind } from "./types";
 import type { NidanaId } from "./nidanas";
 import { nidanaLinkLows } from "./rules/nidanaLink";
+import { beltOf } from "./belts/belts";
 
 /** Variante de reglas «el último apego» (?ultimo=nidanas). */
 export const lastAttachmentActive = (s: GameState) =>
@@ -55,6 +56,11 @@ export type FinalAttachmentInfo = {
  */
 export function finalAttachmentInfo(s: GameState, p: PlayerId): FinalAttachmentInfo | null {
   if (s.winner || !isVictoryEnabled(s, p)) return null;
+  // 20 dic 2026 — en las cintas sin lotos (Bruno, Margot: victoria por
+  // presencia) no hay último apego. Con la rueda nueva la cueva de Bruno
+  // está en Humanos y el panel salía al empezar.
+  const belt = beltOf(s, p);
+  if (belt && belt.victory !== "lotus") return null;
   const progress = countNirvanaFormationProgress(s, p);
   if (progress >= 6) return null;
   const pieces = REALM_PIECE_ORDER.map((k) => ({ k, a: s.realmPieces[p]?.[k] }));

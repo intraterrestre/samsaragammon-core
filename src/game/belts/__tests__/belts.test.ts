@@ -220,3 +220,30 @@ describe("perfil de cinta", () => {
     expect(moved).toBe(asSpirit);
   });
 });
+
+// 20 dic 2026 — playtest de Federico: con la rueda nueva la cueva de Bruno
+// está en Humanos y al empezar salía «ALL IN HUMANS… BUT NO LOTUS».
+import { finalAttachmentInfo } from "../../finalAttachment";
+describe("cintas sin lotos: sin panel del último apego", () => {
+  it("Bruno en la cueva (Humanos) no ve el panel", () => {
+    const s = belt();
+    for (const p of ["P1", "P2"] as PlayerId[]) {
+      expect(muralZoneFromPos(beltStartPos(BELTS.bruno, p, s.trackSize))).toBe("HUMAN");
+      expect(finalAttachmentInfo(s, p)).toBeNull();
+    }
+  });
+  it("Margot tampoco", () => {
+    const s = belt(BELTS.margot, BELTS.margot);
+    expect(finalAttachmentInfo(s, "P1")).toBeNull();
+    expect(finalAttachmentInfo(s, "P2")).toBeNull();
+  });
+  it("el Flechazo sigue mostrándolo con los seis en Humanos sin loto", () => {
+    let s = base();
+    s = { ...s, realmProgress: { P1: { ...s.realmProgress.P1, currentRealmStep: 6 }, P2: { ...s.realmProgress.P2, currentRealmStep: 6 } } } as GameState;
+    for (const k of REALM_PIECE_ORDER) {
+      s = { ...s, realmPieces: { ...s.realmPieces, P1: { ...s.realmPieces.P1, [k]: { ...(s.realmPieces.P1[k] ?? { id: `P1-${k}`, kind: k }), pos: 0, inLimbo: false, maraLevel: null, unlocked: true } } } } as GameState;
+    }
+    expect(s.belts).toBeFalsy();
+    expect(finalAttachmentInfo(s, "P1")).not.toBeNull();
+  });
+});
