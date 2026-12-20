@@ -16,7 +16,7 @@ import type { BasePieceKind, GameState, PieceKind, PlayerId, RealmPieceKind } fr
 import { REALM_PIECE_ORDER } from "../types";
 import { REALM_AVATAR_NAME } from "../realmAvatarNames";
 import { canonicalRealmFromPos } from "../../UI/realm";
-import { maraRollsOf } from "../belts/belts";
+import { beltOf, isDestination, maraRollsOf, presenceProgress } from "../belts/belts";
 import { getAllLegalMoves, isPhase2 } from "../rules/legalMoves";
 import { getPigForcedAvatar } from "../rules/getMoveOptionsForPlayer";
 import { getDharma777Opportunity } from "../dharma777";
@@ -110,6 +110,31 @@ function whatCanIDoNow(state: GameState, player: PlayerId, lang: Lang): string[]
 // ---------------------------------------------------------------- win
 function howDoIWin(state: GameState, player: PlayerId, lang: Lang): string[] {
   const { t } = make(lang);
+  // 20 dic 2026 — cintas que ganan por presencia (Bruno, Margot): sin lotos,
+  // 666 ni 777. Federico leía aquí las reglas del Flechazo en la cinta negra.
+  const belt = beltOf(state, player);
+  if (belt && belt.victory === "presence") {
+    const destPos = Array.from({ length: 24 }, (_, i) => i).find((i) => isDestination(state, player, i)) ?? 0;
+    const r = canonicalRealmFromPos(destPos);
+    const where = {
+      realm: t(`realm.${r}` as MessageKey),
+      color: t(`realmColor.${r}` as MessageKey),
+      squares: realmSquares(r, t("list.and")),
+    };
+    const out = [
+      t("beltWin.goal", where),
+      t("beltWin.count", { n: presenceProgress(state, player), color: where.color }),
+    ];
+    for (const kind of REALM_PIECE_ORDER) {
+      const p = state.realmPieces[player]?.[kind];
+      const name = REALM_AVATAR_NAME[kind];
+      if (!p) continue;
+      if (p.inLimbo) out.push(t("beltWin.inMara", { name }));
+      else if (isDestination(state, player, p.pos)) out.push(t("beltWin.there", { name, color: where.color }));
+      else out.push(t("beltWin.onWay", { name, pos: p.pos }));
+    }
+    return out;
+  }
   const lines = [
     t("win.goal"),
     t("win.autoSeal"),
