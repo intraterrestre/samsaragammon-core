@@ -6,26 +6,36 @@
 // ni las decisiones."
 //
 // 20 dic 2026 — el gruñido sintetizado provisional se cambió por el grito
-// que eligió Federico, y se añadieron Margot y Whitman. No dibuja nada.
+// que eligió Federico, y se añadieron sonidos para otros Avatares. Cada
+// Avatar con sonido propio suena al ser capturado, solo en partidas de
+// cintas (Bruno, solo en la cinta negra). No dibuja nada.
+//
+// Sonidos de Pixabay (ver docs/CREDITOS_SONIDOS.md), igualados en volumen
+// con cerdo.mp3 y gallo.mp3:
+//   Bruno   — grito de dolor (universfield, 567205), bajado 4 dB y recortado
+//   Margot  — grito de dolor (kuzu420, 240383), bajado 3 dB
+//   Marino  — grito de caída (universfield, 326183), bajado 4,5 dB
+//   Rufus   — grito de muerte (universfield, 352706), subido 3,5 dB y recortado
+//   Whitman — reacción de sorpresa (universfield, 242637), subido 5 dB y recortado
 import { useEffect, useRef } from "react";
 import type { GameState, PlayerId, RealmPieceKind } from "../game/types";
 import { beltOf } from "../game/belts/belts";
-// 20 dic 2026 — sonidos de captura por Avatar (Pixabay, ver docs/CREDITOS_SONIDOS.md),
-// igualados en volumen con cerdo.mp3 y gallo.mp3:
-//   Bruno   — grito de dolor (universfield, 567205), bajado 4 dB y recortado;
-//             reemplaza al gruñido sintetizado provisional
-//   Margot  — grito de dolor (kuzu420, 240383), bajado 3 dB
-//   Whitman — reacción de sorpresa (universfield, 242637), subido 5 dB y recortado
 import brunoScreamSrc from "../assets/sounds/bruno_grito.mp3";
 import margotScreamSrc from "../assets/sounds/margot_grito.mp3";
+import marinoFallSrc from "../assets/sounds/marino_caida.mp3";
+import rufusScreamSrc from "../assets/sounds/rufus_grito.mp3";
 import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
 
 const CAPTURE_SOUNDS: Partial<Record<RealmPieceKind, string>> = {
   hungry_ghost: brunoScreamSrc,
   hell: margotScreamSrc,
+  humans: marinoFallSrc,
+  asura: rufusScreamSrc,
   deva: whitmanSurpriseSrc,
 };
+
 const audios: Partial<Record<RealmPieceKind, HTMLAudioElement>> = {};
+
 function playCaptureSound(kind: RealmPieceKind): void {
   const src = CAPTURE_SOUNDS[kind];
   if (!src) return;
@@ -39,43 +49,13 @@ function playCaptureSound(kind: RealmPieceKind): void {
   }
 }
 
-// 20 dic 2026 — sonidos de captura por Avatar (Pixabay, ver docs/CREDITOS_SONIDOS.md),
-// igualados en volumen con cerdo.mp3 y gallo.mp3:
-//   Bruno   — grito de dolor (universfield, 567205), bajado 4 dB y recortado;
-//             reemplaza al gruñido sintetizado provisional
-//   Margot  — grito de dolor (kuzu420, 240383), bajado 3 dB
-//   Whitman — reacción de sorpresa (universfield, 242637), subido 5 dB y recortado
-import brunoScreamSrc from "../assets/sounds/bruno_grito.mp3";
-import margotScreamSrc from "../assets/sounds/margot_grito.mp3";
-import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
-
-const CAPTURE_SOUNDS: Partial<Record<RealmPieceKind, string>> = {
-  hungry_ghost: brunoScreamSrc,
-  hell: margotScreamSrc,
-  deva: whitmanSurpriseSrc,
-};
-const audios: Partial<Record<RealmPieceKind, HTMLAudioElement>> = {};
-function playCaptureSound(kind: RealmPieceKind): void {
-  const src = CAPTURE_SOUNDS[kind];
-  if (!src) return;
-  try {
-    const a = (audios[kind] ??= new Audio(src));
-    a.volume = 0.8;
-    a.currentTime = 0;
-    void a.play().catch(() => {});
-  } catch {
-    /* sin audio: no pasa nada */
-  }
-}
+const WATCHED = Object.keys(CAPTURE_SOUNDS) as RealmPieceKind[];
 
 export default function CavemanGrunt({ state }: { state: GameState }) {
-  // 20 dic 2026 — además del gruñido de Bruno (cinta negra), cada Avatar con
-  // sonido propio (CAPTURE_SOUNDS) suena al ser capturado, en partidas de cintas.
   const prev = useRef<Record<string, boolean> | null>(null);
-  const watched = Object.keys(CAPTURE_SOUNDS) as RealmPieceKind[];
   const caught: Record<string, boolean> = {};
   for (const p of ["P1", "P2"] as PlayerId[])
-    for (const k of watched) caught[`${p}-${k}`] = !!state.realmPieces[p]?.[k]?.inLimbo;
+    for (const k of WATCHED) caught[`${p}-${k}`] = !!state.realmPieces[p]?.[k]?.inLimbo;
   const key = Object.values(caught).map(Number).join("");
   useEffect(() => {
     const before = prev.current;
@@ -84,7 +64,7 @@ export default function CavemanGrunt({ state }: { state: GameState }) {
     for (const p of ["P1", "P2"] as PlayerId[]) {
       const belt = beltOf(state, p);
       if (!belt) continue;
-      for (const k of watched) {
+      for (const k of WATCHED) {
         if (before[`${p}-${k}`] || !caught[`${p}-${k}`]) continue;
         // Bruno grita solo en la cinta negra (pedido del 19 dic).
         if (k === "hungry_ghost" && belt.belt !== "bruno") continue;
