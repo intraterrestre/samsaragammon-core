@@ -125,6 +125,7 @@ export const es: Dictionary = {
   "mirror.STEADY": "Avanzas sin buscar demasiado conflicto.\nPrefieres mantener el rumbo antes que cambiarlo constantemente.\n¿Es paciencia… o estás evitando arriesgar?",
   "mirror.AGGRESSIVE": "Cuando aparece tensión, respondes actuando.\nLa confrontación aparece a menudo en tu camino.\n¿Estás resolviendo el problema… o alimentándolo?",
   "mirror.REACTIVE": "Cuando aumenta la presión, reaccionas con fuerza.\nNaraka aparece una y otra vez en tu camino.\n¿Estás respondiendo… o repitiendo?",
+  "mirror.rayo": "Tus cinco Avatares ya están en la cueva.\nNo los saques: usa tu poder del trueno.\n¿Quieres ser un mejor cavernícola?",
   "mirror.WANDERING": "Exploras. Cambias. Buscas otros caminos.\nLa curiosidad te lleva de un reino a otro.\n¿Estás descubriendo… o evitando quedarte?",
   "freeLook.title": "TU RIVAL ESTÁ CONSULTANDO AL BUDDHA AZUL.",
   "freeLook.body": "Tú también puedes mirarte ahora, gratis: no gastas ninguna mirada.",

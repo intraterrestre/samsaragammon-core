@@ -131,6 +131,7 @@ export const en = {
   "mirror.STEADY": "You move forward without seeking much conflict.\nYou would rather hold your course than keep changing it.\nIs it patience… or are you avoiding risk?",
   "mirror.AGGRESSIVE": "When tension appears, you answer with action.\nConfrontation shows up often on your path.\nAre you solving the problem… or feeding it?",
   "mirror.REACTIVE": "When pressure rises, you react with force.\nNaraka appears again and again on your path.\nAre you responding… or repeating?",
+  "mirror.rayo": "Your five Avatars are already in the cave.\nDon't take them out: use your power of thunder.\nDo you want to be a better caveman?",
   "mirror.WANDERING": "You explore. You change. You look for other paths.\nCuriosity carries you from realm to realm.\nAre you discovering… or avoiding staying?",
   "freeLook.title": "YOUR RIVAL IS CONSULTING THE BLUE BUDDHA.",
   "freeLook.body": "You can look at yourself now too, for free: no look is spent.",

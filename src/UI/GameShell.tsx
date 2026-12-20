@@ -1683,7 +1683,10 @@ const budaReadingSteps = (player: PlayerId): BudaSpeechStep[] => {
     state.lastMoveByPlayer?.[player] ?? null,
     state.lastKarmaByPlayer?.[player] ?? null
   );
-  const mirror = getMirrorKey(state.behavior?.stablePattern?.[player]);
+  // 20 dic 2026 — El Rayo de Bruno: con 5 en la cueva, el Espejo apunta al trueno.
+  const mirror = lightningAvailable(state, player)
+    ? ("mirror.rayo" as const)
+    : getMirrorKey(state.behavior?.stablePattern?.[player]);
   const steps: BudaSpeechStep[] = [];
   if (oracle) {
     steps.push({
@@ -1713,7 +1716,10 @@ const startBudaConsultation = (player: PlayerId, free: boolean) => {
     state.lastMoveByPlayer?.[player] ?? null,
     state.lastKarmaByPlayer?.[player] ?? null
   );
-  const mirror = getMirrorKey(state.behavior?.stablePattern?.[player]);
+  // 20 dic 2026 — El Rayo de Bruno: con 5 en la cueva, el Espejo apunta al trueno.
+  const mirror = lightningAvailable(state, player)
+    ? ("mirror.rayo" as const)
+    : getMirrorKey(state.behavior?.stablePattern?.[player]);
   // Una lección abierta vuelve a la cola: no compite con Buddha.
   if (beginnerMode) requeueShowingLesson();
   setBudaConsultingPlayer(player);
