@@ -613,4 +613,6 @@ export const es: Dictionary = {
   "belt.bruno.pig": "Impulso del Cochino: representa el instinto de supervivencia y te obliga a jugar primero con la ficha que acaba de regresar de Mara.",
   "belt.bruno.go": "¡A JUGAR!",
   "belt.bruno.chip": "AL NEGRO",
+  "belt.bruno.rayo": "⚡ El Rayo de Bruno: con cinco Avatares en el negro, puedes mover solo al Cochino con tus dados, sin sacar a nadie de la cueva. Pero, solo, el Cochino puede ser cazado.",
+  "belt.bruno.rayoBtn": "⚡ RAYO · MOVER SOLO AL COCHINO",
 };

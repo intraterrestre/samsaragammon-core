@@ -30,8 +30,7 @@ import {
   venomsOf,
   beltOf,
   startBeltGame,
-  type BeltProfile,
-} from "../belts/belts";
+  type BeltProfile, lightningAvailable } from "../belts/belts";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
 import { updateDecisionSignature } from "../Karma/updateDecisionSignature";
 import { computeKarmaTurn } from "../engine/computeKarmaTurn";
@@ -1721,6 +1720,25 @@ for (const player of ["P1", "P2"] as PlayerId[]) {
       // segundo paso si ya hay un Avatar propio válido seleccionado —
       // si no, no hace nada (regla D del diseño cerrado con Chat).
       const phase2 = state.realmProgress[action.player].currentRealmStep >= 3;
+
+      // 20 dic 2026 — El Rayo de Bruno: tocar el Cochino sin Avatar
+      // elegido (o cuando ya iba con el Avatar) lo elige SOLO.
+      if (
+        phase2 &&
+        action.piece === "pig" &&
+        lightningAvailable(state, action.player) &&
+        state.selectedPiece[action.player] !== "pig"
+      ) {
+        const cur = state.selectedPiece[action.player];
+        const avatarSel = !isBasePieceKind(cur as PieceKind) && REALM_PIECE_ORDER.includes(cur as RealmPieceKind);
+        if (!avatarSel || state.selectedVenom[action.player] === "pig") {
+          return {
+            ...state,
+            selectedPiece: { ...state.selectedPiece, [action.player]: "pig" },
+            selectedVenom: { ...state.selectedVenom, [action.player]: null },
+          };
+        }
+      }
 
       if (phase2 && isBasePieceKind(action.piece)) {
         const currentAvatarSel = state.selectedPiece[action.player];

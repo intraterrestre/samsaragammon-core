@@ -66,6 +66,13 @@ export type BeltProfile = {
   victory: "presence" | "lotus";
   /** El regreso de Mara evita también el destino propio (además de Humanos). */
   rebirthAvoidsDestination?: boolean;
+  /**
+   * 20 dic 2026 — «El Rayo de Bruno» (experimental, premortem). Con 5 de 6
+   * Avatares en el destino, el jugador puede mover SOLO al Cochino con los
+   * dados normales, sin sacar a nadie del reino. Sigue disponible mientras
+   * haya 5 en el destino, también cuando el Cochino vuelve de Mara.
+   */
+  lightning?: boolean;
 };
 
 const ALL_VENOMS: BasePieceKind[] = ["pig", "snake", "rooster"];
@@ -193,6 +200,19 @@ export function rebirthForbidden(state: Pick<GameState, "belts">, p: PlayerId, p
   if (zone === "HUMAN") return true;
   const b = beltOf(state, p);
   return !!b?.rebirthAvoidsDestination && zone === b.destination;
+}
+
+/**
+ * 20 dic 2026 — El Rayo de Bruno: ¿puede `p` mover ahora al Cochino solo?
+ * Cinta con `lightning`, 5+ Avatares en el destino y el Cochino en el tablero.
+ * El Cochino del Rayo nunca captura (mueve el motor, no ataca).
+ */
+export function lightningAvailable(state: GameState, p: PlayerId): boolean {
+  const b = beltOf(state, p);
+  if (!b?.lightning || !b.venoms.includes("pig")) return false;
+  const pig = state.pieces[p]?.pig;
+  if (!pig || pig.inLimbo) return false;
+  return presenceProgress(state, p) >= 5;
 }
 
 /** Cintas que ganan por presencia: cuántos de los seis Avatares están ahora en su destino. */

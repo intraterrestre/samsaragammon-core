@@ -26,6 +26,9 @@ const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "bruno-base": { P1: BELTS.bruno, P2: BELTS.bruno },
   "bruno-cochino": { P1: { ...BELTS.bruno, impulses: ["PIG"] }, P2: { ...BELTS.bruno, impulses: ["PIG"] } },
+  // 20 dic 2026 — El Rayo de Bruno (experimental).
+  "bruno-rayo": { P1: { ...BELTS.bruno, lightning: true }, P2: { ...BELTS.bruno, lightning: true } },
+  "bruno-cochino-rayo": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 
@@ -70,6 +73,9 @@ function play(seed: number) {
     longestQuiet: 0, // jugadas seguidas sin captura ni cambio de presencia
     squaresSum: 0, // dispersión media del rebaño (casillas distintas ocupadas)
     winByMaraReturn: false,
+    rayos: 0, // jugadas del Cochino solo (El Rayo de Bruno)
+    pigCaptured: 0, // Cochinos cazados («¡barbacoa en Mara!»)
+    stuckPlies: 0, // jugadas con 5/6 en el destino de quien juega
   };
   let quiet = 0;
   let leader: PlayerId | null = null;
@@ -79,6 +85,8 @@ function play(seed: number) {
     if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
       s = reducer(s, { type: V2.botAnswersSnakeBet(s, pl) === "accept" ? "ACCEPT_SNAKE_BET" : "REFUSE_SNAKE_BET", by: pl } as never);
     }
+    const pigOppBefore = !!s.pieces[opp]?.pig?.inLimbo;
+    if (presenceProgress(s, pl) >= 5) R.stuckPlies++;
     const before = { me: presenceProgress(s, pl), opp: presenceProgress(s, opp), maraOpp: inMara(s, opp), brunoOpp: !!s.realmPieces[opp]?.hungry_ghost?.inLimbo };
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
     if (s.winner) { R.winByMaraReturn = true; plies++; break; }
@@ -87,8 +95,10 @@ function play(seed: number) {
       s = reducer(s, { type: "PASS_NO_MOVES", player: pl } as never);
       R.passes[pl]++;
     } else {
+      if (choice.action.kind === "move" && choice.action.move.avatar === null && s.belts) R.rayos++;
       s = V2.applyBotAction(s, pl, choice.action);
     }
+    if (!pigOppBefore && s.pieces[opp]?.pig?.inLimbo) R.pigCaptured++;
     let event = false;
     if (inMara(s, opp) > before.maraOpp) { R.captures[pl] += inMara(s, opp) - before.maraOpp; event = true; }
     if (!before.brunoOpp && s.realmPieces[opp]?.hungry_ghost?.inLimbo) R.brunoCaptured++;

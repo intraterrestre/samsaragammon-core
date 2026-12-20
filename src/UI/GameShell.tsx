@@ -23,7 +23,7 @@ import {
 } from "../fandango/nidanaLinks";
 import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
-import { usesNidanas } from "../game/belts/belts";
+import { lightningAvailable, usesNidanas } from "../game/belts/belts";
 import CavemanGrunt from "./CavemanGrunt";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import type { NidanaId } from "../game/nidanas";
@@ -139,7 +139,7 @@ import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
 import { EvolutionClockIndicator } from "./EvolutionClockIndicator";
 import { VenomBanner } from "./VenomBanner";
-import { hasAnyLegalMove } from "../game/rules/legalMoves";
+import { getAllLegalMoves, hasAnyLegalMove } from "../game/rules/legalMoves";
 import { getBuddhaHelp, type HelpTopic } from "../game/tutorial/help";
 import { useI18n, translate } from "../i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -1586,6 +1586,9 @@ React.useEffect(() => {
       const m = action.move;
       // Mostrar la selección como lo haría una persona.
       onSelectPiece(m.avatar ?? m.option.pieceKind);
+      // 20 dic 2026 — El Rayo de Bruno: si ya había un Avatar con el
+      // Cochino elegido, el segundo toque deja al Cochino solo.
+      if (!m.avatar && m.option.pieceKind === "pig") onSelectPiece("pig");
       const finish = () => {
         const now = botStateRef.current;
         if (now.turn !== me || now.phase !== "rolled") return;
@@ -3712,7 +3715,17 @@ return (
      {/* 19 dic 2026 — cinta negra: gruñido cuando capturan a SU Bruno. */}
      <CavemanGrunt state={state} />
      {/* 20 dic 2026 — cinta negra: cartel con el objetivo y pastilla de progreso. */}
-     <BeltIntro state={state} hold={avatarVideoPlaying} />
+     <BeltIntro
+       state={state}
+       hold={avatarVideoPlaying}
+       lightningReady={
+         state.phase === "rolled" &&
+         state.turn !== botPlayer &&
+         lightningAvailable(state, state.turn) &&
+         getAllLegalMoves(state, state.turn).some((m) => m.avatar === null)
+       }
+       onLightning={() => onSelectPiece("pig")}
+     />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}
      <VenomRepeatFx state={state} quiet={avatarVideoPlaying} />
 

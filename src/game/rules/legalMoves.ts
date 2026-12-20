@@ -29,7 +29,7 @@ import type {
   RealmPieceKind,
 } from "../types";
 import { REALM_PIECE_ORDER } from "../types";
-import { venomsOf } from "../belts/belts";
+import { lightningAvailable, venomsOf } from "../belts/belts";
 import { getMoveOptionsForPlayer } from "./getMoveOptionsForPlayer";
 
 const BASE_PIECES: BasePieceKind[] = ["pig", "snake", "rooster"];
@@ -84,6 +84,15 @@ export function getAllLegalMoves(
   }
 
   const moves: LegalMove[] = [];
+  // 20 dic 2026 — El Rayo de Bruno: el Cochino solo (avatar = null).
+  if (lightningAvailable(state, player)) {
+    const sel: GameState = {
+      ...state,
+      selectedPiece: { ...state.selectedPiece, [player]: "pig" },
+      selectedVenom: { ...state.selectedVenom, [player]: null },
+    } as GameState;
+    for (const option of getMoveOptionsForPlayer(sel, player)) moves.push({ avatar: null, venom: "pig", option });
+  }
   for (const avatar of REALM_PIECE_ORDER) {
     if (!state.realmPieces[player]?.[avatar]?.unlocked) continue;
     for (const venom of venomsOf(state, player)) {

@@ -13,9 +13,15 @@ import type { GameState } from "../game/types";
 import { beltOf, presenceProgress } from "../game/belts/belts";
 import { useNarration } from "./narrator";
 
-type Props = { state: GameState; hold: boolean };
+type Props = {
+  state: GameState;
+  hold: boolean;
+  /** 20 dic 2026 — El Rayo de Bruno: hay jugada del Cochino solo para quien juega en esta pantalla. */
+  lightningReady?: boolean;
+  onLightning?: () => void;
+};
 
-export function BeltIntro({ state, hold }: Props) {
+export function BeltIntro({ state, hold, lightningReady = false, onLightning }: Props) {
   const { t } = useI18n();
   const belt = beltOf(state, "P1")?.belt;
   // Se abre sola una vez por partida, cuando ya no hay presentación en pantalla.
@@ -30,6 +36,7 @@ export function BeltIntro({ state, hold }: Props) {
 
   // 20 dic 2026 — Federico: la voz debe leer todo el cartel, no un resumen.
   const pigImpulse = !!beltOf(state, "P1")?.impulses.includes("PIG");
+  const rayo = !!beltOf(state, "P1")?.lightning;
   // Los textos en mayúsculas (cabecera y título) se pasan a minúsculas para
   // que la voz no los deletree; los nombres propios recuperan su mayúscula.
   const calm = (x: string) =>
@@ -45,6 +52,7 @@ export function BeltIntro({ state, hold }: Props) {
     t("belt.bruno.capture"),
     t("belt.bruno.venom"),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
+    ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
@@ -64,6 +72,15 @@ export function BeltIntro({ state, hold }: Props) {
           {t("belt.bruno.chip")} · ○ {w}/6 · ● {b}/6
         </button>
       )}
+      {!open && !state.winner && lightningReady && onLightning && (
+        <button
+          type="button"
+          className={"biRayo" + (state.selectedPiece[state.turn] === "pig" ? " on" : "")}
+          onClick={onLightning}
+        >
+          {t("belt.bruno.rayoBtn")}
+        </button>
+      )}
       {open && (
         <div className="biOverlay" onClick={close}>
           <div className="biCard" onClick={(e) => e.stopPropagation()}>
@@ -74,6 +91,7 @@ export function BeltIntro({ state, hold }: Props) {
               <li>{t("belt.bruno.capture")}</li>
               <li>{t("belt.bruno.venom")}</li>
               {pig && <li>{t("belt.bruno.pig")}</li>}
+              {rayo && <li>{t("belt.bruno.rayo")}</li>}
             </ul>
             <button type="button" className="biGo" onClick={close}>
               {t("belt.bruno.go")}
@@ -91,6 +109,13 @@ const CSS = `
   z-index: 100000; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
   border: 1px solid rgba(239,230,210,.6); background: rgba(10,10,12,.88); color: #efe6d2;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
+.biRayo { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 50%; transform: translateX(-50%);
+  z-index: 100000; padding: 9px 18px; border-radius: 999px; border: 1px solid #ffe27a;
+  background: linear-gradient(180deg, #3b3410, #15130a); color: #fff3b0; cursor: pointer; white-space: nowrap;
+  font: 800 13px/1 Cinzel, Georgia, serif; letter-spacing: .06em; box-shadow: 0 0 16px rgba(255,226,122,.5);
+  animation: biFlash 1.8s ease-in-out infinite; }
+.biRayo.on { background: linear-gradient(180deg, #8a7417, #3b3410); animation: none; box-shadow: 0 0 26px rgba(255,226,122,.95); }
+@keyframes biFlash { 50% { box-shadow: 0 0 30px rgba(255,226,122,.95); } }
 .biDot { width: 12px; height: 12px; border-radius: 50%; background: #111; border: 2px solid #8a8a8a; flex: none; }
 .biOverlay { position: fixed; inset: 0; z-index: 100001; background: rgba(2,4,10,.72);
   display: flex; align-items: center; justify-content: center; padding: 16px; }

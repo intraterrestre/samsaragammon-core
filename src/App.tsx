@@ -613,18 +613,24 @@ useEffect(() => {
   // locales de premortem; Flechazo y main no lo ven):
   //   ?cinta=bruno          → Bruno contra Bruno, sin impulsos
   //   ?cinta=bruno-cochino  → Bruno contra Bruno con el impulso del Cochino
+  //   ?cinta=bruno-rayo / bruno-cochino-rayo → lo mismo + El Rayo de Bruno
   // Va DESPUÉS de SET_FLOW_START: reemplaza el arranque por la cueva.
   const beltMode = (() => {
     try {
       const v = new URLSearchParams(window.location.search).get("cinta");
-      return v === "bruno" || v === "bruno-cochino" ? v : null;
+      // 20 dic 2026 — + «-rayo»: El Rayo de Bruno (experimental).
+      return v === "bruno" || v === "bruno-cochino" || v === "bruno-rayo" || v === "bruno-cochino-rayo" ? v : null;
     } catch {
       return null;
     }
   })();
   useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
-    const prof = beltMode === "bruno-cochino" ? { ...BELTS.bruno, impulses: ["PIG" as const] } : BELTS.bruno;
+    const prof = {
+      ...BELTS.bruno,
+      ...(beltMode.includes("cochino") ? { impulses: ["PIG" as const] } : {}),
+      ...(beltMode.endsWith("rayo") ? { lightning: true } : {}),
+    };
     dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: prof } } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);

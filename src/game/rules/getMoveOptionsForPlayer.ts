@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { canCapture, canForgive, impulseActive, venomsOf } from "../belts/belts";
+import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -175,6 +175,17 @@ function pushMoveIfLegal(params: {
   // (RealmPieceKind) moviéndose en Fase 2. Antes de Oriol los Venenos son
   // piezas físicas normales y no hay Avatar seleccionado al que aplicarle
   // un impulso posicional — ver venomImpulse.ts.
+  // 20 dic 2026 — El Rayo de Bruno: el Cochino que se mueve solo en Fase 2
+  // (cintas) no captura; no puede caer sobre una pieza rival.
+  if (
+    isBasePiece(params.pieceKind) &&
+    params.state.belts &&
+    params.state.realmProgress[params.player].currentRealmStep >= 3 &&
+    enemyCount >= 1
+  ) {
+    return;
+  }
+
   if (!isBasePiece(params.pieceKind)) {
     const avatarKind = params.pieceKind as RealmPieceKind;
     const impulse = getPositionalImpulse(params.state, params.player, avatarKind);
@@ -387,9 +398,13 @@ function buildRawOptions(
   const options: MoveOption[] = [];
 
   const activePieceKinds: PieceKind[] = phase2
-    ? REALM_PIECES.filter(
-        (kind) => state.realmPieces[player]?.[kind]?.unlocked
-      )
+    ? [
+        // 20 dic 2026 — El Rayo de Bruno: el Cochino puede moverse solo.
+        ...(lightningAvailable(state, player) ? (["pig"] as PieceKind[]) : []),
+        ...REALM_PIECES.filter(
+          (kind) => state.realmPieces[player]?.[kind]?.unlocked
+        ),
+      ]
     : [
         ...venomsOf(state, player),
         ...REALM_PIECES.filter(
@@ -499,6 +514,22 @@ export function getMoveOptionsForPlayer(
   // solo aparecen una vez elegidos los dos (regla 6 del diseño: "no
   // mostraría las tres líneas antes de elegir Veneno").
   const selectedAvatar = state.selectedPiece[player];
+
+  // 20 dic 2026 — El Rayo de Bruno: con el Cochino elegido solo, sus
+  // jugadas propias. El impulso del Cochino (Avatar recién vuelto de Mara
+  // obligado a jugar primero) tiene prioridad sobre el Rayo.
+  if (selectedAvatar === "pig" && lightningAvailable(state, player)) {
+    if (
+      impulseActive(state, player, "PIG") &&
+      REALM_PIECE_ORDER.some(
+        (kind) => mustMoveDueToPig(state, player, kind) && options.some((o) => o.pieceKind === kind)
+      )
+    ) {
+      return [];
+    }
+    return options.filter((o) => o.pieceKind === "pig" && !o.venomId);
+  }
+
   const isValidAvatarSelected =
     !isBasePiece(selectedAvatar as PieceKind) &&
     REALM_PIECE_ORDER.includes(selectedAvatar as RealmPieceKind) &&

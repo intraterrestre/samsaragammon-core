@@ -247,3 +247,96 @@ describe("cintas sin lotos: sin panel del último apego", () => {
     expect(finalAttachmentInfo(s, "P1")).not.toBeNull();
   });
 });
+
+// 20 dic 2026 — El Rayo de Bruno (experimental).
+import { lightningAvailable } from "../belts";
+describe("El Rayo de Bruno", () => {
+  const RAYO = { ...BELTS.bruno, lightning: true };
+  /** P1: cinco en la 12 con el Cochino, Margot en Mara. P2 lejos (casilla 3). */
+  function fiveIn(profile: BeltProfile = RAYO): GameState {
+    let s = belt(profile, profile);
+    for (const k of REALM_PIECE_ORDER) s = place(s, "P1", k, 12);
+    s = placeVenom(s, "P1", 12);
+    s = { ...s, realmPieces: { ...s.realmPieces, P1: { ...s.realmPieces.P1, hell: { ...s.realmPieces.P1.hell!, inLimbo: true, pos: -1 } } } } as GameState;
+    s = park(s, "P2", [3, 3, 3]);
+    s = placeVenom(s, "P2", 3);
+    return s;
+  }
+  const pigAlone = (s: GameState, p: PlayerId = "P1") => getAllLegalMoves(s, p).filter((m) => m.avatar === null);
+
+  it("con 5 en el negro, el Cochino puede moverse solo y nadie sale del reino", () => {
+    const s = rolled(fiveIn(), 3, 4);
+    expect(lightningAvailable(s, "P1")).toBe(true);
+    const moves = pigAlone(s);
+    expect(moves.length).toBeGreaterThan(0);
+    const after = applyLegalMove(s, "P1", moves[0]);
+    expect(after.pieces.P1.pig.pos).not.toBe(12);
+    for (const k of REALM_PIECE_ORDER.filter((k) => k !== "hell")) expect(after.realmPieces.P1[k]!.pos).toBe(12);
+  });
+  it("sin la variante, o con solo 4 en el negro, no hay Rayo", () => {
+    expect(pigAlone(rolled(fiveIn(BELTS.bruno), 3, 4))).toHaveLength(0);
+    const four = place(fiveIn(), "P1", "animals", 20);
+    expect(pigAlone(rolled(four, 3, 4))).toHaveLength(0);
+  });
+  it("el Cochino del Rayo no captura", () => {
+    let s = fiveIn();
+    s = place(s, "P2", "humans", 15); // sola en 12+3
+    const moves = pigAlone(rolled(s, 3, 4));
+    expect(moves.some((m) => m.option.toPos === 15)).toBe(false);
+  });
+  it("si cazan al Cochino solo, nadie está obligado a salir del negro; al volver, el Rayo sigue", () => {
+    let s = fiveIn();
+    s = placeVenom(s, "P1", 16); // el Cochino salió con el Rayo
+    // Bruno negro (P2, sentido decreciente) sale desde su Cochino en 19: con un 3 cae en 16.
+    s = place(s, "P2", "hungry_ghost", 3);
+    s = placeVenom(s, "P2", 19);
+    const cap = getAllLegalMoves(sel(rolled(s, 3, 5, "P2"), "P2", "hungry_ghost"), "P2").find(
+      (m) => m.avatar === "hungry_ghost" && m.option.toPos === 16
+    );
+    expect(cap).toBeTruthy();
+    const after = applyLegalMove(rolled(s, 3, 5, "P2"), "P2", cap!);
+    expect(after.pieces.P1.pig.inLimbo).toBe(true);
+    // Sin motor: P1 no tiene ninguna jugada que saque a un Avatar del negro.
+    const p1 = getAllLegalMoves(rolled({ ...after, turn: "P1" } as GameState, 1, 2), "P1");
+    expect(p1).toHaveLength(0);
+    // Vuelve el Cochino (a la 5): el Rayo sigue disponible.
+    const back = placeVenom({ ...after, turn: "P1" } as GameState, "P1", 5);
+    expect(lightningAvailable(back, "P1")).toBe(true);
+    expect(pigAlone(rolled(back, 1, 2)).length).toBeGreaterThan(0);
+  });
+  it("el impulso del Cochino tiene prioridad: el Avatar recién vuelto de Mara juega primero", () => {
+    const prof = { ...RAYO, impulses: ["PIG" as const] };
+    // Cinco en el negro; Oriol acaba de volver de Mara y renació en la 20.
+    let s = fiveIn(prof);
+    s = place(s, "P1", "hell", 12);
+    s = place(s, "P1", "animals", 20);
+    s = { ...s, justReturnedFromMara: { ...(s.justReturnedFromMara ?? {}), P1: { animals: true } } } as GameState;
+    const moves = getAllLegalMoves(rolled(s, 3, 4), "P1");
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every((m) => m.avatar === "animals")).toBe(true);
+  });
+});
+
+describe("El Rayo de Bruno: selección", () => {
+  it("tocar el Cochino lo elige solo y la jugada se ejecuta como en la pantalla", () => {
+    const RAYO = { ...BELTS.bruno, lightning: true };
+    let s = belt(RAYO, RAYO);
+    for (const k of REALM_PIECE_ORDER) s = place(s, "P1", k, 12);
+    s = placeVenom(s, "P1", 12);
+    s = { ...s, realmPieces: { ...s.realmPieces, P1: { ...s.realmPieces.P1, hell: { ...s.realmPieces.P1.hell!, inLimbo: true, pos: -1 } } } } as GameState;
+    s = park(s, "P2", [3, 3, 3]);
+    s = placeVenom(s, "P2", 3);
+    s = rolled(s, 2, 5);
+    // Primero un Avatar (el Cochino queda elegido con él), luego el Cochino: queda solo.
+    s = reducer(s, { type: "SELECT_PIECE", player: "P1", piece: "hungry_ghost" } as never);
+    expect(s.selectedVenom.P1).toBe("pig");
+    s = reducer(s, { type: "SELECT_PIECE", player: "P1", piece: "pig" } as never);
+    expect(s.selectedPiece.P1).toBe("pig");
+    const opts = getMoveOptionsForPlayer(s, "P1");
+    expect(opts.length).toBeGreaterThan(0);
+    expect(opts.every((o) => o.pieceKind === "pig")).toBe(true);
+    const after = reducer(s, { type: "CONSCIOUS_MOVE", option: opts[0], allOptions: opts } as never);
+    expect(after.pieces.P1.pig.pos).toBe(opts[0].toPos);
+    expect(after.turn).toBe("P2");
+  });
+});
