@@ -626,7 +626,7 @@ export const en = {
   "belt.bruno.pig": "Pig impulse: it stands for the survival instinct and forces you to play first with the piece that has just come back from Mara.",
   "belt.bruno.go": "LET'S PLAY",
   "belt.bruno.chip": "TO THE BLACK",
-  "belt.bruno.rayo": "⚡ Bruno's Lightning: with five Avatars in the black, you can move the Pig alone with your dice, without taking anyone out of the cave. But, alone, the Pig can be hunted.",
+  "belt.bruno.rayo": "⚡ Bruno's Lightning: with five Avatars in the black, you can move the Pig alone with your dice, without taking anyone out of the cave. If your Pig gets eaten, be patient: outside the cave it can be hunted.",
   "belt.bruno.rayoBtn": "⚡ LIGHTNING · MOVE THE PIG ALONE",
   "belt.rayoCall.kicker": "A MOMENT OF CLARITY",
   "belt.rayoCall.title": "BRUNO LOOKS TO THE SKY",
