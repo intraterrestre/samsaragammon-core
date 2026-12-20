@@ -16,6 +16,7 @@ import type { BasePieceKind, GameState, PieceKind, PlayerId, RealmPieceKind } fr
 import { REALM_PIECE_ORDER } from "../types";
 import { REALM_AVATAR_NAME } from "../realmAvatarNames";
 import { canonicalRealmFromPos } from "../../UI/realm";
+import { maraRollsOf } from "../belts/belts";
 import { getAllLegalMoves, isPhase2 } from "../rules/legalMoves";
 import { getPigForcedAvatar } from "../rules/getMoveOptionsForPlayer";
 import { getDharma777Opportunity } from "../dharma777";
@@ -142,11 +143,24 @@ function howDoIWin(state: GameState, player: PlayerId, lang: Lang): string[] {
 }
 
 // ---------------------------------------------------------------- happened
+/** Casillas de un reino en la rueda actual: «9–12», o «21, 22, 23 y 0» para Humanos. */
+function realmSquares(r: string, and: string): string {
+  const cells = Array.from({ length: 24 }, (_, i) => i).filter((i) => canonicalRealmFromPos(i) === r);
+  const contiguous = cells.every((c, i) => i === 0 || c === cells[i - 1] + 1);
+  if (contiguous) return `${cells[0]}–${cells[cells.length - 1]}`;
+  const start = cells.findIndex((c, i) => i > 0 && c !== cells[i - 1] + 1);
+  const ordered = [...cells.slice(start), ...cells.slice(0, start)];
+  return `${ordered.slice(0, -1).join(", ")} ${and} ${ordered[ordered.length - 1]}`;
+}
 function whatJustHappened(state: GameState, lang: Lang): string[] {
   const { t, venom, piece, realm, color } = make(lang);
   const m = state.lastMove;
   if (!m) return [t("happened.nothing")];
 
+  // 20 dic 2026 — Federico leyó «Oriol con el Cerdo de Infierno»: el
+  // Veneno pegado al reino parecía su nombre. Ahora el Veneno va al final
+  // y debajo se explica cada reino nombrado (color, casillas y Avatar).
+  const isAvatar = REALM_PIECE_ORDER.includes(m.pieceKind as RealmPieceKind);
   const via =
     m.venomUsed && m.pieceKind !== m.venomUsed
       ? t("happened.via", { venom: venom(m.venomUsed as BasePieceKind) })
@@ -154,7 +168,7 @@ function whatJustHappened(state: GameState, lang: Lang): string[] {
   const lines = [
     t("happened.moved", {
       who: color(m.player),
-      mover: piece(m.pieceKind),
+      mover: t(isAvatar ? "happened.moverAvatar" : "happened.moverVenom", { name: piece(m.pieceKind) }),
       via,
       from: realm(m.fromPos),
       fromPos: m.fromPos,
@@ -163,6 +177,18 @@ function whatJustHappened(state: GameState, lang: Lang): string[] {
       value: m.chosenValue,
     }),
   ];
+  const fromR = canonicalRealmFromPos(m.fromPos);
+  const toR = canonicalRealmFromPos(m.toPos);
+  for (const r of fromR === toR ? [fromR] : [fromR, toR]) {
+    lines.push(
+      t("happened.realm", {
+        realm: t(`realm.${r}` as MessageKey),
+        color: t(`realmColor.${r}` as MessageKey),
+        squares: realmSquares(r, t("list.and")),
+        avatar: REALM_AVATAR_NAME[r as RealmPieceKind],
+      })
+    );
+  }
 
   if (m.didCapture && m.capturedPieceKind) {
     const rival: PlayerId = m.player === "P1" ? "P2" : "P1";
@@ -170,7 +196,7 @@ function whatJustHappened(state: GameState, lang: Lang): string[] {
     const victim = REALM_PIECE_ORDER.includes(m.capturedPieceKind as RealmPieceKind)
       ? state.realmPieces[rival]?.[m.capturedPieceKind as RealmPieceKind]
       : state.pieces[rival][m.capturedPieceKind as BasePieceKind];
-    lines.push(victim && !victim.inLimbo ? t("happened.shielded") : t("happened.toMara"));
+    lines.push(victim && !victim.inLimbo ? t("happened.shielded") : t("happened.toMara", { n: maraRollsOf(state, rival) }));
   }
   if (m.captureWasAvailable && !m.didCapture) lines.push(t("happened.declined"));
   return lines;

@@ -424,6 +424,7 @@ export const en = {
   "realm.asura": "Titans",
   "realm.deva": "SemiGods",
   "list.or": "or",
+  "list.and": "and",
 
   // ---- ayuda: ¿qué puedo hacer?
   "help.gameOver": "The game is over. {color} reached Nirvana.",
@@ -594,12 +595,21 @@ export const en = {
 
   // ---- ayuda: ¿qué pasó?
   "happened.nothing": "Nothing yet. The wheel is waiting for the first move.",
-  "happened.moved": "{who} moved {mover}{via} from {from} (cell {fromPos}) to {to} (cell {toPos}), using {value}.",
+  "happened.moved": "{who} moved {mover} from {from} (cell {fromPos}) to {to} (cell {toPos}){via}, rolling {value}.",
   "happened.via": " with the {venom}",
   "happened.captured": "It captured {victim}'s {piece}.",
   "happened.shielded": "Its Nidana protected it: it was not captured, but it lost the Nidana.",
-  "happened.toMara": "It leaves the Samsara for 6 rolls and is then reborn in one of its realms.",
+  "happened.toMara": "It leaves the Samsara for {n} rolls and is then reborn in one of its realms.",
   "happened.declined": "A capture was possible, but another path was chosen.",
+  "happened.moverAvatar": "{name}",
+  "happened.moverVenom": "the {name}",
+  "happened.realm": "“{realm}” is the {color} realm (cells {squares}), {avatar}'s realm.",
+  "realmColor.hungry_ghost": "black",
+  "realmColor.hell": "purple",
+  "realmColor.animals": "yellow",
+  "realmColor.humans": "blue",
+  "realmColor.asura": "red",
+  "realmColor.deva": "white",
   // 20 dic 2026 — cinta negra: cartel de objetivo (BeltIntro.tsx).
   "belt.bruno.kicker": "BLACK BELT · BRUNO",
   "belt.bruno.title": "TAKE YOUR SIX AVATARS TO THE BLACK",
