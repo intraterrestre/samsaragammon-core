@@ -124,6 +124,8 @@ function howDoIWin(state: GameState, player: PlayerId, lang: Lang): string[] {
     const out = [
       t("beltWin.goal", where),
       t("beltWin.count", { n: presenceProgress(state, player), color: where.color }),
+      // 20 dic 2026 — El Rayo de Bruno: la pista de Federico, con 5 en la cueva.
+      ...(belt.lightning && presenceProgress(state, player) >= 5 ? [t("beltWin.rayo")] : []),
     ];
     for (const kind of REALM_PIECE_ORDER) {
       const p = state.realmPieces[player]?.[kind];

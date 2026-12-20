@@ -592,6 +592,7 @@ export const es: Dictionary = {
   "happened.declined": "Se podía capturar, pero se eligió otro camino.",
   "beltWin.goal": "Gana quien tenga sus seis Avatares a la vez en el reino {color} (casillas {squares}).",
   "beltWin.count": "Tienes {n} de 6 en el {color}.",
+  "beltWin.rayo": "⚡ ¿Por qué no te quedas en la cueva pensando cómo ser mejor cavernícola? Invoca al dios del trueno: que salga el Cochino y no tú. Así podrás meter en la cueva a tu último Avatar.",
   "beltWin.inMara": "{name}: capturado, espera en Mara",
   "beltWin.there": "{name}: ya está en el {color}",
   "beltWin.onWay": "{name}: en camino (casilla {pos})",

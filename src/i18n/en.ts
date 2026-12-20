@@ -603,6 +603,7 @@ export const en = {
   "happened.declined": "A capture was possible, but another path was chosen.",
   "beltWin.goal": "Win by having all six of your Avatars in the {color} realm (cells {squares}) at the same time.",
   "beltWin.count": "You have {n} of 6 in the {color}.",
+  "beltWin.rayo": "⚡ Why not stay in the cave, thinking about how to be a better caveman? Call on the thunder god: let the Pig go out instead of you. Then you can bring your last Avatar into the cave.",
   "beltWin.inMara": "{name}: captured, waiting in Mara",
   "beltWin.there": "{name}: already in the {color}",
   "beltWin.onWay": "{name}: on the way (cell {pos})",
