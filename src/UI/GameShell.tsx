@@ -1619,7 +1619,11 @@ React.useEffect(() => {
       const phase2 = s.realmProgress[me].currentRealmStep >= 3;
       if (phase2 && m.avatar && m.venom) {
         botLater(600, () => {
-          onSelectPiece(m.venom!);
+          // 20 dic 2026 — si el Veneno ya quedó elegido con el Avatar (cintas
+          // con un solo Veneno), no se vuelve a tocar: con el Rayo de Bruno,
+          // ese segundo toque deja al Cochino SOLO y la jugada se rechazaba
+          // (Buddha se quedaba parado).
+          if (botStateRef.current.selectedVenom[me] !== m.venom) onSelectPiece(m.venom!);
           botLater(900, finish);
         });
       } else {
@@ -2333,7 +2337,11 @@ React.useEffect(() => {
       : p2At5 && !prevNearWinRef.current.P2
         ? "P2"
         : null;
-  if (reached) {
+  // 20 dic 2026 — cintas: ni ceremonia del Buda DJ ni «ONLY ONE MORE». La
+  // ceremonia pausaba el juego esperando que se tocara «el Avatar que falta»
+  // calculado con lotos en Humanos, imposible en la cinta negra: la partida
+  // se quedaba congelada (Federico, 20 dic). El 5/6 lo anuncia el Rayo.
+  if (reached && !state.belts) {
     const djFirst = !djShownForRef.current.has(reached);
     djShownForRef.current.add(reached);
     // v66 (27 agosto 2026) — mismo flanco de "ONLY ONE MORE": el mural
