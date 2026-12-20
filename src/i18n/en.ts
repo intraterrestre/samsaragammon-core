@@ -605,7 +605,7 @@ export const en = {
   "belt.bruno.title": "TAKE YOUR SIX AVATARS TO THE BLACK",
   "belt.bruno.win": "Win by having all six of your Avatars on the black squares (9 to 12) at the same time.",
   "belt.bruno.capture": "Only Bruno can capture. A captured piece spends 2 rolls in Mara, then comes back.",
-  "belt.bruno.venom": "There is only one Venom: the Pig.",
+  "belt.bruno.venom": "There is only one Venom that moves you: ignorance, in the form of the Pig.",
   "belt.bruno.pig": "Pig impulse: a piece back from Mara must move first.",
   "belt.bruno.go": "LET'S PLAY",
   "belt.bruno.chip": "TO THE BLACK",

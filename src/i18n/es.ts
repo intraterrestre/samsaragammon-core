@@ -594,7 +594,7 @@ export const es: Dictionary = {
   "belt.bruno.title": "LLEVA TUS SEIS AVATARES AL NEGRO",
   "belt.bruno.win": "Gana quien tenga sus seis Avatares a la vez en las casillas negras (de la 9 a la 12).",
   "belt.bruno.capture": "Solo Bruno puede capturar. La ficha capturada pasa 2 lances en Mara y después vuelve.",
-  "belt.bruno.venom": "Solo hay un Veneno: el Cochino.",
+  "belt.bruno.venom": "Solo hay un Veneno que te mueve: la ignorancia en forma de Cochino.",
   "belt.bruno.pig": "Impulso del Cochino: la ficha que vuelve de Mara debe moverse primero.",
   "belt.bruno.go": "¡A JUGAR!",
   "belt.bruno.chip": "AL NEGRO",
