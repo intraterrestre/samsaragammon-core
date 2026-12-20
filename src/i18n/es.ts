@@ -622,4 +622,10 @@ export const es: Dictionary = {
   "belt.rayoCall.body": "Tienes cinco Avatares en la cueva. No saques a ninguno: invoca al dios del trueno y que salga el Cochino. Así podrás traer a tu último Avatar. Si te comen tu Cochino, ten paciencia porque fuera de la caverna puede ser cazado.",
   "belt.rayoCall.invoke": "⚡ INVOCAR EL RAYO",
   "belt.rayoCall.notNow": "AHORA NO",
+  "belt.rayoCall.howRoll": "Cómo se invoca: tira los dados y después pulsa el botón ⚡ RAYO de arriba, o toca al Cochino.",
+  "belt.rayoCall.howNow": "Cómo se invoca: pulsa ⚡ INVOCAR EL RAYO, o toca al Cochino, y elige a dónde va.",
+  "belt.rayoCall.howBlocked": "Con esta tirada el Cochino no tiene a dónde ir. En tu próximo turno, tira y pulsa el botón ⚡ RAYO de arriba.",
+  "belt.rayoCall.ok": "ENTENDIDO",
+  "belt.rayoHint.roll": "⚡ Tira los dados para invocar el Rayo",
+  "belt.rayoHint.blocked": "⚡ Con esta tirada el Rayo no puede mover al Cochino",
 };

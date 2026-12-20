@@ -6,22 +6,26 @@
 // partida de cinta sale un cartel con el objetivo (con voz si el jugador
 // eligió VOZ o AMBOS). Al cerrarlo queda una pastilla arriba con el
 // progreso de cada color, que vuelve a abrir el cartel. No toca reglas.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
 import type { GameState } from "../game/types";
 import { beltOf, presenceProgress } from "../game/belts/belts";
 import { useNarration } from "./narrator";
+import { playThunder } from "./thunder";
+import boltImg from "../assets/rayo.webp";
 
 type Props = {
   state: GameState;
   hold: boolean;
   /** 20 dic 2026 — El Rayo de Bruno: hay jugada del Cochino solo para quien juega en esta pantalla. */
   lightningReady?: boolean;
+  /** El Rayo está disponible para quien juega en esta pantalla (aún sin tirar). */
+  lightningOwned?: boolean;
   onLightning?: () => void;
 };
 
-export function BeltIntro({ state, hold, lightningReady = false, onLightning }: Props) {
+export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, onLightning }: Props) {
   const { t } = useI18n();
   const belt = beltOf(state, "P1")?.belt;
   // Se abre sola una vez por partida, cuando ya no hay presentación en pantalla.
@@ -56,16 +60,22 @@ export function BeltIntro({ state, hold, lightningReady = false, onLightning }: 
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
-  // 20 dic 2026 — Federico: el Rayo necesita presencia teatral. La primera
-  // vez de cada jugador en la partida, al tener el Rayo con los dados ya
-  // tirados, se abre «el llamado del trueno» con destello; después queda el
-  // botón grande que late cada turno en que se puede invocar.
+  // 20 dic 2026 — Federico: el Rayo necesita presencia teatral («llegué al
+  // final… no vi ninguna pista de cómo invocarlo»). La primera vez de cada
+  // jugador en la partida que tiene el Rayo —antes o después de tirar— baja
+  // un rayo desde arriba, suena el trueno y el cartel explica cómo se invoca.
+  // Después, cada turno con el Rayo, queda arriba el botón ⚡ (o una pista
+  // si todavía hay que tirar o si esa tirada no deja mover al Cochino).
   const [calledFor, setCalledFor] = useState<string[]>([]);
   const callKey = `${gid}|${state.turn}`;
-  const calling = lightningReady && !!onLightning && !open && !state.winner && !calledFor.includes(callKey);
+  const calling = lightningOwned && !open && !state.winner && !calledFor.includes(callKey);
   const dismissCall = () => setCalledFor((xs) => [...xs, callKey]);
+  useEffect(() => {
+    if (calling) playThunder();
+  }, [calling]);
+  const how = state.phase === "rolled" ? (lightningReady ? "belt.rayoCall.howNow" : "belt.rayoCall.howBlocked") : "belt.rayoCall.howRoll";
   useNarration(
-    open ? spoken : calling ? `${t("belt.rayoCall.title")}. ${t("belt.rayoCall.body")}` : null,
+    open ? spoken : calling ? `${t("belt.rayoCall.title")}. ${t("belt.rayoCall.body")} ${t(how)}` : null,
     { source: "lesson" }
   );
 
@@ -86,25 +96,35 @@ export function BeltIntro({ state, hold, lightningReady = false, onLightning }: 
       {calling && (
         <div className="biCallOverlay" onClick={dismissCall}>
           <div className="biFlashScreen" />
+          <img className="biBoltImg" src={boltImg} alt="" aria-hidden />
           <div className="biCallCard" onClick={(e) => e.stopPropagation()}>
             <div className="biBolt" aria-hidden>⚡</div>
             <div className="biKicker">{t("belt.rayoCall.kicker")}</div>
             <h2 className="biTitle">{t("belt.rayoCall.title")}</h2>
             <p className="biCallBody">{t("belt.rayoCall.body")}</p>
+            <p className="biCallHow">{t(how)}</p>
             <div className="biCallBtns">
-              <button
-                type="button"
-                className="biRayoBig"
-                onClick={() => {
-                  dismissCall();
-                  onLightning!();
-                }}
-              >
-                {t("belt.rayoCall.invoke")}
-              </button>
-              <button type="button" className="biGo" onClick={dismissCall}>
-                {t("belt.rayoCall.notNow")}
-              </button>
+              {lightningReady && onLightning ? (
+                <>
+                  <button
+                    type="button"
+                    className="biRayoBig"
+                    onClick={() => {
+                      dismissCall();
+                      onLightning();
+                    }}
+                  >
+                    {t("belt.rayoCall.invoke")}
+                  </button>
+                  <button type="button" className="biGo" onClick={dismissCall}>
+                    {t("belt.rayoCall.notNow")}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="biGo" onClick={dismissCall}>
+                  {t("belt.rayoCall.ok")}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -117,6 +137,9 @@ export function BeltIntro({ state, hold, lightningReady = false, onLightning }: 
         >
           {t("belt.bruno.rayoBtn")}
         </button>
+      )}
+      {!open && !calling && !state.winner && lightningOwned && !lightningReady && (
+        <div className="biRayoHint">{t(state.phase === "rolled" ? "belt.rayoHint.blocked" : "belt.rayoHint.roll")}</div>
       )}
       {open && (
         <div className="biOverlay" onClick={close}>
@@ -156,10 +179,22 @@ const CSS = `
 .biFlashScreen { position: fixed; inset: 0; pointer-events: none; background: #fffbe0;
   animation: biStrike 1.2s ease-out both; }
 @keyframes biStrike { 0% { opacity: 0; } 6% { opacity: .9; } 14% { opacity: .05; } 22% { opacity: .75; } 40%, 100% { opacity: 0; } }
+.biBoltImg { position: fixed; left: 50%; top: 0; height: 92vh; width: auto; transform: translate(-50%, -100%);
+  pointer-events: none; filter: drop-shadow(0 0 30px rgba(140,200,255,.9));
+  animation: biBoltFall 1.6s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes biBoltFall { 0% { transform: translate(-50%, -100%); opacity: 1; }
+  22% { transform: translate(-50%, 0); opacity: 1; } 30% { opacity: .35; } 38% { opacity: 1; }
+  70% { opacity: .9; } 100% { transform: translate(-50%, 0); opacity: .18; } }
+.biCallHow { margin: -4px auto 14px; max-width: 440px; font-size: 15px; line-height: 1.4; font-weight: 700; color: #ffe27a; }
+.biRayoHint { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 50%; transform: translateX(-50%);
+  z-index: 100000; padding: 9px 18px; border-radius: 999px; border: 1px dashed rgba(255,226,122,.7);
+  background: rgba(20,18,8,.85); color: #ffe9a0; white-space: nowrap; pointer-events: none;
+  font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .05em; }
 .biCallCard { position: relative; width: min(520px, 100%); border-radius: 28px; padding: 18px 22px 18px; text-align: center;
   background: radial-gradient(120% 90% at 50% 0%, #3a3210 0%, #0c0b06 72%); border: 1px solid #ffe27a; color: #fff6cf;
   font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 0 60px rgba(255,226,122,.45), 0 20px 60px rgba(0,0,0,.7);
-  animation: biShake .5s ease-out .1s both; }
+  animation: biCardIn .35s ease-out .45s both, biShake .5s ease-out .8s both; }
+@keyframes biCardIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
 @keyframes biShake { 0% { transform: translate(0,0) } 20% { transform: translate(-6px,3px) } 40% { transform: translate(5px,-3px) }
   60% { transform: translate(-3px,2px) } 80% { transform: translate(2px,-1px) } 100% { transform: translate(0,0) } }
 .biBolt { font-size: 64px; line-height: 1; filter: drop-shadow(0 0 18px #ffe27a); animation: biBoltPulse 1.6s ease-in-out infinite; }

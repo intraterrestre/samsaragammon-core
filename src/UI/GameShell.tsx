@@ -3730,6 +3730,7 @@ return (
          lightningAvailable(state, state.turn) &&
          getAllLegalMoves(state, state.turn).some((m) => m.avatar === null)
        }
+       lightningOwned={state.turn !== botPlayer && lightningAvailable(state, state.turn)}
        onLightning={() => onSelectPiece("pig")}
      />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}

@@ -27,21 +27,7 @@ import oriolGroanSrc from "../assets/sounds/oriol_quejido.mp3";
 import marinoFallSrc from "../assets/sounds/marino_caida.mp3";
 import rufusScreamSrc from "../assets/sounds/rufus_grito.mp3";
 import whitmanSurpriseSrc from "../assets/sounds/whitman_sorpresa.mp3";
-// 20 dic 2026 — El Rayo de Bruno: trueno (Pixabay, soundmarker33, «thunder
-// clap», 512544), primeros 3,5 s con cola desvanecida, bajado 4 dB.
-import thunderSrc from "../assets/sounds/rayo_trueno.mp3";
-
-let thunderAudio: HTMLAudioElement | null = null;
-function playThunder(): void {
-  try {
-    thunderAudio ??= new Audio(thunderSrc);
-    thunderAudio.volume = 0.8;
-    thunderAudio.currentTime = 0;
-    void thunderAudio.play().catch(() => {});
-  } catch {
-    /* sin audio: no pasa nada */
-  }
-}
+import { playThunder } from "./thunder";
 
 const CAPTURE_SOUNDS: Partial<Record<RealmPieceKind, string>> = {
   hungry_ghost: brunoScreamSrc,

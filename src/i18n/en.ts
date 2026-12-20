@@ -633,6 +633,12 @@ export const en = {
   "belt.rayoCall.body": "You have five Avatars in the cave. Don't take any of them out: call on the thunder god and send the Pig out instead. Then you can bring in your last Avatar. If your Pig gets eaten, be patient: outside the cave it can be hunted.",
   "belt.rayoCall.invoke": "⚡ CALL THE LIGHTNING",
   "belt.rayoCall.notNow": "NOT NOW",
+  "belt.rayoCall.howRoll": "How to call it: roll the dice, then press the ⚡ LIGHTNING button at the top, or tap the Pig.",
+  "belt.rayoCall.howNow": "How to call it: press ⚡ CALL THE LIGHTNING, or tap the Pig, and choose where it goes.",
+  "belt.rayoCall.howBlocked": "With this roll the Pig has nowhere to go. On your next turn, roll and press the ⚡ LIGHTNING button at the top.",
+  "belt.rayoCall.ok": "GOT IT",
+  "belt.rayoHint.roll": "⚡ Roll the dice to call the Lightning",
+  "belt.rayoHint.blocked": "⚡ With this roll the Lightning can't move the Pig",
 } as const;
 
 export type MessageKey = keyof typeof en;
