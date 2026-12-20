@@ -28,10 +28,30 @@ export function BeltIntro({ state, hold }: Props) {
     setReopen(false);
   };
 
-  useNarration(open ? t("belt.bruno.say") : null, { source: "lesson" });
+  // 20 dic 2026 — Federico: la voz debe leer todo el cartel, no un resumen.
+  const pigImpulse = !!beltOf(state, "P1")?.impulses.includes("PIG");
+  // Los textos en mayúsculas (cabecera y título) se pasan a minúsculas para
+  // que la voz no los deletree; los nombres propios recuperan su mayúscula.
+  const calm = (x: string) =>
+    x
+      .toLowerCase()
+      .replace(/\s*·\s*/g, ", ")
+      .replace(/^\p{L}/u, (c) => c.toUpperCase())
+      .replace(/\b(bruno|avatares|avatars)\b/g, (w) => w[0].toUpperCase() + w.slice(1));
+  const spoken = [
+    calm(t("belt.bruno.kicker")),
+    calm(t("belt.bruno.title")),
+    t("belt.bruno.win"),
+    t("belt.bruno.capture"),
+    t("belt.bruno.venom"),
+    ...(pigImpulse ? [t("belt.bruno.pig")] : []),
+  ]
+    .map((x) => x.replace(/[.\s]*$/, "."))
+    .join(" ");
+  useNarration(open ? spoken : null, { source: "lesson" });
 
   if (belt !== "bruno") return null;
-  const pig = !!beltOf(state, "P1")?.impulses.includes("PIG");
+  const pig = pigImpulse;
   const w = presenceProgress(state, "P1");
   const b = presenceProgress(state, "P2");
 

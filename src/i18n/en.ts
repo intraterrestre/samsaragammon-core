@@ -619,7 +619,6 @@ export const en = {
   "belt.bruno.pig": "Pig impulse: a piece back from Mara must move first.",
   "belt.bruno.go": "LET'S PLAY",
   "belt.bruno.chip": "TO THE BLACK",
-  "belt.bruno.say": "Black belt. Take your six Avatars to the black squares, nine to twelve. Whoever has all six there at the same time wins. Only Bruno can capture.",
 } as const;
 
 export type MessageKey = keyof typeof en;

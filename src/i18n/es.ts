@@ -608,5 +608,4 @@ export const es: Dictionary = {
   "belt.bruno.pig": "Impulso del Cochino: la ficha que vuelve de Mara debe moverse primero.",
   "belt.bruno.go": "¡A JUGAR!",
   "belt.bruno.chip": "AL NEGRO",
-  "belt.bruno.say": "Cinta negra. Lleva tus seis Avatares a las casillas negras, de la nueve a la doce. Gana quien tenga los seis allí a la vez. Solo Bruno puede capturar.",
 };
