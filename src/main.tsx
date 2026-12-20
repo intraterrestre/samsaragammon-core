@@ -1,5 +1,6 @@
 // Antes que nada: registra los sonidos para desbloquearlos en el iPad.
 import "./UI/audioUnlock";
+import "./UI/diagLog";
 import ReactDOM from "react-dom/client";
 import AppBoot from "./AppBoot";
 import "./index.css";

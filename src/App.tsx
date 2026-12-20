@@ -52,6 +52,7 @@ import diceRollSound from "./assets/sounds/dice_roll.mp3";
 // 2026-08-05: sonido distinto por dado, a pedido del usuario — blanco
 // (P1) sigue con dice_roll.mp3, negro (P2) usa este nuevo archivo.
 import diceRollSoundBlack from "./assets/sounds/blackdice-rolling.mp3";
+import { diagPush } from "./UI/diagLog";
 
 // Videos cargados como URLs estáticas (no en memoria hasta que se usan)
 // v8 — el split-screen (dos videos lado a lado) se probó y se descartó:
@@ -1342,6 +1343,7 @@ useEffect(() => {
   lastLoggedRollRef.current = null;
 }
 
+      if (action?.type !== "SET_NIDANA_EFFECT") diagPush("dispatch", String(action?.type));
       dispatchBase(action);
     },
     [resetRunExport, beginnerMode]
@@ -1890,6 +1892,7 @@ nidanaCoinSide={nidanaSide}
       }}
 onRoll={() => {
   // En multiplayer, solo puede tirar el jugador activo
+  diagPush("roll-click", `turn=${state.turn} phase=${state.phase} bot=${botPlayer} acting=${botActingRef.current}`);
   if (gameMode === "multiplayer" && myRole !== state.turn) return;
   if (botBlocks()) return;
   playDiceSound(state.turn);

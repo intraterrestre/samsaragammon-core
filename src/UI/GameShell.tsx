@@ -25,6 +25,7 @@ import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
 import { lightningAvailable, usesNidanas } from "../game/belts/belts";
 import { mustMoveDueToPig } from "../game/rules/venomImpulse";
+import { diagEntries, diagPush } from "./diagLog";
 import CavemanGrunt from "./CavemanGrunt";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import type { NidanaId } from "../game/nidanas";
@@ -600,6 +601,7 @@ const [genesisDiceB, setGenesisDiceB] = React.useState(1);
 const handleRollWithPopup = () => {
   setDicePopupVisible(true);
   setDiceRolling(true);
+  diagPush("dice-tap", `genesisComplete=${genesisComplete}`);
 
   if (!genesisComplete) {
     setGenesisClickCount((n) => n + 1);
@@ -3164,6 +3166,10 @@ return (
               steps: { P1: state.realmProgress.P1.currentRealmStep, P2: state.realmProgress.P2.currentRealmStep },
               winner: state.winner,
               trackSize: state.trackSize,
+              rolls: state.globalRollCount,
+              turnIndex: state.turnIndex,
+              diceRolling,
+              log: diagEntries(),
             });
             const manual = () => window.prompt("Copia este texto y pégalo en el chat con Claude:", diag);
             try {
