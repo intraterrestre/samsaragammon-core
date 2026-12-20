@@ -600,6 +600,16 @@ export const en = {
   "happened.shielded": "Its Nidana protected it: it was not captured, but it lost the Nidana.",
   "happened.toMara": "It leaves the Samsara for 6 rolls and is then reborn in one of its realms.",
   "happened.declined": "A capture was possible, but another path was chosen.",
+  // 20 dic 2026 — cinta negra: cartel de objetivo (BeltIntro.tsx).
+  "belt.bruno.kicker": "BLACK BELT · BRUNO",
+  "belt.bruno.title": "TAKE YOUR SIX AVATARS TO THE BLACK",
+  "belt.bruno.win": "Win by having all six of your Avatars on the black squares (9 to 12) at the same time.",
+  "belt.bruno.capture": "Only Bruno can capture. A captured piece spends 2 rolls in Mara, then comes back.",
+  "belt.bruno.venom": "There is only one Venom: the Pig.",
+  "belt.bruno.pig": "Pig impulse: a piece back from Mara must move first.",
+  "belt.bruno.go": "LET'S PLAY",
+  "belt.bruno.chip": "TO THE BLACK",
+  "belt.bruno.say": "Black belt. Take your six Avatars to the black squares, nine to twelve. Whoever has all six there at the same time wins. Only Bruno can capture.",
 } as const;
 
 export type MessageKey = keyof typeof en;

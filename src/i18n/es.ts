@@ -589,4 +589,14 @@ export const es: Dictionary = {
   "happened.shielded": "Su Nidana lo protegió: no fue capturado, pero perdió la Nidana.",
   "happened.toMara": "Sale del Samsara durante 6 lances y después renace en uno de sus reinos.",
   "happened.declined": "Se podía capturar, pero se eligió otro camino.",
+  // 20 dic 2026 — cinta negra: cartel de objetivo (BeltIntro.tsx).
+  "belt.bruno.kicker": "CINTA NEGRA · BRUNO",
+  "belt.bruno.title": "LLEVA TUS SEIS AVATARES AL NEGRO",
+  "belt.bruno.win": "Gana quien tenga sus seis Avatares a la vez en las casillas negras (de la 9 a la 12).",
+  "belt.bruno.capture": "Solo Bruno puede capturar. La ficha capturada pasa 2 lances en Mara y después vuelve.",
+  "belt.bruno.venom": "Solo hay un Veneno: el Cochino.",
+  "belt.bruno.pig": "Impulso del Cochino: la ficha que vuelve de Mara debe moverse primero.",
+  "belt.bruno.go": "¡A JUGAR!",
+  "belt.bruno.chip": "AL NEGRO",
+  "belt.bruno.say": "Cinta negra. Lleva tus seis Avatares a las casillas negras, de la nueve a la doce. Gana quien tenga los seis allí a la vez. Solo Bruno puede capturar.",
 };

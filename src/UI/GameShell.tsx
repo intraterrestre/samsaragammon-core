@@ -43,6 +43,7 @@ import watcherVideo from "../assets/video/jesus_watch.mp4";
 // 6 dic 2026 — Buda DJ "¡oh no!" se alterna con Jesús FBI (pedido de Federico).
 import buddhaOhNoVideo from "../assets/video/buddha_oh_no.mp4";
 import { FinalAttachment } from "./FinalAttachment";
+import { BeltIntro } from "./BeltIntro";
 import { botRedeemStake, finalAttachmentInfo, freeNidanas } from "../game/finalAttachment";
 import { nirvanaPath } from "../game/nirvanaPath";
 import buddhaOhNoStill from "../assets/master/buddha_ohno_still.webp";
@@ -3710,6 +3711,8 @@ return (
      <AsianFx state={state} quiet={avatarVideoPlaying || lessonOnScreen} />
      {/* 19 dic 2026 — cinta negra: gruñido cuando capturan a SU Bruno. */}
      <CavemanGrunt state={state} />
+     {/* 20 dic 2026 — cinta negra: cartel con el objetivo y pastilla de progreso. */}
+     <BeltIntro state={state} hold={avatarVideoPlaying} />
      {/* 8 dic 2026 — repetir el mismo Veneno: gallo (y cerdo cuando llegue el sonido). */}
      <VenomRepeatFx state={state} quiet={avatarVideoPlaying} />
 
