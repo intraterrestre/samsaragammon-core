@@ -20,6 +20,16 @@ import muyuSound from "../assets/sounds/muyu.mp3";
 import dhamSound from "../assets/sounds/dham.mp3";
 import type { GameState, PlayerId } from "../game/types";
 import { countNirvanaFormationProgress } from "../game/victory/nirvana";
+import { beltOf, presenceProgress } from "../game/belts/belts";
+
+// 21 dic 2026 — en las cintas que ganan por presencia (Bruno, Margot) el
+// 5/6 son los Avatares en su destino, no los lotos en Humanos: así el
+// triple zoom salta cuando el rival te deshace la cueva de cinco.
+function progressOf(state: GameState, p: PlayerId): number {
+  return beltOf(state, p)?.victory === "presence"
+    ? presenceProgress(state, p)
+    : countNirvanaFormationProgress(state, p);
+}
 import { useI18n } from "../i18n";
 
 const ZOOM_MAX_PER_GAME = 2;
@@ -110,8 +120,8 @@ export function AsianFx({ state, quiet }: Props) {
 
   // ---------- Triple zoom dramático (te quitan el 5/6) ----------
   const prevProgressRef = React.useRef<Record<PlayerId, number>>({
-    P1: countNirvanaFormationProgress(state, "P1"),
-    P2: countNirvanaFormationProgress(state, "P2"),
+    P1: progressOf(state, "P1"),
+    P2: progressOf(state, "P2"),
   });
   const lastMoveRef = React.useRef(state.lastMove);
   const zoomCountRef = React.useRef(0);
@@ -119,8 +129,8 @@ export function AsianFx({ state, quiet }: Props) {
   const zoomTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     const now: Record<PlayerId, number> = {
-      P1: countNirvanaFormationProgress(state, "P1"),
-      P2: countNirvanaFormationProgress(state, "P2"),
+      P1: progressOf(state, "P1"),
+      P2: progressOf(state, "P2"),
     };
     const prev = prevProgressRef.current;
     prevProgressRef.current = now;
