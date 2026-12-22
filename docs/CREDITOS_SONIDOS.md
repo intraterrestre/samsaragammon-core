@@ -27,3 +27,4 @@ Uso aquí: integrado y editado (recortado, nivelado) dentro del juego.
 |---|---|---|---|
 | `src/assets/rayo.webp` | Rayo que baja del cielo al anunciar El Rayo de Bruno | Generada con ChatGPT por Federico (dic 2026) | Reducida a 444×887 y convertida a WebP |
 | `src/assets/margot_lagrima.webp` | Reservada: la «lágrima de dolor» de Margot, equivalente del Rayo de Bruno en la cinta morada (aún sin usar) | Generada con ChatGPT por Federico (dic 2026) | Reducida a 512×768 y convertida a WebP |
+| `src/assets/margot_lagrima_555.webp` | Reservada: lágrima de Margot con «555» (cinta morada, sin usar todavía) | Generada con ChatGPT por Federico (dic 2026) | Reducida a 512×768 y convertida a WebP |
