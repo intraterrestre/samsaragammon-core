@@ -28,6 +28,9 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "bruno-cochino": { P1: { ...BELTS.bruno, impulses: ["PIG"] }, P2: { ...BELTS.bruno, impulses: ["PIG"] } },
   // 20 dic 2026 — El Rayo de Bruno (experimental).
   "bruno-rayo": { P1: { ...BELTS.bruno, lightning: true }, P2: { ...BELTS.bruno, lightning: true } },
+  // 22 dic 2026 — Federico (Bruno completo) contra Buddha-Margot.
+  "bruno-vs-margot": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: BELTS.margot },
+  "margot-vs-bruno": { P1: BELTS.margot, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-cochino-rayo": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };

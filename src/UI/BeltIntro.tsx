@@ -43,6 +43,8 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   // 20 dic 2026 — Federico: la voz debe leer todo el cartel, no un resumen.
   const pigImpulse = !!beltOf(state, "P1")?.impulses.includes("PIG");
   const rayo = !!beltOf(state, "P1")?.lightning;
+  // 22 dic 2026 — rival con otra cinta (Buddha-Margot).
+  const rivalMargot = beltOf(state, "P2")?.belt === "margot";
   // Los textos en mayúsculas (cabecera y título) se pasan a minúsculas para
   // que la voz no los deletree; los nombres propios recuperan su mayúscula.
   const calm = (x: string) =>
@@ -59,6 +61,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t("belt.bruno.venom"),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
+    ...(rivalMargot ? [t("belt.rivalMargot")] : []),
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
@@ -92,7 +95,9 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
       {!open && !state.winner && (
         <button type="button" className="biChip" onClick={() => setReopen(true)}>
           <span className="biDot" />
-          {t("belt.bruno.chip")} · ○ {w}/6 · ● {b}/6
+          {rivalMargot
+            ? t("belt.chipVsMargot", { w, b })
+            : `${t("belt.bruno.chip")} · ○ ${w}/6 · ● ${b}/6`}
         </button>
       )}
       {calling && (
@@ -157,6 +162,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li>{t("belt.bruno.venom")}</li>
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
+              {rivalMargot && <li className="biRival">{t("belt.rivalMargot")}</li>}
             </ul>
             <button type="button" className="biGo" onClick={close}>
               {t("belt.bruno.go")}
@@ -212,6 +218,8 @@ const CSS = `
   box-shadow: 0 0 24px rgba(255,226,122,.8); }
 .biRayo.on { background: linear-gradient(180deg, #8a7417, #3b3410); animation: none; box-shadow: 0 0 26px rgba(255,226,122,.95); }
 @keyframes biFlash { 50% { box-shadow: 0 0 30px rgba(255,226,122,.95); } }
+.biRival { color: #e9c8ff; }
+.biList li.biRival::before { background: #6b2fa0; border-color: #c9a0ff; }
 .biDot { width: 12px; height: 12px; border-radius: 50%; background: #111; border: 2px solid #8a8a8a; flex: none; }
 .biOverlay { position: fixed; inset: 0; z-index: 100001; background: rgba(2,4,10,.72);
   display: flex; align-items: center; justify-content: center; padding: 16px; }

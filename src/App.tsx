@@ -616,6 +616,7 @@ useEffect(() => {
   // 19 dic 2026 — Samsara Matrix, cinta negra jugable (solo partidas
   // locales de premortem; Flechazo y main no lo ven):
   //   ?cinta=bruno → Bruno contra Bruno con el impulso del Cochino y el Rayo
+  //   ?cinta=bruno-margot → tú Bruno contra Buddha-Margot
   // Va DESPUÉS de SET_FLOW_START: reemplaza el arranque por la cueva.
   const beltMode = (() => {
     try {
@@ -624,6 +625,8 @@ useEffect(() => {
       // Cochino + El Rayo de Bruno. Los enlaces viejos (bruno-cochino,
       // bruno-rayo, bruno-cochino-rayo) llevan a lo mismo. Las variantes de
       // control siguen en las simulaciones (src/dev/sim/belts.sim.test.ts).
+      // 22 dic 2026 — ?cinta=bruno-margot: tú Bruno (completo) contra Buddha-Margot.
+      if (v === "bruno-margot") return "bruno-margot";
       return v && v.startsWith("bruno") ? "bruno" : null;
     } catch {
       return null;
@@ -632,7 +635,8 @@ useEffect(() => {
   useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
     const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
-    dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: prof } } as never);
+    const rival = beltMode === "bruno-margot" ? BELTS.margot : prof;
+    dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: rival } } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
   // 3 oct 2026 — el reducer necesita saber si la partida es de tutorial

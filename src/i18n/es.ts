@@ -615,6 +615,8 @@ export const es: Dictionary = {
   "belt.bruno.pig": "Impulso del Cochino: representa el instinto de supervivencia y te obliga a jugar primero con la ficha que acaba de regresar de Mara.",
   "belt.bruno.go": "¡A JUGAR!",
   "belt.bruno.chip": "AL NEGRO",
+  "belt.rivalMargot": "Tu rival es Margot: lleva sus seis Avatares al morado (casillas 13–16), se mueve con el Cochino y la Serpiente, y pueden capturar su Bruno y su Margot. Sus fichas capturadas pasan 3 lances en Mara.",
+  "belt.chipVsMargot": "○ TÚ AL NEGRO {w}/6 · ● MARGOT AL MORADO {b}/6",
   "belt.pigForced": "🐷 Impulso del Cochino: primero juega {name}, que acaba de volver de Mara",
   "belt.bruno.rayo": "⚡ El Rayo de Bruno: con cinco Avatares en el negro, puedes mover solo al Cochino con tus dados, sin sacar a nadie de la cueva. Si te comen tu Cochino, ten paciencia porque fuera de la caverna puede ser cazado.",
   "belt.bruno.rayoBtn": "⚡ RAYO · MOVER SOLO AL COCHINO",
