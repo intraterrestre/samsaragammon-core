@@ -31,6 +31,9 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   // 22 dic 2026 — Federico (Bruno completo) contra Buddha-Margot.
   "bruno-vs-margot": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: BELTS.margot },
   "margot-vs-bruno": { P1: BELTS.margot, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
+  // 22 dic 2026 — idea de Federico: a Margot la comida por Bruno tarda 4 lances en Mara.
+  "bruno-vs-margot4": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, maraRolls: 4 } },
+  "margot4-vs-bruno": { P1: { ...BELTS.margot, maraRolls: 4 }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-cochino-rayo": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };

@@ -147,7 +147,7 @@ import { useI18n, translate } from "../i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 import type { MessageKey } from "../i18n/en";
 import { Narrate, NarratorSwitch } from "./NarratorSwitch";
-import { isNarrating, narrate, getNarratorMode } from "./narrator";
+import { isNarrating, narrate, getNarratorMode, stopNarration, useNarrator, type NarratorMode } from "./narrator";
 import { playCoinClink } from "./coinClink";
 import { markBrunoEraDone, resetLessonGate, isVideoPending } from "./lessonGate";
 import { LessonCard } from "./LessonCard";
@@ -463,6 +463,9 @@ React.useEffect(() => {
 // 20 nov 2026 — Federico: "apenas mueva Buddha, que el narrador diga es
 // tu turno". Cuando el turno vuelve a ti después de Buddha (o del rival a
 // distancia), el narrador lo dice. Solo si elegiste VOZ o AMBOS.
+const autoRollRef = React.useRef(false);
+const narrator = useNarrator();
+const lastVoiceModeRef = React.useRef<NarratorMode>(getNarratorMode() === "text" ? "both" : getNarratorMode());
 const prevTurnRef = React.useRef(state.turn);
 React.useEffect(() => {
   const prev = prevTurnRef.current;
@@ -472,6 +475,7 @@ React.useEffect(() => {
     ? (botPlayer === "P1" ? "P2" : "P1")
     : onlineRole ?? null;
   if (!me || state.turn !== me) return;
+  if (autoRollRef.current) return; // con tirada automática, sin «Tu turno»
   narrate(t("narr.yourTurn"), { source: "event", priority: 1, repeat: true });
 }, [state.turn, state.winner, botPlayer, onlineRole]);
 
@@ -1513,6 +1517,37 @@ const botPaused =
   !!pendingDharmaChoice ||
   !!djCeremony ||
   bigHeadIntro;
+
+// 22 dic 2026 — Federico (visto en un backgammon online): botón de tirada
+// automática. Con él encendido, en tu turno los dados se tiran solos al
+// poco y el narrador no repite «Tu turno» cada vez. Se recuerda en este
+// navegador. Solo contra Buddha o en partidas a distancia (en el mismo
+// aparato no sabríamos de quién es la pantalla).
+const humanSide: PlayerId | null = botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : onlineRole ?? null;
+const [autoRoll, setAutoRoll] = React.useState<boolean>(() => {
+  try {
+    return localStorage.getItem("samsara_autoroll") === "1";
+  } catch {
+    return false;
+  }
+});
+const toggleAutoRoll = () =>
+  setAutoRoll((v) => {
+    try {
+      localStorage.setItem("samsara_autoroll", v ? "0" : "1");
+    } catch {
+      /* solo esta sesión */
+    }
+    return !v;
+  });
+autoRollRef.current = autoRoll;
+React.useEffect(() => {
+  if (!autoRoll || !humanSide || state.winner || botPaused || diceRolling) return;
+  if (state.turn !== humanSide || state.phase !== "idle") return;
+  const id = window.setTimeout(() => handleRollWithPopup(), 900);
+  return () => window.clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [autoRoll, humanSide, state.turn, state.phase, state.turnIndex, state.winner, botPaused, diceRolling]);
 
 React.useEffect(() => {
   if (!isBotTurn || botPaused || !onBotAct || !botPlayer) return;
@@ -3133,6 +3168,50 @@ return (
       {/* v34 (12 agosto 2026) — state.winner ya se calculaba bien, nada
           en la interfaz lo mostraba. Encima de todo lo demás. */}
       {/* 11 dic 2026 — indicador del sistema temporal: solo con presupuestos. */}
+      {/* 22 dic 2026 — controles rápidos: tirada automática y silenciar al
+          narrador (la «corneta»). Abajo a la derecha, fuera de la pintura. */}
+      {genesisComplete && (
+        <div className="quickCtl">
+          {humanSide && (
+            <button
+              type="button"
+              className={"quickBtn" + (autoRoll ? " on" : "")}
+              onClick={toggleAutoRoll}
+              title={t(autoRoll ? "quick.autoOn" : "quick.autoOff")}
+              aria-pressed={autoRoll}
+            >
+              🎲 {t("quick.auto")}
+            </button>
+          )}
+          {narrator.available && (
+            <button
+              type="button"
+              className={"quickBtn round" + (narrator.mode === "text" ? "" : " on")}
+              onClick={() => {
+                if (narrator.mode === "text") {
+                  narrator.setMode(lastVoiceModeRef.current);
+                } else {
+                  lastVoiceModeRef.current = narrator.mode;
+                  stopNarration();
+                  narrator.setMode("text");
+                }
+              }}
+              title={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
+              aria-label={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
+            >
+              {narrator.mode === "text" ? "🔇" : "📢"}
+            </button>
+          )}
+        </div>
+      )}
+      <style>{`
+        .quickCtl { position: fixed; right: 12px; bottom: 58px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+        .quickBtn { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35);
+          background: rgba(10,10,14,.72); color: rgba(255,255,255,.75); font: 700 13px/1 Cinzel, Georgia, serif;
+          letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
+        .quickBtn.round { width: 38px; padding: 0; font-size: 18px; }
+        .quickBtn.on { color: #fff; border-color: #ffe27a; box-shadow: 0 0 10px rgba(255,226,122,.45); }
+      `}</style>
       {/* 20 dic 2026 — diagnóstico de partidas congeladas (solo cintas,
           premortem): copia el estado y las banderas de pantalla para
           pegárselo a Claude. No cambia nada del juego. */}
