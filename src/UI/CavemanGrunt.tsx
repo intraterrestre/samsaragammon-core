@@ -53,6 +53,49 @@ function playCaptureSound(kind: RealmPieceKind): void {
   }
 }
 
+// 22 dic 2026 — manpu de Bruno: humo por las orejas cuando lo capturan
+// (medio segundo largo sobre la casilla de la captura). Solo efecto visual.
+const SMOKE_CSS = `
+.brunoSmoke { position: fixed; pointer-events: none; z-index: 99990; width: 0; height: 0; }
+.brunoSmoke span { position: absolute; top: -18px; font-size: 46px; line-height: 1; opacity: 0;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 6px rgba(0,0,0,.9));
+  animation: brunoPuff 1.6s ease-out forwards; }
+.brunoSmoke span.l { left: -70px; transform: scaleX(-1); --dx: -26px; }
+.brunoSmoke span.r { left: 24px; --dx: 26px; }
+.brunoSmoke span.d2 { animation-delay: .25s; top: -34px; font-size: 38px; }
+.brunoSmoke span.d3 { animation-delay: .5s; top: -48px; font-size: 32px; }
+@keyframes brunoPuff {
+  0% { opacity: 0; translate: 0 8px; scale: .5; }
+  15% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { opacity: 0; translate: var(--dx, 0) -60px; scale: 1.6; }
+}
+@media (prefers-reduced-motion: reduce) { .brunoSmoke { display: none; } }
+`;
+function puffSmoke(pos: number | undefined): void {
+  try {
+    if (pos === undefined || pos < 0) return;
+    if (!document.getElementById("brunoSmokeCss")) {
+      const st = document.createElement("style");
+      st.id = "brunoSmokeCss";
+      st.textContent = SMOKE_CSS;
+      document.head.appendChild(st);
+    }
+    const el = document.querySelector(`.realmPieceToken.realmPiece-hungry_ghost[data-pos="${pos}"], .realmPieceToken[data-pos="${pos}"]`) as HTMLElement | null;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const box = document.createElement("div");
+    box.className = "brunoSmoke";
+    box.style.left = `${r.left + r.width / 2}px`;
+    box.style.top = `${r.top + r.height * 0.25}px`;
+    box.innerHTML = ["", " d2", " d3"].map((d) => `<span class="l${d}">💨</span><span class="r${d}">💨</span>`).join("");
+    document.body.appendChild(box);
+    window.setTimeout(() => box.remove(), 2300);
+  } catch {
+    /* sin efecto: no pasa nada */
+  }
+}
+
 const WATCHED = Object.keys(CAPTURE_SOUNDS) as RealmPieceKind[];
 
 export default function CavemanGrunt({ state }: { state: GameState }) {
@@ -84,6 +127,7 @@ export default function CavemanGrunt({ state }: { state: GameState }) {
         // Bruno grita solo en la cinta negra (pedido del 19 dic).
         if (k === "hungry_ghost" && belt.belt !== "bruno") continue;
         playCaptureSound(k);
+        if (k === "hungry_ghost") puffSmoke(state.lastMove?.toPos);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
