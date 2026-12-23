@@ -9,13 +9,13 @@ import type { ReactNode } from "react";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
 import type { FinalVestigium } from "../game/Vestigium";
-import { UNLOCK_DECISIVE_GAME, UNLOCK_INSTINCT_GAME, type GameInsight } from "../game/insight";
+import { UNLOCK_DECISIVE_GAME, type GameInsight } from "../game/insight";
+import { loadFinalVestigia } from "../game/Vestigium";
+import type { DiaryEntry } from "../game/decisionDiary";
+import { computeReadings, MIN_SAMPLE, type Evidence, type Rate } from "../game/mirrorReadings";
 
 const BELT_COLOR: Record<string, string> = { bruno: "realmColor.hungry_ghost", margot: "realmColor.hell" };
 
-function pct(n: number, d: number): number {
-  return d > 0 ? Math.round((n / d) * 100) : 0;
-}
 
 /** Fuerza el número de partida en premortem: ?huella=5 para ver las cartas abiertas. */
 function previewGameNumber(real: number): number {
@@ -61,7 +61,46 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   }
 
   // ---- Cartas.
-  const lonePct = pct(ins.loneMoves, ins.moves);
+  // 23 dic 2026 — las tres primeras lecturas del diario de decisiones, con
+  // esta partida y las guardadas en este navegador (sin repetir ninguna).
+  const saved = loadFinalVestigia().filter((v) => v.insight?.diary?.length && v.gameId !== fv.gameId);
+  const sources = [...saved.map((v) => ({ id: v.gameId, d: v.insight!.diary! })), { id: fv.gameId, d: ins.diary ?? [] }];
+  const R = computeReadings(sources.map((x) => x.d));
+  const currentIdx = sources.length; // índice (1-based) de esta partida en las pruebas
+  const where = (ev: Evidence) => (ev.game === currentIdx ? t("mirror.here") : t("mirror.before"));
+  const choseWord = (e: DiaryEntry) => t(`mirror.chose.${e.chose}` as MessageKey);
+  const evRow = (ev: Evidence) => {
+    const e = ev.e;
+    return t("mirror.row", {
+      where: where(ev),
+      r: e.r,
+      d1: e.dice[0],
+      d2: e.dice[1],
+      me: e.me,
+      rival: e.rival,
+      cap: e.opts.cap,
+      pair: e.opts.pair,
+      alone: e.opts.alone,
+      chose: choseWord(e),
+    });
+  };
+  const proof = (list: Evidence[]) =>
+    list.length ? (
+      <details className="btProof">
+        <summary>{t("mirror.seePlays", { n: list.length })}</summary>
+        <ul>
+          {list.slice(-15).map((ev, i) => (
+            <li key={i}>{evRow(ev)}</li>
+          ))}
+        </ul>
+      </details>
+    ) : null;
+  const need = (have: number) => t("mirror.need", { n: MIN_SAMPLE, have: Math.min(have, MIN_SAMPLE) });
+  const huntAsk = (r: Rate) => t(r.pct < 35 ? "trace.ask.mercy" : r.pct > 70 ? "trace.ask.hunger" : "trace.ask.calc");
+  const sv = R.survivor;
+  const ct = R.contradiction;
+  const svDiff = sv.withMara.pct - sv.whole.pct;
+  const ctDiff = ct.behind.pct - ct.ahead.pct;
   const d = ins.decisive;
   const decisiveText =
     d.kind === "brokeFive"
@@ -76,15 +115,41 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
 
   const cards: { key: string; title: string; open: boolean; cond: string; body: ReactNode }[] = [
     {
-      key: "instinct",
-      title: t("trace.card.instinct"),
-      open: gameNo >= UNLOCK_INSTINCT_GAME,
-      cond: t("trace.cond.game", { n: UNLOCK_INSTINCT_GAME, cur: gameNo }),
+      key: "hunter",
+      title: t("mirror.hunter"),
+      open: R.hunter.of >= MIN_SAMPLE,
+      cond: need(R.hunter.of),
       body: (
         <>
-          <p>{t("trace.instinct.hunt", { m: ins.capturesMade, o: ops })}</p>
-          <p>{t("trace.instinct.lone", { p: lonePct })}</p>
-          <p className="btAsk">{t(lonePct > 50 ? "trace.ask.lone" : "trace.ask.pair")}</p>
+          <p>{t("mirror.hunter.line", { taken: R.hunter.taken, of: R.hunter.of, pct: R.hunter.pct })}</p>
+          <p className="btAsk">{huntAsk(R.hunter)}</p>
+          {proof(R.hunter.evidence)}
+        </>
+      ),
+    },
+    {
+      key: "survivor",
+      title: t("mirror.survivor"),
+      open: sv.withMara.of >= MIN_SAMPLE && sv.whole.of >= MIN_SAMPLE,
+      cond: need(Math.min(sv.withMara.of, sv.whole.of)),
+      body: (
+        <>
+          <p>{t("mirror.survivor.line", { a: sv.withMara.pct, b: sv.whole.pct })}</p>
+          <p className="btAsk">{t(svDiff >= 20 ? "mirror.survivor.more" : svDiff <= -20 ? "mirror.survivor.less" : "mirror.survivor.same")}</p>
+          {proof([...sv.withMara.evidence, ...sv.whole.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
+        </>
+      ),
+    },
+    {
+      key: "contradiction",
+      title: t("mirror.contradiction"),
+      open: ct.ahead.of >= MIN_SAMPLE && ct.behind.of >= MIN_SAMPLE,
+      cond: need(Math.min(ct.ahead.of, ct.behind.of)),
+      body: (
+        <>
+          <p>{t("mirror.contradiction.line", { a: ct.ahead.pct, b: ct.behind.pct, na: ct.ahead.of, nb: ct.behind.of })}</p>
+          <p className="btAsk">{t(Math.abs(ctDiff) >= 25 ? "mirror.contradiction.two" : "mirror.contradiction.one")}</p>
+          {proof([...ct.ahead.evidence, ...ct.behind.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
         </>
       ),
     },
@@ -180,6 +245,10 @@ const CSS = `
 .btCond { margin-left: auto; font-size: 13px; color: rgba(255,255,255,.65); }
 .btLock { font-size: 15px; }
 .btCard .whatNowTimeTitle { display: none; }
+.btProof { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.8); }
+.btProof summary { cursor: pointer; color: #e8c96a; font-size: 13px; letter-spacing: .04em; }
+.btProof ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow-y: auto; }
+.btProof li { margin: 3px 0; line-height: 1.35; }
 .btFooter { margin: 14px 0 4px; font-style: italic; color: rgba(255,255,255,.7); }
 `;
 

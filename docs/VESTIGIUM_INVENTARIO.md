@@ -109,3 +109,15 @@ Las cartas actuales (instinto en la partida 3, momento decisivo en la 5, ritmo a
 4. **Las lecturas C** que el diario hace posibles.
 5. **La cuenta** y la autobiografía de las seis cintas (Uthingo).
 6. Más adelante: el Buda Azul con IA conversando con el jugador sobre **su** historia real.
+
+
+## 4. Las tres primeras lecturas del diario (23 dic 2026)
+
+Archivo `src/game/mirrorReadings.ts`; se ven en TU HUELLA, en lugar de la antigua carta «Tu instinto».
+
+- **Libertad efectiva:** una decisión solo cuenta si había jugadas de tipos distintos y nada la obligaba (ni jugada única, ni impulso del Cochino, ni pase). Cinco jugadas que obligan a comer no son una elección.
+- **El cazador:** cuando podías comer u otra cosa, ¿cuántas veces comiste?
+- **El superviviente:** cuando podías formar pareja u otra cosa, ¿proteges más con fichas en Mara que con la tribu completa?
+- **La contradicción:** cuando podías comer, ¿comes distinto yendo por delante que por detrás? «Delante/detrás» se mide en Avatares en el destino propio frente al del rival, dentro de la misma situación; no se suman cintas distintas como si fueran equivalentes (pendiente: normalizar por dificultad de cinta cuando haya varias cintas jugadas).
+- Cada lectura se abre con 3 decisiones comparables y enseña **las jugadas que la sostienen** (dónde, tirada, dados, marcador, qué podías y qué hiciste), para que el jugador pueda comprobarla.
+- Pendiente: **azar y adaptación** — ver si cambia de estrategia tras una racha de dados malos, sin confundir mala suerte con malas decisiones.
