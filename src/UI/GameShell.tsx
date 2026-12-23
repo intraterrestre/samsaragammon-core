@@ -1432,6 +1432,92 @@ const moveOptions =
 // Rule Canon Repair (30 sept 2026): tras tirar, si no existe NINGUNA
 // jugada legal (con ninguna combinación de pieza), el turno se termina
 // con PASS. Antes la partida se quedaba congelada en este punto.
+// 23 dic 2026 — diagnóstico de atascos (premortem, cintas). Federico tuvo
+// partidas paradas en las que ni el 🔧 respondía. Si en tu turno nada cambia
+// durante 25 s, el estado y lo que hay encima de los botones se guardan en
+// este navegador; tras recargar, el 🔧 los incluye en «prev».
+function coveringElements(): Record<string, string> {
+  const at = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    if (!el) return "-";
+    const z = getComputedStyle(el).zIndex;
+    return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} z=${z}`;
+  };
+  return {
+    center: at(window.innerWidth / 2, window.innerHeight / 2),
+    dice: at(window.innerWidth * 0.33, window.innerHeight * 0.45),
+    wrench: (() => {
+      const b = document.querySelector('button[title="Copiar diagnóstico"]');
+      if (!b) return "no-button";
+      const r = b.getBoundingClientRect();
+      return at(r.left + r.width / 2, r.top + r.height / 2);
+    })(),
+    dicePortal: (() => {
+      const b = document.querySelector(".samsaraDicePortalButton");
+      if (!b) return "no-dice";
+      const r = b.getBoundingClientRect();
+      return `${at(r.left + r.width / 2, r.top + r.height / 2)} disabled=${(b as HTMLButtonElement).disabled}`;
+    })(),
+  };
+}
+const buildDiag = (reason: string): string => {
+  const legal = getAllLegalMoves(state, state.turn).map((m) => [m.avatar, m.option.pieceKind, m.option.fromPos, m.option.toPos, m.option.value]);
+  return JSON.stringify({
+    v: "diag2",
+    reason,
+    covering: coveringElements(),
+    prev: (() => { try { return JSON.parse(localStorage.getItem("samsara_stall") ?? "null"); } catch { return null; } })(),
+    turn: state.turn,
+    bot: botPlayer,
+    phase: state.phase,
+    roll: state.rollOptions,
+    sel: state.selectedPiece,
+    selV: state.selectedVenom,
+    legal,
+    opts: moveOptions.length,
+    noLegalMove,
+    ui: {
+      consulting: budaConsultingPlayer,
+      speech: !!budaSpeech,
+      bigHeadIntro,
+      splashOpen,
+      video: !!avatarVideoPlaying,
+      watcher: showWatcher,
+      sky: skySignShowing,
+      dj: !!djCeremony,
+      dharma: !!pendingDharmaChoice,
+      fandango: fandangoOpen,
+      botPaused,
+    },
+    jr: state.justReturnedFromMara,
+    pieces: state.pieces,
+    realm: state.realmPieces,
+    belts: state.belts,
+    level: state.level,
+    steps: { P1: state.realmProgress.P1.currentRealmStep, P2: state.realmProgress.P2.currentRealmStep },
+    winner: state.winner,
+    trackSize: state.trackSize,
+    rolls: state.globalRollCount,
+    turnIndex: state.turnIndex,
+    diceRolling,
+    log: diagEntries(),
+  });
+};
+const stallKey = `${state.gameId}|${state.turnIndex}|${state.phase}|${state.globalRollCount}`;
+React.useEffect(() => {
+  if (!state.belts || state.winner || !genesisComplete) return;
+  const id = window.setTimeout(() => {
+    try {
+      localStorage.setItem("samsara_stall", buildDiag("auto-25s"));
+      diagPush("stall", stallKey);
+    } catch {
+      /* sin espacio: nada */
+    }
+  }, 25_000);
+  return () => window.clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [stallKey, genesisComplete, !!state.belts, !!state.winner]);
+
 // 20 dic 2026 — impulso del Cochino (cintas): si un Avatar recién vuelto de
 // Mara está obligado a jugar primero, el juego lo elige solo para quien juega
 // en esta pantalla. Federico se quedó bloqueado con un doble 4 tocando otras
@@ -3220,44 +3306,7 @@ return (
           type="button"
           title="Copiar diagnóstico"
           onClick={() => {
-            const legal = getAllLegalMoves(state, state.turn).map((m) => [m.avatar, m.option.pieceKind, m.option.fromPos, m.option.toPos, m.option.value]);
-            const diag = JSON.stringify({
-              v: "diag1",
-              turn: state.turn,
-              bot: botPlayer,
-              phase: state.phase,
-              roll: state.rollOptions,
-              sel: state.selectedPiece,
-              selV: state.selectedVenom,
-              legal,
-              opts: moveOptions.length,
-              noLegalMove,
-              ui: {
-                consulting: budaConsultingPlayer,
-                speech: !!budaSpeech,
-                bigHeadIntro,
-                splashOpen,
-                video: !!avatarVideoPlaying,
-                watcher: showWatcher,
-                sky: skySignShowing,
-                dj: !!djCeremony,
-                dharma: !!pendingDharmaChoice,
-                fandango: fandangoOpen,
-                botPaused,
-              },
-              jr: state.justReturnedFromMara,
-              pieces: state.pieces,
-              realm: state.realmPieces,
-              belts: state.belts,
-              level: state.level,
-              steps: { P1: state.realmProgress.P1.currentRealmStep, P2: state.realmProgress.P2.currentRealmStep },
-              winner: state.winner,
-              trackSize: state.trackSize,
-              rolls: state.globalRollCount,
-              turnIndex: state.turnIndex,
-              diceRolling,
-              log: diagEntries(),
-            });
+            const diag = buildDiag("manual");
             const manual = () => window.prompt("Copia este texto y pégalo en el chat con Claude:", diag);
             try {
               navigator.clipboard
