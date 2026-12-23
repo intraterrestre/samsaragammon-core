@@ -662,7 +662,10 @@ const triggerWatcher = (forcedLine?: string) => {
   setWatcherLine(line);
 
   setShowWatcher(true);
-  window.setTimeout(() => setShowWatcher(false), kind === "buddha" ? 5300 : 1800);
+  // 23 dic 2026 — Federico: «salían bastante rápidos». El vídeo de Jesús
+  // FBI dura 4,1 s y se cortaba a los 1,8 s. Ahora cada vídeo se ve entero
+  // (más medio segundo para leer la frase).
+  window.setTimeout(() => setShowWatcher(false), kind === "buddha" ? 5500 : 4600);
 };
 
 // Nov 2026 — SEÑALES DEL CIELO: cuando alguien rechaza una oferta "con
@@ -2314,7 +2317,8 @@ React.useEffect(() => {
   setBuddhaStill(kind);
   // Sin limpieza en el return a propósito: si llega otra jugada antes de
   // 1,8 s, la imagen debe cerrarse igual (si no, quedaría pegada).
-  window.setTimeout(() => setBuddhaStill(null), 1800);
+  // 23 dic 2026 — las imágenes fijas de Buda DJ duraban 1,8 s: casi no se veían.
+  window.setTimeout(() => setBuddhaStill(null), 3000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [state.lastMove]);
 
