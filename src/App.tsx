@@ -629,6 +629,8 @@ useEffect(() => {
       if (v === "bruno-margot") return "bruno-margot";
       // 23 dic 2026 — ?cinta=margot-bruno: tú Margot contra Buddha-Bruno (completo).
       if (v === "margot-bruno") return "margot-bruno";
+      // 23 dic 2026 — ?cinta=margot: Margot contra Margot, sin cambiar reglas.
+      if (v === "margot" || v === "margot-margot") return "margot";
       return v && v.startsWith("bruno") ? "bruno" : null;
     } catch {
       return null;
@@ -638,7 +640,12 @@ useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
     const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
     const rival = beltMode === "bruno-margot" ? BELTS.margot : prof;
-    const profiles = beltMode === "margot-bruno" ? { P1: BELTS.margot, P2: prof } : { P1: prof, P2: rival };
+    const profiles =
+      beltMode === "margot-bruno"
+        ? { P1: BELTS.margot, P2: prof }
+        : beltMode === "margot"
+          ? { P1: BELTS.margot, P2: BELTS.margot }
+          : { P1: prof, P2: rival };
     dispatchBase({ type: "SET_BELT_GAME", profiles } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);

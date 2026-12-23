@@ -51,7 +51,8 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const pigImpulse = !!beltOf(state, "P1")?.impulses.includes("PIG");
   const rayo = !!beltOf(state, "P1")?.lightning;
   // 22 dic 2026 — rival con otra cinta (Buddha-Margot).
-  const rivalMargot = beltOf(state, "P2")?.belt === "margot";
+  const rivalMargot = belt === "bruno" && beltOf(state, "P2")?.belt === "margot";
+  const mirrorMargot = belt === "margot" && beltOf(state, "P2")?.belt === "margot";
   const rivalBruno = belt === "margot" && beltOf(state, "P2")?.belt === "bruno";
   // Los textos en mayúsculas (cabecera y título) se pasan a minúsculas para
   // que la voz no los deletree; los nombres propios recuperan su mayúscula.
@@ -74,6 +75,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
     ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
     ...(rivalBruno ? [t("belt.rivalBruno").split("**").join("")] : []),
+    ...(mirrorMargot ? [t("belt.rivalMargotMirror").split("**").join("")] : []),
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
@@ -139,6 +141,8 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
             ? t("belt.chipVsMargot", { w, b })
             : rivalBruno
               ? t("belt.chipVsBruno", { w, b })
+              : mirrorMargot
+                ? t("belt.chipMargotMirror", { w, b })
             : `${t("belt.bruno.chip")} · ○ ${w}/6 · ● ${b}/6`}
         </button>
       )}
@@ -235,6 +239,13 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               {belt === "margot" && <li>{t("belt.margot.how")}</li>}
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
+              {mirrorMargot && (
+                <li className="biRival">
+                  {t("belt.rivalMargotMirror")
+                    .split("**")
+                    .map((part, i) => (i % 2 ? <strong key={i} className="biPower">{part}</strong> : part))}
+                </li>
+              )}
               {rivalBruno && (
                 <li className="biRival">
                   {t("belt.rivalBruno")

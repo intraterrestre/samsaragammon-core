@@ -739,6 +739,8 @@ export const en = {
   "belt.margot.chip": "TO THE PURPLE",
   "belt.rivalBruno": "Your rival is Bruno. **He only captures with his Bruno**, but his captured pieces spend **only 2 rolls in Mara** and yours **3**. The **Pig's Impulse** forces him to play first the piece returning from Mara, and with five Avatars in the black he can call **the Lightning** and move his Pig alone. Bruno takes his six Avatars to the black (squares 9–12).",
   "belt.chipVsBruno": "○ YOU (MARGOT) TO THE PURPLE {w}/6 · ● BRUNO TO THE BLACK {b}/6",
+  "belt.rivalMargotMirror": "Your rival is **another Margot**, with your same powers: she also **captures with her Bruno and her Margot**, and also heads **to the purple**. Whatever you gather, she'll try to take from you.",
+  "belt.chipMargotMirror": "○ YOU (MARGOT) {w}/6 · ● RIVAL MARGOT {b}/6 · TO THE PURPLE",
   "belt.step.avatar": "① Tap one of your Avatars (the ones with a golden halo).",
   "belt.step.venom": "② Now tap the Venom that moves it: 🐷 Pig or 🐍 Snake.",
   "belt.margot.how": "Each turn, two taps: first the Avatar you want to move, then the Venom that drives it (the Pig or the Snake). It departs from that Venom's square.",

@@ -9,7 +9,7 @@ import { it, beforeAll, afterAll } from "vitest";
 import { reducer } from "../../game/state/reducer";
 import { initialState } from "../../game/state/state";
 import * as V2 from "../../game/bot/buddhaBot";
-import { BELTS, presenceProgress, type BeltProfile } from "../../game/belts/belts";
+import { BELTS, isDestination, presenceProgress, type BeltProfile } from "../../game/belts/belts";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId } from "../../game/types";
 
 const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
@@ -35,6 +35,11 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "bruno-vs-margot4": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, maraRolls: 4 } },
   "margot4-vs-bruno": { P1: { ...BELTS.margot, maraRolls: 4 }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-cochino-rayo": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
+  // 23 dic 2026 — paso 1: Margot contra Margot, sin cambiar reglas; paso 2: más Mara.
+  "margot-vs-margot": { P1: BELTS.margot, P2: BELTS.margot },
+  "margot4-vs-margot4": { P1: { ...BELTS.margot, maraRolls: 4 }, P2: { ...BELTS.margot, maraRolls: 4 } },
+  "margot5-vs-margot5": { P1: { ...BELTS.margot, maraRolls: 5 }, P2: { ...BELTS.margot, maraRolls: 5 } },
+  "margot6-vs-margot6": { P1: { ...BELTS.margot, maraRolls: 6 }, P2: { ...BELTS.margot, maraRolls: 6 } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 
@@ -82,6 +87,8 @@ function play(seed: number) {
     rayos: 0, // jugadas del Cochino solo (El Rayo de Bruno)
     pigCaptured: 0, // Cochinos cazados («¡barbacoa en Mara!»)
     stuckPlies: 0, // jugadas con 5/6 en el destino de quien juega
+    homeLosses: 0, // Avatares comidos DENTRO de su destino («Margot teme perder su casa»)
+    maraTurnsOut: 0, // turnos propios que un Avatar capturado pasó fuera (suma)
   };
   let quiet = 0;
   let leader: PlayerId | null = null;
@@ -93,6 +100,8 @@ function play(seed: number) {
     }
     const pigOppBefore = !!s.pieces[opp]?.pig?.inLimbo;
     if (presenceProgress(s, pl) >= 5) R.stuckPlies++;
+    const homeOpp = REALM_PIECE_ORDER.filter((k) => { const a = s.realmPieces[opp]?.[k]; return a && !a.inLimbo && isDestination(s, opp, a.pos); });
+    R.maraTurnsOut += inMara(s, pl);
     const before = { me: presenceProgress(s, pl), opp: presenceProgress(s, opp), maraOpp: inMara(s, opp), brunoOpp: !!s.realmPieces[opp]?.hungry_ghost?.inLimbo };
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
     if (s.winner) { R.winByMaraReturn = true; plies++; break; }
@@ -108,6 +117,7 @@ function play(seed: number) {
     let event = false;
     if (inMara(s, opp) > before.maraOpp) { R.captures[pl] += inMara(s, opp) - before.maraOpp; event = true; }
     if (!before.brunoOpp && s.realmPieces[opp]?.hungry_ghost?.inLimbo) R.brunoCaptured++;
+    R.homeLosses += homeOpp.filter((k) => s.realmPieces[opp]?.[k]?.inLimbo).length;
     const me = presenceProgress(s, pl), op = presenceProgress(s, opp);
     if (me !== before.me || op !== before.opp) event = true;
     if (before.opp >= 5 && op < 5) R.regress5++;

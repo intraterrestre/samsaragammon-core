@@ -728,6 +728,8 @@ export const es: Dictionary = {
   "belt.margot.chip": "AL MORADO",
   "belt.rivalBruno": "Tu rival es Bruno. **Solo captura con su Bruno**, pero sus fichas capturadas pasan **solo 2 lances en Mara** y las tuyas **3**. El **Impulso del Cochino** le obliga a jugar primero la ficha que vuelve de Mara, y con cinco Avatares en el negro puede invocar **el Rayo** y mover solo a su Cochino. Bruno lleva sus seis Avatares al negro (casillas 9–12).",
   "belt.chipVsBruno": "○ TÚ (MARGOT) AL MORADO {w}/6 · ● BRUNO AL NEGRO {b}/6",
+  "belt.rivalMargotMirror": "Tu rival es **otra Margot**, con tus mismos poderes: también **captura con su Bruno y su Margot**, y también va **al morado**. Lo que te cueste reunir, ella intentará quitártelo.",
+  "belt.chipMargotMirror": "○ TÚ (MARGOT) {w}/6 · ● MARGOT RIVAL {b}/6 · AL MORADO",
   "belt.step.avatar": "① Toca uno de tus Avatares (los del halo dorado).",
   "belt.step.venom": "② Ahora toca el Veneno que lo mueve: 🐷 Cochino o 🐍 Serpiente.",
   "belt.margot.how": "Cada turno, dos toques: primero el Avatar que quieres mover y después el Veneno que lo impulsa (el Cochino o la Serpiente). Sale desde la casilla de ese Veneno.",
