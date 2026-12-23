@@ -61,7 +61,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t("belt.bruno.venom"),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
-    ...(rivalMargot ? [t("belt.rivalMargot")] : []),
+    ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
@@ -162,7 +162,13 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li>{t("belt.bruno.venom")}</li>
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
-              {rivalMargot && <li className="biRival">{t("belt.rivalMargot")}</li>}
+              {rivalMargot && (
+                <li className="biRival">
+                  {t("belt.rivalMargot")
+                    .split("**")
+                    .map((part, i) => (i % 2 ? <strong key={i} className="biPower">{part}</strong> : part))}
+                </li>
+              )}
             </ul>
             <button type="button" className="biGo" onClick={close}>
               {t("belt.bruno.go")}
@@ -219,6 +225,9 @@ const CSS = `
 .biRayo.on { background: linear-gradient(180deg, #8a7417, #3b3410); animation: none; box-shadow: 0 0 26px rgba(255,226,122,.95); }
 @keyframes biFlash { 50% { box-shadow: 0 0 30px rgba(255,226,122,.95); } }
 .biRival { color: #e9c8ff; }
+/* 23 dic 2026 — Federico: las diferencias de poder, grandes, en blanco y subrayadas. */
+.biPower { color: #fff; font-size: 1.12em; font-weight: 800; text-decoration: underline;
+  text-decoration-color: #c9a0ff; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .biList li.biRival::before { background: #6b2fa0; border-color: #c9a0ff; }
 .biDot { width: 12px; height: 12px; border-radius: 50%; background: #111; border: 2px solid #8a8a8a; flex: none; }
 .biOverlay { position: fixed; inset: 0; z-index: 100001; background: rgba(2,4,10,.72);

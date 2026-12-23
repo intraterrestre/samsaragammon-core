@@ -631,7 +631,7 @@ export const en = {
   "belt.bruno.pig": "Pig impulse: it stands for the survival instinct and forces you to play first with the piece that has just come back from Mara.",
   "belt.bruno.go": "LET'S PLAY",
   "belt.bruno.chip": "TO THE BLACK",
-  "belt.rivalMargot": "Your rival is Margot: she takes her six Avatars to the purple (cells 13–16), moves with the Pig and the Snake, and both her Bruno and her Margot can capture. Her captured pieces spend 3 rolls in Mara.",
+  "belt.rivalMargot": "Your rival is Margot, and she is more powerful than you: **she captures with two pieces, her Bruno and Margot herself**. You only capture with your Bruno. In exchange, her captured pieces spend **3 rolls in Mara** and yours only **2**: your Bruno comes back faster. Margot takes her six Avatars to the purple (cells 13–16) and moves with the Pig and the Snake.",
   "belt.chipVsMargot": "○ YOU TO THE BLACK {w}/6 · ● MARGOT TO THE PURPLE {b}/6",
   "belt.pigForced": "🐷 Pig impulse: {name} just came back from Mara and plays first",
   "belt.bruno.rayo": "⚡ Bruno's Lightning: with five Avatars in the black, you can move the Pig alone with your dice, without taking anyone out of the cave. If your Pig gets eaten, be patient: outside the cave it can be hunted.",
