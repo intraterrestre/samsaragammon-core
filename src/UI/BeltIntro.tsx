@@ -74,10 +74,16 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   // un rayo desde arriba, suena el trueno y el cartel explica cómo se invoca.
   // Después, cada turno con el Rayo, queda arriba el botón ⚡ (o una pista
   // si todavía hay que tirar o si esa tirada no deja mover al Cochino).
+  // 23 dic 2026 — Federico: «pon esta info en un cartel aparte… anti zombies».
+  // Justo después del cartel de la cinta, una vez por partida: qué significan
+  // ⚔️ 🛡️ ⚠️ sobre cada destino (src/game/moveHints.ts).
+  const [zombieSeen, setZombieSeen] = useState<string | null>(null);
+  const zombie = belt === "bruno" && closedFor === gid && zombieSeen !== gid && !open && !state.winner;
+  const closeZombie = () => setZombieSeen(gid);
   const [calledFor, setCalledFor] = useState<string[]>([]);
   const callKey = `${gid}|${state.turn}`;
-  const calling = lightningOwned && !open && !state.winner && !calledFor.includes(callKey);
-  const showing = open || calling;
+  const calling = lightningOwned && !open && !(belt === "bruno" && closedFor === gid && zombieSeen !== gid) && !state.winner && !calledFor.includes(callKey);
+  const showing = open || calling || zombie;
   useEffect(() => {
     onShowingChange?.(showing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,7 +94,13 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   }, [calling]);
   const how = state.phase === "rolled" ? (lightningReady ? "belt.rayoCall.howNow" : "belt.rayoCall.howBlocked") : "belt.rayoCall.howRoll";
   useNarration(
-    open ? spoken : calling ? `${t("belt.rayoCall.title")}. ${t("belt.rayoCall.body")} ${t(how)}` : null,
+    open
+      ? spoken
+      : zombie
+        ? [t("zombie.title"), t("zombie.body"), t("zombie.cap"), t("zombie.pair"), t("zombie.danger"), t("zombie.none")]
+            .map((x) => ["⚔️", "🛡️", "⚠️"].reduce((y, e) => y.split(e).join(""), x).trim().replace(/[.\s]*$/, "."))
+            .join(" ")
+        : calling ? `${t("belt.rayoCall.title")}. ${t("belt.rayoCall.body")} ${t(how)}` : null,
     { source: "lesson" }
   );
 
@@ -107,6 +119,27 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
             ? t("belt.chipVsMargot", { w, b })
             : `${t("belt.bruno.chip")} · ○ ${w}/6 · ● ${b}/6`}
         </button>
+      )}
+      {zombie && (
+        <div className="biCallOverlay" onClick={closeZombie}>
+          <div className="biCallCard biZombie" onClick={(e) => e.stopPropagation()}>
+            <div className="biBolt" aria-hidden>🧟</div>
+            <div className="biKicker">{t("zombie.kicker")}</div>
+            <h2 className="biTitle">{t("zombie.title")}</h2>
+            <p className="biCallBody">{t("zombie.body")}</p>
+            <ul className="biZList">
+              <li><span>⚔️</span>{t("zombie.cap").replace("⚔️", "").trim()}</li>
+              <li><span>🛡️</span>{t("zombie.pair").replace("🛡️", "").trim()}</li>
+              <li><span>⚠️</span>{t("zombie.danger").replace("⚠️", "").trim()}</li>
+              <li><span /> {t("zombie.none")}</li>
+            </ul>
+            <div className="biCallBtns">
+              <button type="button" className="biGo" onClick={closeZombie}>
+                {t("zombie.ok")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {calling && (
         <div className="biCallOverlay" onClick={dismissCall}>
@@ -219,6 +252,10 @@ const CSS = `
   background: rgba(20,18,8,.85); color: #ffe9a0; white-space: nowrap; pointer-events: none;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .05em; }
 .biPigHint { border-style: solid; border-color: rgba(255,170,190,.8); color: #ffd6e0; background: rgba(30,10,16,.88); }
+.biZombie .biBolt { position: static; display: block; margin: 0 auto 6px; font-size: 54px; line-height: 1; transform: none; animation: none; }
+.biZList { list-style: none; margin: 10px 0 14px; padding: 0; text-align: left; }
+.biZList li { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; font-size: 16px; line-height: 1.35; color: #f2e8d4; }
+.biZList li span { flex: 0 0 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.6); border: 2px solid rgba(255,255,255,.35); display: grid; place-items: center; font-size: 19px; }
 .biCallCard { position: relative; width: min(520px, 100%); border-radius: 28px; padding: 18px 22px 18px; text-align: center;
   background: radial-gradient(120% 90% at 50% 0%, #3a3210 0%, #0c0b06 72%); border: 1px solid #ffe27a; color: #fff6cf;
   font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 0 60px rgba(255,226,122,.45), 0 20px 60px rgba(0,0,0,.7);
