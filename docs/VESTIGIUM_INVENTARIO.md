@@ -147,8 +147,19 @@ Arreglo de paso: en las cintas una captura no se marcaba IMPACT (línea roja) si
 
 ## 8. Principio: cada reino tiene su propio espejo (23 dic 2026)
 
-Federico: «es el reino de la supervivencia y efectivamente así se siente… es correr para comer o ser comido». Acordado: el espejo de cada cinta habla el idioma de su reino.
+Cada reino tiene su propio espejo porque cada reino plantea un problema diferente de la existencia. No se llegó a esto escribiendo filosofía, sino jugando. Federico sobre la cinta de Bruno: «es el reino de la supervivencia y efectivamente así se siente… es correr para comer o ser comido».
 
-- **Bruno (Fantasmas Hambrientos, negro):** supervivencia. Preguntas simples y físicas: ¿te juntaste?, ¿llegaste a casa?, ¿comiste o te comieron? Nada que pida reflexión durante la partida.
-- **Margot (Infierno, morado):** por explorar — quizá el dolor, la paciencia.
-- **Cintas más altas:** las lecturas finas (Contradicción, Transformación, Coherencia) encajan mejor cuando el jugador ya no corre solo para sobrevivir.
+Orientaciones canónicas (no indicadores definitivos; estos saldrán de jugar cada cinta):
+
+- **Bruno** (Fantasmas Hambrientos, negro): sobrevivir. Preguntas simples y físicas: ¿te juntaste?, ¿llegaste a casa?, ¿comiste o te comieron?
+- **Margot** (Infierno, morado): aprender del dolor.
+- **Oriol** (Animales, amarillo): administrar lo que posee.
+- **Marino** (Humanos, azul): relacionarse con los demás.
+- **Rufus** (Asuras, rojo): comprender el ejercicio del poder.
+- **Whitman** (Devas, blanco): integrar lo aprendido.
+
+Al llegar a **Uthingo** se reúnen los seis espejos y se contempla toda la trayectoria.
+
+Técnica: **un único Diario de Decisiones** para todos los niveles (`decisionDiary.ts`), con lecturas distintas según la cinta (`mirrorReadings.ts` por cinta). Se aprovecha el motor sin multiplicar código.
+
+Reglas: primero vivir la experiencia, después comprenderla. La filosofía no debe interrumpir el juego; debe aparecer como consecuencia de haberlo jugado.
