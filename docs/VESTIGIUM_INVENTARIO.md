@@ -121,3 +121,10 @@ Archivo `src/game/mirrorReadings.ts`; se ven en TU HUELLA, en lugar de la antigu
 - **La contradicción:** cuando podías comer, ¿comes distinto yendo por delante que por detrás? «Delante/detrás» se mide en Avatares en el destino propio frente al del rival, dentro de la misma situación; no se suman cintas distintas como si fueran equivalentes (pendiente: normalizar por dificultad de cinta cuando haya varias cintas jugadas).
 - Cada lectura se abre con 3 decisiones comparables y enseña **las jugadas que la sostienen** (dónde, tirada, dados, marcador, qué podías y qué hiciste), para que el jugador pueda comprobarla.
 - Pendiente: **azar y adaptación** — ver si cambia de estrategia tras una racha de dados malos, sin confundir mala suerte con malas decisiones.
+
+## 5. El espejo madura (23 dic 2026)
+
+- Cada lectura abierta muestra su madurez: **Primer indicio** (3–5 decisiones), **Tendencia emergente** (6–14), **Patrón recurrente** (15+), **Transformación** (partidas anteriores y esta, con 5+ decisiones cada una, difieren 30 puntos o más: «antes X %, ahora Y %»).
+- La contradicción se abre **incompleta** en cuanto hay 3 decisiones en total: enseña cuántas llevando ventaja y cuántas yendo por detrás y qué mitad falta por descubrir, sin conclusiones.
+- Azar: `rollRichness` mide cuántos TIPOS de jugada abrió la tirada (0 pase, 1 sin elección, 2+ elección), no si los números eran altos. Base para el capítulo del azar; sin carta todavía.
+- Por ahora no se añaden cartas: probar con partidas humanas si estas tres despiertan curiosidad. Prueba definitiva: «¡Coño! ¡No me había dado cuenta de que hacía eso!»

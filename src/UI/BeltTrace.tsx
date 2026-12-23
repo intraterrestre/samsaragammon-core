@@ -12,7 +12,7 @@ import type { FinalVestigium } from "../game/Vestigium";
 import { UNLOCK_DECISIVE_GAME, type GameInsight } from "../game/insight";
 import { loadFinalVestigia } from "../game/Vestigium";
 import type { DiaryEntry } from "../game/decisionDiary";
-import { computeReadings, MIN_SAMPLE, type Evidence, type Rate } from "../game/mirrorReadings";
+import { computeReadings, MIN_SAMPLE, stageOf, type Evidence, type Rate } from "../game/mirrorReadings";
 
 const BELT_COLOR: Record<string, string> = { bruno: "realmColor.hungry_ghost", margot: "realmColor.hell" };
 
@@ -96,6 +96,14 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       </details>
     ) : null;
   const need = (have: number) => t("mirror.need", { n: MIN_SAMPLE, have: Math.min(have, MIN_SAMPLE) });
+  const stage = (r: Rate) => {
+    const s = stageOf(r, currentIdx);
+    return (
+      <p className={`btStage btStage--${s.stage}`}>
+        {t(`mirror.stage.${s.stage}` as MessageKey, { before: s.before ?? 0, now: s.now ?? 0, n: r.of })}
+      </p>
+    );
+  };
   const huntAsk = (r: Rate) => t(r.pct < 35 ? "trace.ask.mercy" : r.pct > 70 ? "trace.ask.hunger" : "trace.ask.calc");
   const sv = R.survivor;
   const ct = R.contradiction;
@@ -121,6 +129,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       cond: need(R.hunter.of),
       body: (
         <>
+          {stage(R.hunter)}
           <p>{t("mirror.hunter.line", { taken: R.hunter.taken, of: R.hunter.of, pct: R.hunter.pct })}</p>
           <p className="btAsk">{huntAsk(R.hunter)}</p>
           {proof(R.hunter.evidence)}
@@ -134,6 +143,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       cond: need(Math.min(sv.withMara.of, sv.whole.of)),
       body: (
         <>
+          {stage({ ...sv.withMara, of: Math.min(sv.withMara.of, sv.whole.of), evidence: [] })}
           <p>{t("mirror.survivor.line", { a: sv.withMara.pct, b: sv.whole.pct })}</p>
           <p className="btAsk">{t(svDiff >= 20 ? "mirror.survivor.more" : svDiff <= -20 ? "mirror.survivor.less" : "mirror.survivor.same")}</p>
           {proof([...sv.withMara.evidence, ...sv.whole.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
@@ -143,15 +153,27 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
     {
       key: "contradiction",
       title: t("mirror.contradiction"),
-      open: ct.ahead.of >= MIN_SAMPLE && ct.behind.of >= MIN_SAMPLE,
-      cond: need(Math.min(ct.ahead.of, ct.behind.of)),
-      body: (
-        <>
-          <p>{t("mirror.contradiction.line", { a: ct.ahead.pct, b: ct.behind.pct, na: ct.ahead.of, nb: ct.behind.of })}</p>
-          <p className="btAsk">{t(Math.abs(ctDiff) >= 25 ? "mirror.contradiction.two" : "mirror.contradiction.one")}</p>
-          {proof([...ct.ahead.evidence, ...ct.behind.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
-        </>
-      ),
+      open: ct.ahead.of + ct.behind.of >= MIN_SAMPLE,
+      cond: need(ct.ahead.of + ct.behind.of),
+      body:
+        ct.ahead.of >= MIN_SAMPLE && ct.behind.of >= MIN_SAMPLE ? (
+          <>
+            {stage({ ...ct.ahead, of: Math.min(ct.ahead.of, ct.behind.of), evidence: [] })}
+            <p>{t("mirror.contradiction.line", { a: ct.ahead.pct, b: ct.behind.pct, na: ct.ahead.of, nb: ct.behind.of })}</p>
+            <p className="btAsk">{t(Math.abs(ctDiff) >= 25 ? "mirror.contradiction.two" : "mirror.contradiction.one")}</p>
+            {proof([...ct.ahead.evidence, ...ct.behind.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
+          </>
+        ) : (
+          <>
+            <p className="btStage btStage--hint">{t("mirror.stage.incomplete")}</p>
+            <div className="btSplit">
+              <div><b>{ct.ahead.of}</b><span>{t("mirror.split.ahead")}</span></div>
+              <div><b>{ct.behind.of}</b><span>{t("mirror.split.behind")}</span></div>
+            </div>
+            <p className="btAsk">{t(ct.ahead.of < MIN_SAMPLE ? "mirror.contradiction.needAhead" : "mirror.contradiction.needBehind")}</p>
+            {proof([...ct.ahead.evidence, ...ct.behind.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
+          </>
+        ),
     },
     {
       key: "decisive",
@@ -245,6 +267,12 @@ const CSS = `
 .btCond { margin-left: auto; font-size: 13px; color: rgba(255,255,255,.65); }
 .btLock { font-size: 15px; }
 .btCard .whatNowTimeTitle { display: none; }
+.btStage { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.btStage--trend { color: #9fd3ff; } .btStage--pattern { color: #e8c96a; } .btStage--change { color: #ff9f7a; }
+.btSplit { display: flex; gap: 10px; margin: 6px 0; }
+.btSplit > div { flex: 1; text-align: center; padding: 8px 4px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; }
+.btSplit b { display: block; font-size: 26px; color: #fff; }
+.btSplit span { font-size: 12px; color: rgba(255,255,255,.7); }
 .btProof { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.8); }
 .btProof summary { cursor: pointer; color: #e8c96a; font-size: 13px; letter-spacing: .04em; }
 .btProof ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow-y: auto; }

@@ -18,7 +18,7 @@ import type { DiaryEntry } from "./decisionDiary";
 export const MIN_SAMPLE = 3;
 
 /** Una decisión con el juego que la rodeaba (para enseñarla como prueba). */
-export type Evidence = { game: number; e: DiaryEntry };
+export type Evidence = { game: number; e: DiaryEntry; hit?: boolean };
 
 /** Había al menos dos TIPOS de jugada y el jugador no estaba obligado. */
 export function realChoice(e: DiaryEntry): boolean {
@@ -37,9 +37,42 @@ export function shieldChoice(e: DiaryEntry): boolean {
 
 export type Rate = { taken: number; of: number; pct: number; evidence: Evidence[] };
 
+/** 23 dic 2026 — el espejo madura: indicio → tendencia → patrón → transformación. */
+export type Stage = "hint" | "trend" | "pattern" | "change";
+export const TREND_AT = 6;
+export const PATTERN_AT = 15;
+
+/**
+ * Madurez de una lectura. «Transformación»: con partidas anteriores y esta
+ * partida, cada una con al menos 5 decisiones, el porcentaje cambió 30 puntos
+ * o más.
+ */
+export function stageOf(r: Rate, currentGame: number): { stage: Stage; before?: number; now?: number } {
+  const past = r.evidence.filter((x) => x.game !== currentGame);
+  const cur = r.evidence.filter((x) => x.game === currentGame);
+  if (past.length >= 5 && cur.length >= 5) {
+    const hit = (l: Evidence[]) => Math.round((l.filter((x) => x.hit).length / l.length) * 100);
+    const before = hit(past);
+    const now = hit(cur);
+    if (Math.abs(before - now) >= 30) return { stage: "change", before, now };
+  }
+  if (r.of >= PATTERN_AT) return { stage: "pattern" };
+  if (r.of >= TREND_AT) return { stage: "trend" };
+  return { stage: "hint" };
+}
+
+/**
+ * Lo que ofreció el azar en una tirada: cuántos TIPOS de jugada abrió
+ * (no si los números eran altos o bajos: un 2 puede salvarte y un 6
+ * deshacer tu formación). 0 = pase, 1 = sin elección real, 2+ = elección.
+ */
+export function rollRichness(e: DiaryEntry): number {
+  return [e.opts.cap, e.opts.pair, e.opts.alone, e.opts.rayo].filter((n) => n > 0).length;
+}
+
 function rate(list: Evidence[], pool: (e: DiaryEntry) => boolean, hit: (e: DiaryEntry) => boolean): Rate {
-  const ev = list.filter((x) => pool(x.e));
-  const taken = ev.filter((x) => hit(x.e)).length;
+  const ev = list.filter((x) => pool(x.e)).map((x) => ({ ...x, hit: hit(x.e) }));
+  const taken = ev.filter((x) => x.hit).length;
   return { taken, of: ev.length, pct: ev.length ? Math.round((taken / ev.length) * 100) : 0, evidence: ev };
 }
 

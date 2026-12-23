@@ -34,3 +34,16 @@ describe("diario: libertad efectiva", () => {
     expect(R.survivor.whole.pct).toBe(0);
   });
 });
+
+describe("el espejo madura", () => {
+  it("indicio, tendencia, patrón y transformación", async () => {
+    const { stageOf, rollRichness } = await import("../mirrorReadings");
+    const many = (n: number, chose: DiaryEntry["chose"]) => Array.from({ length: n }, (_, i) => E({ r: i, chose }));
+    expect(stageOf(computeReadings([many(4, "capture")]).hunter, 1).stage).toBe("hint");
+    expect(stageOf(computeReadings([many(8, "capture")]).hunter, 1).stage).toBe("trend");
+    expect(stageOf(computeReadings([many(16, "capture")]).hunter, 1).stage).toBe("pattern");
+    const ch = stageOf(computeReadings([many(6, "capture"), many(6, "pair")]).hunter, 2);
+    expect(ch).toMatchObject({ stage: "change", before: 100, now: 0 });
+    expect(rollRichness(E({ opts: { n: 0, cap: 0, pair: 0, alone: 0, rayo: 0 } }))).toBe(0);
+  });
+});
