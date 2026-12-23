@@ -127,13 +127,28 @@ function howDoIWin(state: GameState, player: PlayerId, lang: Lang): string[] {
       // 20 dic 2026 — El Rayo de Bruno: la pista de Federico, con 5 en la cueva.
       ...(belt.lightning && presenceProgress(state, player) >= 5 ? [t("beltWin.rayo")] : []),
     ];
+    // 23 dic 2026 — Federico: «lo más importante de la estrategia no lo
+    // menciona el Buda»: dos Avatares propios en la misma casilla no pueden
+    // ser capturados (el rival ni siquiera puede caer ahí). Consejo fijo y,
+    // por Avatar, si está protegido en pareja o solo y expuesto.
+    out.push(t("beltWin.pairTip"));
+    const here = (pos: number) =>
+      REALM_PIECE_ORDER.filter((k) => {
+        const q = state.realmPieces[player]?.[k];
+        return q && !q.inLimbo && q.pos === pos;
+      }).length;
     for (const kind of REALM_PIECE_ORDER) {
       const p = state.realmPieces[player]?.[kind];
       const name = REALM_AVATAR_NAME[kind];
       if (!p) continue;
-      if (p.inLimbo) out.push(t("beltWin.inMara", { name }));
-      else if (isDestination(state, player, p.pos)) out.push(t("beltWin.there", { name, color: where.color }));
-      else out.push(t("beltWin.onWay", { name, pos: p.pos }));
+      if (p.inLimbo) {
+        out.push(t("beltWin.inMara", { name }));
+        continue;
+      }
+      const base = isDestination(state, player, p.pos)
+        ? t("beltWin.there", { name, color: where.color })
+        : t("beltWin.onWay", { name, pos: p.pos });
+      out.push(`${base} · ${t(here(p.pos) >= 2 ? "beltWin.paired" : "beltWin.alone")}`);
     }
     return out;
   }
