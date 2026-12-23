@@ -24,10 +24,12 @@ type Props = {
   lightningOwned?: boolean;
   /** Avatar obligado a jugar primero por el impulso del Cochino (nombre), o null. */
   pigForcedName?: string | null;
+  /** 23 dic 2026 — avisa cuando un cartel de la cinta está en pantalla (pausa reloj, Buddha y AUTO). */
+  onShowingChange?: (showing: boolean) => void;
   onLightning?: () => void;
 };
 
-export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, pigForcedName = null, onLightning }: Props) {
+export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, pigForcedName = null, onLightning, onShowingChange }: Props) {
   const { t } = useI18n();
   const belt = beltOf(state, "P1")?.belt;
   // Se abre sola una vez por partida, cuando ya no hay presentación en pantalla.
@@ -74,6 +76,11 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const [calledFor, setCalledFor] = useState<string[]>([]);
   const callKey = `${gid}|${state.turn}`;
   const calling = lightningOwned && !open && !state.winner && !calledFor.includes(callKey);
+  const showing = open || calling;
+  useEffect(() => {
+    onShowingChange?.(showing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing]);
   const dismissCall = () => setCalledFor((xs) => [...xs, callKey]);
   useEffect(() => {
     if (calling) playThunder();

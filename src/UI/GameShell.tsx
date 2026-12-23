@@ -582,6 +582,9 @@ React.useEffect(() => {
 }, [fandangoBetCall, playFandangoSpray]);
 
 const [diceRolling, setDiceRolling] = React.useState(false);
+// 23 dic 2026 — cartel de la cinta en pantalla: el reloj no cuenta y ni
+// Buddha ni la tirada automática juegan detrás del velo.
+const [beltCardShowing, setBeltCardShowing] = React.useState(false);
 
 // Clicks del dado *durante* Genesis (fases VIDEO/CASILLAS) — puramente
 // decorativos, avanzan el reveal de casillas verdes. Deliberadamente NO
@@ -1601,6 +1604,7 @@ React.useEffect(() => {
   if (stillHas) botRefusedTradesRef.current.add(`${prev.offer}|${prev.want}`);
 }, [state.pendingTrade, state.avatarNidana, botPlayer]);
 const botPaused =
+  beltCardShowing ||
   !genesisComplete ||
   splashOpen ||
   avatarVideoPlaying ||
@@ -2608,7 +2612,7 @@ const time = useTimeKeeper({
     intro: !genesisComplete || splashOpen,
     video: !!avatarVideoPlaying || showWatcher || !!skySignShowing,
     ceremony: !!djCeremony,
-    lesson: lessonReading || bigHeadIntro,
+    lesson: lessonReading || bigHeadIntro || beltCardShowing,
     animation: diceRolling || budaConsultationOpenBy !== null,
   },
   contexts: {
@@ -3993,6 +3997,7 @@ return (
      <CavemanGrunt state={state} />
      {/* 20 dic 2026 — cinta negra: cartel con el objetivo y pastilla de progreso. */}
      <BeltIntro
+       onShowingChange={setBeltCardShowing}
        state={state}
        hold={avatarVideoPlaying}
        lightningReady={
