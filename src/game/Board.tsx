@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { moveHints } from "./moveHints";
 import type { GameState, MoveOption, PieceKind, BasePieceKind, PlayerId, RealmPieceKind, RealmPieceState } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
 import {  cellStyle as ringCellStyle, RING_SIZE,  piecePosition,} from "../UI/geometry";
@@ -329,6 +330,12 @@ export function Board({
     }
     return empty;
   }, [beginnerMode, genesisComplete, budaConsultationActive, highlightAvatar, state, moveOptions, botTurn]);
+
+  // 23 dic 2026 — cintas: ⚔️ / 🛡️ / ⚠️ en cada destino (src/game/moveHints.ts).
+  const beltHints = useMemo(
+    () => (state.belts && !botTurn && moveOptions.length ? moveHints(state, state.turn, moveOptions) : undefined),
+    [state, moveOptions, botTurn]
+  );
 
   const captureAudioWhite = useRef<HTMLAudioElement | null>(null);
   const captureAudioBlack = useRef<HTMLAudioElement | null>(null);
@@ -1039,6 +1046,7 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
               state.realmPieces[state.turn]?.[state.selectedPiece[state.turn] as keyof (typeof state.realmPieces)["P1"]]?.pos ?? null
             }
             bold={!!state.belts}
+            hints={beltHints}
           />
         )}
       {/* v32 (12 agosto 2026) — panel de botones grandes, alternativa

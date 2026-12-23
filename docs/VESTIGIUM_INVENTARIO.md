@@ -128,3 +128,11 @@ Archivo `src/game/mirrorReadings.ts`; se ven en TU HUELLA, en lugar de la antigu
 - La contradicción se abre **incompleta** en cuanto hay 3 decisiones en total: enseña cuántas llevando ventaja y cuántas yendo por detrás y qué mitad falta por descubrir, sin conclusiones.
 - Azar: `rollRichness` mide cuántos TIPOS de jugada abrió la tirada (0 pase, 1 sin elección, 2+ elección), no si los números eran altos. Base para el capítulo del azar; sin carta todavía.
 - Por ahora no se añaden cartas: probar con partidas humanas si estas tres despiertan curiosidad. Prueba definitiva: «¡Coño! ¡No me había dado cuenta de que hacía eso!»
+
+## 6. Ver las opciones sin contar casillas (23 dic 2026)
+
+Federico: «es casi imposible que sepas las casillas por numeración; el color es más fácil». En las cintas, al elegir Avatar, cada destino lleva ⚔️ (come), 🛡️ (forma pareja) o ⚠️ (queda solo y el rival se lo come con al menos 9 de las 36 tiradas) — `src/game/moveHints.ts`, simulando con el mismo reducer. Simulación de 6 partidas: de los Avatares dejados solos con ⚠️, el rival se comió el 30–40 % en su siguiente turno; sin ⚠️, alrededor del 6 %.
+
+Arreglo de paso: en las cintas una captura no se marcaba IMPACT (línea roja) si el Cochino rival estaba en la misma casilla que su Avatar (contaba 2 piezas). Ahora cuenta solo los Avatares rivales. Esto también corrige el diario: antes las ocasiones de comer se quedaban cortas.
+
+«Ver las jugadas» cuenta ahora con nombres y colores: «Bruno se comió a Margot en el amarillo», «Whitman fue al rojo junto a Rufus». Las partidas guardadas antes de este cambio siguen con la línea antigua.

@@ -1,4 +1,5 @@
 import type { MoveOption, PieceKind, PlayerId } from "../game/types";
+import type { MoveHint } from "../game/moveHints";
 import { piecePosition, RING_SIZE } from "./geometry";
 
 type Props = {
@@ -17,7 +18,11 @@ type Props = {
   avatarPos?: number | null;
   /** Líneas más gruesas y brillantes (cintas). */
   bold?: boolean;
+  /** 23 dic 2026 — símbolo en cada destino: ⚔️ come, 🛡️ pareja, ⚠️ peligro. */
+  hints?: Map<MoveOption, MoveHint>;
 };
+
+const HINT_ICON: Record<Exclude<MoveHint, null>, string> = { capture: "⚔️", pair: "🛡️", danger: "⚠️" };
 
 function meaningColor(meaning: MoveOption["meaning"]) {
   if (!meaning) return "rgba(0, 220, 120, 0.75)";
@@ -102,6 +107,7 @@ export function MoveEmanations({
   onHoverOption,
   avatarPos = null,
   bold = false,
+  hints,
 }: Props) {
   const filteredOptions = options.filter(
     (opt) => opt.pieceKind === selectedPiece
@@ -228,6 +234,14 @@ export function MoveEmanations({
                 }}
               />
 
+              {hints?.get(opt) && (
+                <g style={{ pointerEvents: "none" }}>
+                  <circle cx={x2} cy={y2 - 26} r={17} fill="rgba(0,0,0,0.72)" stroke={color} strokeWidth={2} />
+                  <text x={x2} y={y2 - 17} textAnchor="middle" fontSize={22}>
+                    {HINT_ICON[hints.get(opt)!]}
+                  </text>
+                </g>
+              )}
               <circle
                 cx={x2}
                 cy={y2}

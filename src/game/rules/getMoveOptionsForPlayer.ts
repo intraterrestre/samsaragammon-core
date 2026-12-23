@@ -164,9 +164,20 @@ function pushMoveIfLegal(params: {
     params.toPos
   );
 
+  // 23 dic 2026 — cintas: el Cochino del rival suele estar en la misma casilla
+  // que su Avatar (salen de él), y contarlo hacía que una captura real no se
+  // marcara en rojo (2 piezas ≠ 1). En las cintas cuenta el Avatar rival solo
+  // (quien no puede capturar sigue el camino del perdón, más abajo).
+  const beltAvatar = !!params.state.belts && !isBasePiece(params.pieceKind);
+  const meaningCount = beltAvatar
+    ? REALM_PIECE_ORDER.filter((kind) => {
+        const piece = params.state.realmPieces[otherPlayer(params.player)]?.[kind];
+        return piece && piece.unlocked && !piece.inLimbo && piece.pos === params.toPos;
+      }).length
+    : enemyCount;
   const meaning = inferMeaning(
     params.toPos,
-    enemyCount,
+    meaningCount,
     params.enemyPositions,
     params.isSame ?? false
   );

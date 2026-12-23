@@ -5,6 +5,8 @@
 // abren jugando más. Cada carta dice exactamente qué hace falta para
 // abrirla (sin condiciones escondidas) y solo promete lo que el juego mide
 // de verdad (src/game/insight.ts). Observa y pregunta; no juzga.
+import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
+import type { RealmPieceKind } from "../game/types";
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
@@ -69,8 +71,24 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   const currentIdx = sources.length; // índice (1-based) de esta partida en las pruebas
   const where = (ev: Evidence) => (ev.game === currentIdx ? t("mirror.here") : t("mirror.before"));
   const choseWord = (e: DiaryEntry) => t(`mirror.chose.${e.chose}` as MessageKey);
+  const nm = (k?: string) => (k === "pig" ? t("mirror.pig") : (k && REALM_AVATAR_NAME[k as RealmPieceKind]) || "");
   const evRow = (ev: Evidence) => {
     const e = ev.e;
+    // 23 dic 2026 — con nombres y colores (las casillas por número no se aprecian).
+    if (e.av && e.to) {
+      const could = [
+        e.opts.cap ? t("mirror.could.cap") : null,
+        e.opts.pair ? t("mirror.could.pair") : null,
+        e.opts.alone ? t("mirror.could.alone") : null,
+      ].filter(Boolean).join(" · ");
+      const did =
+        e.chose === "capture" && e.ate
+          ? t("mirror.did.ate", { who: nm(e.av), whom: nm(e.ate), color: t(`realmColor.${e.to}` as MessageKey) })
+          : e.chose === "pair" && e.mate
+            ? t("mirror.did.pair", { who: nm(e.av), mate: nm(e.mate), color: t(`realmColor.${e.to}` as MessageKey) })
+            : t("mirror.did.go", { who: nm(e.av), color: t(`realmColor.${e.to}` as MessageKey), what: choseWord(e) });
+      return t("mirror.rowNamed", { where: where(ev), me: e.me, rival: e.rival, could, did });
+    }
     return t("mirror.row", {
       where: where(ev),
       r: e.r,

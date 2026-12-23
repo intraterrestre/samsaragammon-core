@@ -51,6 +51,15 @@ export type DiaryEntry = {
   asked: boolean;
   /** Milisegundos entre ver los dados y jugar */
   ms: number;
+  /** 23 dic 2026 — para contarlo con nombres y colores, no con números: */
+  /** pieza movida (Avatar o "pig" con el Rayo) */
+  av?: string;
+  /** reino de llegada (hungry_ghost, hell, animals, humans, asura, deva) */
+  to?: string;
+  /** Avatar propio con el que quedó en pareja */
+  mate?: string;
+  /** Avatar rival que se comió */
+  ate?: string;
 };
 
 export const DIARY_VERSION = 1;

@@ -2706,6 +2706,13 @@ React.useEffect(() => {
           r: pend.r, dice: pend.dice, opts: pend.opts, forced: pend.forced,
           me: pend.me, rival: pend.rival, mara: pend.mara, asked: pend.asked,
           chose: classifyChosen(state, me),
+          av: m.pieceKind,
+          to: canonicalRealmFromPos(m.toPos),
+          mate: m.pieceKind === "pig" ? undefined : REALM_PIECE_ORDER.find((k) => k !== m.pieceKind && (() => {
+            const q = state.realmPieces[me]?.[k];
+            return !!q && q.unlocked && !q.inLimbo && q.pos === m.toPos;
+          })()),
+          ate: m.didCapture ? (m.capturedPieceKind ?? undefined) : undefined,
           intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
           ms: Date.now() - pend.t0,
         });
