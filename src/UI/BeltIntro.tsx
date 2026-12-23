@@ -59,6 +59,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     calm(t("belt.bruno.kicker")),
     calm(t("belt.bruno.title")),
     t("belt.bruno.win"),
+    t("beltWin.pairTip").replace("🛡️", "").trim(),
     t("belt.bruno.capture"),
     t("belt.bruno.venom"),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
@@ -165,6 +166,9 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
             <h2 className="biTitle">{t("belt.bruno.title")}</h2>
             <ul className="biList">
               <li>{t("belt.bruno.win")}</li>
+              {/* 23 dic 2026 — Federico: la clave estratégica, destacada, para que
+                  el novato sepa qué hacer entre tanta información. */}
+              <li className="biKey">{t("beltWin.pairTip")}</li>
               <li>{t("belt.bruno.capture")}</li>
               <li>{t("belt.bruno.venom")}</li>
               {pig && <li>{t("belt.bruno.pig")}</li>}
@@ -232,6 +236,9 @@ const CSS = `
 .biRayo.on { background: linear-gradient(180deg, #8a7417, #3b3410); animation: none; box-shadow: 0 0 26px rgba(255,226,122,.95); }
 @keyframes biFlash { 50% { box-shadow: 0 0 30px rgba(255,226,122,.95); } }
 .biRival { color: #e9c8ff; }
+.biList li.biKey { color: #fff; font-weight: 700; font-size: 1.06em; background: rgba(255,226,122,.1);
+  border: 1px solid rgba(255,226,122,.55); border-radius: 12px; padding: 8px 10px 8px 12px; }
+.biList li.biKey::before { display: none; }
 /* 23 dic 2026 — Federico: las diferencias de poder, grandes, en blanco y subrayadas. */
 .biPower { color: #fff; font-size: 1.12em; font-weight: 800; text-decoration: underline;
   text-decoration-color: #c9a0ff; text-decoration-thickness: 2px; text-underline-offset: 3px; }
