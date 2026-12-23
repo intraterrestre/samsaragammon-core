@@ -77,14 +77,16 @@ const AVATARS: { id: string; name: string; img: string; video: string; realm: Me
 // Imagen redonda de cada capítulo: el retrato de su Avatar; el resto,
 // un recorte del mural (la cara de Mara para la génesis, la rueda para la
 // Hoguera) o Uthingo.
-const CHAPTER_ART: Record<string, { src: string; pos?: string }> = {
+// 23 dic 2026 — Federico: en el círculo solo se veía el pecho de Margot. Los
+// seis Avatares van ahora a cuerpo entero, en un óvalo vertical («full»).
+const CHAPTER_ART: Record<string, { src: string; pos?: string; full?: boolean }> = {
   genesis: { src: mural7, pos: "14% 45%" },
-  bruno: { src: brunoImg },
-  margot: { src: margotImg },
-  oriol: { src: oriolImg },
-  marino: { src: marinoImg },
-  rufus: { src: rufusImg },
-  whitman: { src: whitmanImg },
+  bruno: { src: brunoImg, full: true },
+  margot: { src: margotImg, full: true },
+  oriol: { src: oriolImg, full: true },
+  marino: { src: marinoImg, full: true },
+  rufus: { src: rufusImg, full: true },
+  whitman: { src: whitmanImg, full: true },
   uthingo: { src: uthingoImg, pos: "30% 40%" },
   hoguera: { src: mural7, pos: "74% 50%" },
 };
@@ -100,9 +102,10 @@ const DOORS: Door[] = [
   { id: "writings", title: "beyond.writings", sub: "beyond.writingsSub", src: uthingoImg, pos: "30% 40%" },
 ];
 
-function Portal({ src, pos, size }: { src: string; pos?: string; size?: number }) {
+function Portal({ src, pos, size, full }: { src: string; pos?: string; size?: number; full?: boolean }) {
+  const style = size ? (full ? { width: Math.round(size * 0.72), height: Math.round(size * 1.08) } : { width: size, height: size }) : undefined;
   return (
-    <span className="beyondPortal" style={size ? { width: size, height: size } : undefined}>
+    <span className={"beyondPortal" + (full ? " beyondPortal--full" : "")} style={style}>
       <img src={src} alt="" style={{ objectPosition: pos ?? "50% 50%" }} loading="lazy" />
     </span>
   );
@@ -339,7 +342,7 @@ export function BeyondTheWheel({ onBack }: Props) {
                   {chapters.map((c, i) => (
                     <li key={c.id}>
                       <button type="button" className="beyondChapterBtn" onClick={() => setChapterIdx(i)}>
-                        <Portal src={CHAPTER_ART[c.id]?.src ?? mural7} pos={CHAPTER_ART[c.id]?.pos} size={52} />
+                        <Portal src={CHAPTER_ART[c.id]?.src ?? mural7} pos={CHAPTER_ART[c.id]?.pos} size={52} full={CHAPTER_ART[c.id]?.full} />
                         <span>{c.title}</span>
                       </button>
                     </li>
@@ -350,7 +353,7 @@ export function BeyondTheWheel({ onBack }: Props) {
             {chapters && chapter && chapterIdx !== null && (
               <article className="beyondReader" lang="es">
                 <div className="beyondReaderHead">
-                  <Portal src={CHAPTER_ART[chapter.id]?.src ?? mural7} pos={CHAPTER_ART[chapter.id]?.pos} size={150} />
+                  <Portal src={CHAPTER_ART[chapter.id]?.src ?? mural7} pos={CHAPTER_ART[chapter.id]?.pos} size={150} full={CHAPTER_ART[chapter.id]?.full} />
                   <h2 className="beyondReaderTitle">{chapter.title}</h2>
                 </div>
                 {chapter.paragraphs.map((p, i) => (

@@ -206,6 +206,16 @@
     0 18px 40px rgba(0, 0, 0, 0.55);
   transition: box-shadow 0.3s ease;
 }
+/* 23 dic 2026 — Avatares a cuerpo entero: óvalo vertical, sin zoom. */
+.beyondPortal--full {
+  aspect-ratio: 2 / 3;
+  border-radius: 50%;
+}
+span.beyondPortal.beyondPortal--full img {
+  transform: none !important;
+  object-position: 50% 50%;
+}
+
 .beyondPortal img {
   width: 100%;
   height: 100%;
