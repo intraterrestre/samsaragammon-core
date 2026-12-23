@@ -144,7 +144,8 @@ import {
   recordGameCompleted,
   type GameInsight,
 } from "../game/insight";
-import { presenceProgress } from "../game/belts/belts";
+import { isDestination, presenceProgress } from "../game/belts/belts";
+import { classifyChosen, snapshotOptions, type DiaryEntry } from "../game/decisionDiary";
 import { useTimeKeeper } from "../game/time/useTimeKeeper";
 import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
@@ -2642,8 +2643,12 @@ const insightSeenTurnRef = React.useRef<number>(-1);
 const insightLastMoveRef = React.useRef(state.lastMove);
 const insightPresenceRef = React.useRef<{ P1: number; P2: number }>({ P1: 0, P2: 0 });
 const insightMaraRef = React.useRef<boolean[]>([]);
+// Diario de decisiones: la entrada del turno en curso, a la espera de la jugada.
+const diaryPendingRef = React.useRef<(Omit<DiaryEntry, "chose" | "intoDest" | "ms"> & { t0: number; turnIndex: number }) | null>(null);
 if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
   insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
+  insightRef.current.data.rivalBelt = state.belts[insightSide === "P1" ? "P2" : "P1"]?.belt;
+  diaryPendingRef.current = null;
   insightSeenTurnRef.current = -1;
   insightLastMoveRef.current = state.lastMove;
 }
@@ -2652,11 +2657,33 @@ React.useEffect(() => {
   if (!ins || !insightSide || !state.belts) return;
   const me = insightSide;
   const rival: PlayerId = me === "P1" ? "P2" : "P1";
-  // Ocasiones de comer: una por turno propio con los dados tirados.
+  const diary = (ins.diary ??= []);
+  const pending = diaryPendingRef.current;
+  // Un turno propio que terminó sin jugada (pase): se cierra la entrada.
+  if (pending && (state.turnIndex !== pending.turnIndex || state.turn !== me) && (!state.lastMove || state.lastMove === insightLastMoveRef.current || state.lastMove.player !== me)) {
+    diary.push({ ...pending, chose: "pass", intoDest: false, ms: Date.now() - pending.t0 });
+    diaryPendingRef.current = null;
+  }
+  // Ocasiones de comer y lo que podía hacer: una vez por turno propio con los dados tirados.
   if (state.phase === "rolled" && state.turn === me && insightSeenTurnRef.current !== state.turnIndex) {
     insightSeenTurnRef.current = state.turnIndex;
-    if (getAllLegalMoves(state, me).some((m) => m.option.meaning === "IMPACT")) ins.opportunities++;
+    const legal = getAllLegalMoves(state, me);
+    if (legal.some((m) => m.option.meaning === "IMPACT")) ins.opportunities++;
+    const { opts, forced } = snapshotOptions(state, me, legal);
+    diaryPendingRef.current = {
+      r: state.globalRollCount,
+      dice: (state.rollOptions ?? [0, 0]) as [number, number],
+      opts,
+      forced,
+      me: presenceProgress(state, me),
+      rival: presenceProgress(state, me === "P1" ? "P2" : "P1"),
+      mara: Object.values(state.realmPieces[me] ?? {}).filter((q) => (q as RealmPieceState | undefined)?.inLimbo).length,
+      asked: false,
+      t0: Date.now(),
+      turnIndex: state.turnIndex,
+    };
   }
+  if (diaryPendingRef.current && budaConsultingPlayer === me) diaryPendingRef.current.asked = true;
   // Fichas propias que caen en Mara.
   const myAvatars = Object.values(state.realmPieces[me] ?? {}) as (RealmPieceState | undefined)[];
   const nowInMara = myAvatars.map((p) => !!p?.inLimbo);
@@ -2673,6 +2700,17 @@ React.useEffect(() => {
     const avatarName = (k?: string | null) => (k && REALM_AVATAR_NAME[k as RealmPieceKind]) || "";
     if (m.player === me) {
       ins.moves++;
+      const pend = diaryPendingRef.current;
+      if (pend) {
+        diary.push({
+          r: pend.r, dice: pend.dice, opts: pend.opts, forced: pend.forced,
+          me: pend.me, rival: pend.rival, mara: pend.mara, asked: pend.asked,
+          chose: classifyChosen(state, me),
+          intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
+          ms: Date.now() - pend.t0,
+        });
+        diaryPendingRef.current = null;
+      }
       if (m.venomUsed) ins.venoms[m.venomUsed] = (ins.venoms[m.venomUsed] ?? 0) + 1;
       if (m.pieceKind === "pig" && state.belts[me]?.lightning) ins.rayos++;
       if (m.didCapture) {

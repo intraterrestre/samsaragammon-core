@@ -64,7 +64,15 @@ Resumen: **2 ya**, **8 con piezas pequeñas**, **10 necesitan datos nuevos**.
 
 ---
 
-## 3. La pieza que falta: el *diario de decisiones*
+## 3. El *diario de decisiones* — construido el 23 dic 2026
+
+**Estado:** registrando desde el commit siguiente a 32bbd27 (`src/game/decisionDiary.ts`). Federico: «Primero construyamos la memoria. Después, el espejo.» Todavía no se muestra ninguna lectura nueva: solo se guarda.
+
+Principios que guían su uso (Federico, 23 dic): **Libertad** (decisión voluntaria frente a obligada), **Coherencia** (respuesta ante circunstancias semejantes), **Transformación** (cuándo deja de repetir sus patrones) y **Contradicción** (prudente cuando gana, arriesgado cuando pierde: no un único estilo, sino maneras distintas de responder a las circunstancias — el Homo Holográfico). Se observan decisiones; no se diagnostica a la persona. «Tenemos que construir un espejo, no un horóscopo.»
+
+Campos reales de cada entrada: `r` tirada, `dice`, `opts` {n, cap, pair, alone, rayo}, `forced` (free / only / impulse / pass), `chose` (capture / pair / alone / rayo / pass), `intoDest`, `me` y `rival` (Avatares en su destino antes de jugar), `mara`, `asked` (consultó al Buda Azul), `ms`. Más `rivalBelt` en la huella. Prueba: una partida Bruno contra Margot dejó 21 entradas para 21 jugadas, unos 4 KB.
+
+Diseño original:
 
 Un registro compacto por cada jugada propia, que responde a las cuatro preguntas:
 

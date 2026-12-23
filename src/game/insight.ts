@@ -9,6 +9,8 @@
 // distinto que las capturas), así que esta huella se mide aparte, desde la
 // pantalla, solo para quien mira (el humano). No toca reglas ni el reducer.
 
+import type { DiaryEntry } from "./decisionDiary";
+
 export type DecisiveMoment =
   | { kind: "brokeFive"; roll: number; avatar: string } // tú deshiciste el 5/6 del rival
   | { kind: "wasBroken"; roll: number; avatar: string } // el rival deshizo tu 5/6
@@ -28,6 +30,11 @@ export type GameInsight = {
   rayos: number; // jugadas del Rayo de Bruno
   venoms: Record<string, number>; // con qué Veneno moviste
   decisive: DecisiveMoment;
+  /** 23 dic 2026 — diario de decisiones (src/game/decisionDiary.ts). */
+  diaryVersion?: number;
+  diary?: DiaryEntry[];
+  /** Cinta del rival (para comparar «contra Bruno» / «contra Margot»…). */
+  rivalBelt?: string;
 };
 
 export function emptyInsight(belt: string): GameInsight {
@@ -43,6 +50,8 @@ export function emptyInsight(belt: string): GameInsight {
     rayos: 0,
     venoms: {},
     decisive: { kind: "none" },
+    diaryVersion: 1,
+    diary: [],
   };
 }
 
