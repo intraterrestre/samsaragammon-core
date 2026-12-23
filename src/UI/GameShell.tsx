@@ -1506,6 +1506,8 @@ const buildDiag = (reason: string): string => {
     log: diagEntries(),
   });
 };
+const [diagText, setDiagText] = React.useState<string | null>(null);
+const [diagCopied, setDiagCopied] = React.useState(false);
 const stallKey = `${state.gameId}|${state.turnIndex}|${state.phase}|${state.globalRollCount}`;
 React.useEffect(() => {
   if (!state.belts || state.winner || !genesisComplete) return;
@@ -3302,6 +3304,50 @@ return (
         .quickBtn.round { width: 38px; padding: 0; font-size: 18px; }
         .quickBtn.on { color: #fff; border-color: #ffe27a; box-shadow: 0 0 10px rgba(255,226,122,.45); }
       `}</style>
+      {diagText && (
+        <div
+          style={{ position: "fixed", inset: 0, zIndex: 100010, background: "rgba(0,0,0,.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+          onClick={() => { setDiagText(null); setDiagCopied(false); }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "min(640px, 100%)", background: "#14141a", border: "1px solid rgba(255,255,255,.35)", borderRadius: 18, padding: 16, color: "#fff", fontFamily: "Georgia, serif" }}
+          >
+            <div style={{ fontWeight: 700, marginBottom: 8 }}>Diagnóstico para Claude</div>
+            <textarea
+              readOnly
+              value={diagText}
+              ref={(el) => { if (el) { el.focus(); el.select(); } }}
+              style={{ width: "100%", height: 160, fontSize: 11, fontFamily: "monospace", background: "#000", color: "#9f9", border: "1px solid #333", borderRadius: 8, padding: 8, boxSizing: "border-box" }}
+            />
+            <div style={{ display: "flex", gap: 10, marginTop: 10, justifyContent: "flex-end", alignItems: "center" }}>
+              {diagCopied && <span style={{ color: "#9f9", fontSize: 14 }}>✓ Copiado. Pégalo en el chat.</span>}
+              <button
+                type="button"
+                style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #ffe27a", background: "#3b3410", color: "#fff", fontWeight: 700, cursor: "pointer" }}
+                onClick={() => {
+                  const ta = document.querySelector<HTMLTextAreaElement>("textarea[readonly]");
+                  ta?.focus();
+                  ta?.select();
+                  let ok = false;
+                  try { ok = document.execCommand("copy"); } catch { ok = false; }
+                  if (ok) { setDiagCopied(true); return; }
+                  navigator.clipboard?.writeText(diagText).then(() => setDiagCopied(true)).catch(() => setDiagCopied(false));
+                }}
+              >
+                COPIAR
+              </button>
+              <button
+                type="button"
+                style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid rgba(255,255,255,.5)", background: "transparent", color: "#fff", cursor: "pointer" }}
+                onClick={() => { setDiagText(null); setDiagCopied(false); }}
+              >
+                CERRAR
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* 20 dic 2026 — diagnóstico de partidas congeladas (solo cintas,
           premortem): copia el estado y las banderas de pantalla para
           pegárselo a Claude. No cambia nada del juego. */}
@@ -3310,16 +3356,10 @@ return (
           type="button"
           title="Copiar diagnóstico"
           onClick={() => {
-            const diag = buildDiag("manual");
-            const manual = () => window.prompt("Copia este texto y pégalo en el chat con Claude:", diag);
-            try {
-              navigator.clipboard
-                .writeText(diag)
-                .then(() => window.alert("Diagnóstico copiado. Pégalo en el chat con Claude."))
-                .catch(manual);
-            } catch {
-              manual();
-            }
+            // 23 dic 2026 — el navegador de Federico rechazaba la copia en
+            // silencio y se pegaba lo que tenía de antes. Ahora el texto se
+            // muestra en pantalla, ya seleccionado, con un botón de copiar.
+            setDiagText(buildDiag("manual"));
           }}
           style={{
             position: "fixed",
