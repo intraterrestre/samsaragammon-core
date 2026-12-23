@@ -1035,6 +1035,10 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
             selectedPiece={state.selectedPiece[state.turn]}
             onChoose={onChooseMove}
             onHoverOption={onHoverOption}
+            avatarPos={
+              state.realmPieces[state.turn]?.[state.selectedPiece[state.turn] as keyof (typeof state.realmPieces)["P1"]]?.pos ?? null
+            }
+            bold={!!state.belts}
           />
         )}
       {/* v32 (12 agosto 2026) — panel de botones grandes, alternativa

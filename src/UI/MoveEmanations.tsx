@@ -8,6 +8,15 @@ type Props = {
   selectedPiece: PieceKind;
   onChoose: (option: MoveOption, allOptions: MoveOption[]) => void;
   onHoverOption?: (option: MoveOption | null) => void;
+  /**
+   * 23 dic 2026 — casilla actual del Avatar elegido. En Fase 2 el Avatar sale
+   * DESDE su Veneno (el Cochino): las líneas nacen en el Cochino, no en la
+   * ficha que tocaste, y Federico creía que «no salían». Si son distintas se
+   * dibuja un enlace punteado Avatar → Cochino.
+   */
+  avatarPos?: number | null;
+  /** Líneas más gruesas y brillantes (cintas). */
+  bold?: boolean;
 };
 
 function meaningColor(meaning: MoveOption["meaning"]) {
@@ -91,6 +100,8 @@ export function MoveEmanations({
   selectedPiece,
   onChoose,
   onHoverOption,
+  avatarPos = null,
+  bold = false,
 }: Props) {
   const filteredOptions = options.filter(
     (opt) => opt.pieceKind === selectedPiece
@@ -150,6 +161,21 @@ export function MoveEmanations({
           pointerEvents: "none",
         }}
       >
+        {avatarPos != null && avatarPos >= 0 && filteredOptions[0] && avatarPos !== filteredOptions[0].fromPos && (() => {
+          const a = piecePosition(avatarPos, trackSize);
+          const v = piecePosition(filteredOptions[0].fromPos, trackSize);
+          return (
+            <path
+              d={buildCurve((a.left as number) + 18, (a.top as number) + 18, (v.left as number) + 18, (v.top as number) + 18, 0.1)}
+              fill="none"
+              stroke="rgba(255,255,255,0.95)"
+              strokeWidth={3}
+              strokeDasharray="3 6"
+              strokeLinecap="round"
+              style={{ pointerEvents: "none", filter: "drop-shadow(0 0 4px rgba(0,0,0,.9))" }}
+            />
+          );
+        })()}
         {filteredOptions.map((opt, i) => {
           const from = piecePosition(opt.fromPos, trackSize);
           const to = piecePosition(opt.toPos, trackSize);
@@ -159,9 +185,9 @@ export function MoveEmanations({
           const x2 = (to.left as number) + 18;
           const y2 = (to.top as number) + 18;
 
-          const color = meaningColor(opt.meaning);
+          const color = bold && !opt.meaning ? "rgba(120, 255, 170, 1)" : meaningColor(opt.meaning);
           const dash = choiceDash(opt.choice);
-          const width = choiceWidth(opt.choice);
+          const width = choiceWidth(opt.choice) + (bold ? 2.5 : 0);
 
           const d = buildCurve(
             x1,
