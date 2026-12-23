@@ -49,6 +49,7 @@
 //      "¿Y AHORA?" (el botón de sonido no cuenta como toque de salto).
 //   3) Si el video no carga (p. ej. DuckDuckGo sin audio/video), no se
 //      queda la pantalla colgada: pasa directo a "¿Y AHORA?".
+import { useI18n } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import exitVideo from "../assets/video/nirvana_exit.mp4";
@@ -70,6 +71,16 @@ export function VictoryScreen(props: Props) {
   const [videoEnded, setVideoEnded] = useState(false);
   // 8 dic 2026 — entre el video y «¿Y AHORA?» va la fiesta del campeón.
   const [partyDone, setPartyDone] = useState(false);
+  // 23 dic 2026 — en las cintas, «Blancas salen del Samsara» confundía (Federico
+  // creyó que había ganado Margot): se nombra al Avatar y se dice quién eres.
+  const { t } = useI18n();
+  const ins = props.finalVestigium?.insight;
+  const cap = (b?: string) => (b ? b.charAt(0).toUpperCase() + b.slice(1) : "");
+  const beltWinnerLabel = ins
+    ? props.finalVestigium?.result === "nirvano"
+      ? t("victory.beltYou", { name: cap(ins.belt) })
+      : t("victory.beltRival", { name: cap(ins.rivalBelt) || "?" })
+    : null;
   const [muted, setMuted] = useState(false);
   const [needsTap, setNeedsTap] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -191,7 +202,7 @@ export function VictoryScreen(props: Props) {
       )}
 
       {videoEnded && !partyDone && (
-        <ChampionParty winner={props.winner} onDone={() => setPartyDone(true)} />
+        <ChampionParty winner={props.winner} winnerLabel={beltWinnerLabel} onDone={() => setPartyDone(true)} />
       )}
 
       {videoEnded && partyDone && (

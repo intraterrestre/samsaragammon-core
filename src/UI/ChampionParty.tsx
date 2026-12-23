@@ -27,7 +27,7 @@ const rnd = (i: number, k: number) => {
 };
 const COLORS = ["#1b1b1b", "#8a3ffc", "#ffd23f", "#2e7dff", "#ff3b3b", "#ffffff"];
 
-export function ChampionParty({ winner, onDone }: { winner: PlayerId; onDone: () => void }) {
+export function ChampionParty({ winner, winnerLabel, onDone }: { winner: PlayerId; winnerLabel?: string | null; onDone: () => void }) {
   const { t } = useI18n();
   const [canSkip, setCanSkip] = useState(false);
   const doneRef = useRef(false);
@@ -131,7 +131,7 @@ export function ChampionParty({ winner, onDone }: { winner: PlayerId; onDone: ()
         <div className="cpChampion">{t("victory.champion")}</div>
         <div className="cpLine">{t("victory.brokeBox")}</div>
         <div className="cpLine cpLineSoft">{t("victory.feelCircle")}</div>
-        <div className="cpWinner">{t("victory.reached", { color: t(winner === "P1" ? "color.P1" : "color.P2") })}</div>
+        <div className="cpWinner">{winnerLabel ?? t("victory.reached", { color: t(winner === "P1" ? "color.P1" : "color.P2") })}</div>
       </div>
 
       {canSkip && (

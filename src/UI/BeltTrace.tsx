@@ -267,6 +267,8 @@ const CSS = `
 .btCond { margin-left: auto; font-size: 13px; color: rgba(255,255,255,.65); }
 .btLock { font-size: 15px; }
 .btCard .whatNowTimeTitle { display: none; }
+.btCard .whatNowTraceGrid { margin-bottom: 0; }
+.btCard .whatNowTimeNote:empty, .btCard .whatNowTraceGrid:empty { display: none; }
 .btStage { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); }
 .btStage--trend { color: #9fd3ff; } .btStage--pattern { color: #e8c96a; } .btStage--change { color: #ff9f7a; }
 .btSplit { display: flex; gap: 10px; margin: 6px 0; }

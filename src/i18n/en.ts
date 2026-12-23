@@ -480,6 +480,8 @@ export const en = {
   "victory.brokeBox": "YOU BROKE THE BOX!",
   "victory.feelCircle": "NOW FEEL THE CIRCLE.",
   "victory.reached": "{color} leaves Samsara",
+  "victory.beltYou": "You win! {name} leaves Samsara",
+  "victory.beltRival": "{name} leaves Samsara. Your rival won this time.",
   "victory.continue": "Continue",
   "color.P1": "White",
   "color.P2": "Black",

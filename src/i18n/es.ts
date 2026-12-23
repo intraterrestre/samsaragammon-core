@@ -472,6 +472,8 @@ export const es: Dictionary = {
   "victory.brokeBox": "¡ROMPISTE EL CUBO!",
   "victory.feelCircle": "AHORA SIENTE EL CÍRCULO.",
   "victory.reached": "{color} salen del Samsara",
+  "victory.beltYou": "¡Ganaste tú! {name} sale del Samsara",
+  "victory.beltRival": "{name} sale del Samsara. Esta vez ganó tu rival.",
   "victory.continue": "Continuar",
   "color.P1": "Blancas",
   "color.P2": "Negras",
