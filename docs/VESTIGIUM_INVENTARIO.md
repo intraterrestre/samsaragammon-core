@@ -136,3 +136,11 @@ Federico: «es casi imposible que sepas las casillas por numeración; el color e
 Arreglo de paso: en las cintas una captura no se marcaba IMPACT (línea roja) si el Cochino rival estaba en la misma casilla que su Avatar (contaba 2 piezas). Ahora cuenta solo los Avatares rivales. Esto también corrige el diario: antes las ocasiones de comer se quedaban cortas.
 
 «Ver las jugadas» cuenta ahora con nombres y colores: «Bruno se comió a Margot en el amarillo», «Whitman fue al rojo junto a Rufus». Las partidas guardadas antes de este cambio siguen con la línea antigua.
+
+## 7. Hoy frente a como sueles jugar; secuencias (23 dic 2026)
+
+- **Hoy / Sueles:** El cazador y El superviviente muestran una tablita «Hoy · Sueles» cuando hay al menos 3 decisiones comparables en esta partida y 3 en las anteriores. Es la puerta de la Transformación.
+- **Cautela de lectura:** formar menos parejas con fichas en Mara no significa arriesgarse; puede ser reconstruir la formación. El texto ahora pregunta en vez de concluir.
+- **Estrategia natural observada por Federico (Bruno):** regresar de Mara → pegarse a otro Avatar para no ser comido → esperar el lance que coincide con la cueva → entrar → consolidar la tribu emparejada. Ir solo a una casilla suele acabar en captura. Jugando rápido no se consulta al Buda Azul: la Big Head School vale después de jugar.
+- **Indicadores pendientes (secuencias, no jugadas sueltas):** Reagrupamiento (lances desde que vuelves de Mara hasta quedar protegido), Exposición (cuánto tiempo quedan solos tus Avatares), Consolidación (veces que reúnes y proteges Avatares en tu destino), Aprendizaje (si bajan las capturas recibidas con la experiencia). Para medirlos hace falta registrar, cada turno, dónde está y con quién cada Avatar propio — el diario actual guarda la jugada, no la foto completa.
+- No añadir más cartas todavía: seguir jugando y observar.

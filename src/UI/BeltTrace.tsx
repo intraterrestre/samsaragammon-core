@@ -102,6 +102,33 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       chose: choseWord(e),
     });
   };
+  // 23 dic 2026 — «cuando juegas hoy» frente a «cómo sueles jugar».
+  const split = (r: Rate) => {
+    const today = r.evidence.filter((x) => x.game === currentIdx);
+    const before = r.evidence.filter((x) => x.game !== currentIdx);
+    const pc = (l: Evidence[]) => Math.round((l.filter((x) => x.hit).length / Math.max(1, l.length)) * 100);
+    return { t: today.length, b: before.length, tp: pc(today), bp: pc(before) };
+  };
+  const todayVsBefore = (rows: { label: string; r: Rate }[]) => {
+    const xs = rows.map((x) => ({ ...x, s: split(x.r) }));
+    if (!xs.some((x) => x.s.t >= MIN_SAMPLE && x.s.b >= MIN_SAMPLE)) return null;
+    return (
+      <table className="btTvB">
+        <thead>
+          <tr><th /><th>{t("mirror.today")}</th><th>{t("mirror.usually")}</th></tr>
+        </thead>
+        <tbody>
+          {xs.map((x) => (
+            <tr key={x.label}>
+              <td>{x.label}</td>
+              <td>{x.s.t >= MIN_SAMPLE ? `${x.s.tp} %` : "—"}</td>
+              <td>{x.s.b >= MIN_SAMPLE ? `${x.s.bp} %` : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  };
   const proof = (list: Evidence[]) =>
     list.length ? (
       <details className="btProof">
@@ -149,6 +176,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
         <>
           {stage(R.hunter)}
           <p>{t("mirror.hunter.line", { taken: R.hunter.taken, of: R.hunter.of, pct: R.hunter.pct })}</p>
+          {todayVsBefore([{ label: t("mirror.tvb.ate"), r: R.hunter }])}
           <p className="btAsk">{huntAsk(R.hunter)}</p>
           {proof(R.hunter.evidence)}
         </>
@@ -162,7 +190,12 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       body: (
         <>
           {stage({ ...sv.withMara, of: Math.min(sv.withMara.of, sv.whole.of), evidence: [] })}
+          <p className="btSub">{t("mirror.survivor.n", { a: sv.withMara.of, b: sv.whole.of })}</p>
           <p>{t("mirror.survivor.line", { a: sv.withMara.pct, b: sv.whole.pct })}</p>
+          {todayVsBefore([
+            { label: t("mirror.tvb.mara"), r: sv.withMara },
+            { label: t("mirror.tvb.whole"), r: sv.whole },
+          ])}
           <p className="btAsk">{t(svDiff >= 20 ? "mirror.survivor.more" : svDiff <= -20 ? "mirror.survivor.less" : "mirror.survivor.same")}</p>
           {proof([...sv.withMara.evidence, ...sv.whole.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
         </>
@@ -293,6 +326,11 @@ const CSS = `
 .btSplit > div { flex: 1; text-align: center; padding: 8px 4px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; }
 .btSplit b { display: block; font-size: 26px; color: #fff; }
 .btSplit span { font-size: 12px; color: rgba(255,255,255,.7); }
+.btSub { margin: -4px 0 6px; font-size: 12px; color: rgba(255,255,255,.55); }
+.btTvB { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 13px; }
+.btTvB th { font-weight: 600; color: #e8c96a; text-align: center; padding: 3px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.btTvB td { padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.1); text-align: center; color: #fff; }
+.btTvB td:first-child { text-align: left; color: rgba(255,255,255,.75); }
 .btProof { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.8); }
 .btProof summary { cursor: pointer; color: #e8c96a; font-size: 13px; letter-spacing: .04em; }
 .btProof ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow-y: auto; }
