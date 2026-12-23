@@ -63,6 +63,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const spoken = [
     calm(t(K("kicker"))),
     calm(t(K("title"))),
+    t("belt.youAre", { name: t(K("name")) }),
     t(K("win")),
     t("beltWin.pairTip").replace("🛡️", "").trim(),
     t(K("capture")),
@@ -205,6 +206,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           <div className="biCard" onClick={(e) => e.stopPropagation()}>
             <div className="biKicker">{t(K("kicker"))}</div>
             <h2 className="biTitle">{t(K("title"))}</h2>
+            <p className="biYouAre">{t("belt.youAre", { name: t(K("name")) })}</p>
             <ul className="biList">
               <li>{t(K("win"))}</li>
               {/* 23 dic 2026 — Federico: la clave estratégica, destacada, para que
@@ -268,6 +270,7 @@ const CSS = `
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .05em; }
 .biPigHint { border-style: solid; border-color: rgba(255,170,190,.8); color: #ffd6e0; background: rgba(30,10,16,.88); }
 .biZombie .biBolt { position: static; display: block; margin: 0 auto 6px; font-size: 54px; line-height: 1; transform: none; animation: none; }
+.biYouAre { margin: -4px 0 12px; text-align: center; font-size: 17px; font-weight: 700; color: #ffd75a; letter-spacing: .04em; }
 .biZList { list-style: none; margin: 10px 0 14px; padding: 0; text-align: left; }
 .biZList li { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; font-size: 16px; line-height: 1.35; color: #f2e8d4; }
 .biZList li span { flex: 0 0 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.6); border: 2px solid rgba(255,255,255,.35); display: grid; place-items: center; font-size: 19px; }

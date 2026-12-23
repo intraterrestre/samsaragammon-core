@@ -1196,9 +1196,13 @@ style={{
     transform: isAvatarSelected
       ? "scale(1.12) translateY(-4px)"
       : "translateY(-1px)",
+    // 23 dic 2026 — Federico jugaba con Margot creyendo ser Bruno: en las
+    // cintas tus Avatares (Blancas) llevan un halo dorado.
     filter: isAvatarSelected
       ? "drop-shadow(0 0 8px rgba(255,255,255,0.5))"
-      : "none",
+      : state.belts && player === "P1"
+        ? "drop-shadow(0 0 4px rgba(255,205,70,0.95)) drop-shadow(0 0 9px rgba(255,205,70,0.55))"
+        : "none",
   }}
 />
       {/* 3 oct 2026 — el loto 🪷 marca al Avatar consolidado
