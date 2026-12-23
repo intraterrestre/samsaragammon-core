@@ -48,18 +48,23 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   // ver las jugadas): las dos cifras cuadran en toda la pantalla.
   const ops = Math.max(ins.opportunities, ins.capturesMade);
 
+  // 23 dic 2026 — cada reino tiene su propio espejo. En la cinta de Bruno
+  // (supervivencia) nada de «¿compasión… o miedo?»: frases físicas, sin
+  // preguntas que pidan reflexión.
+  const survival = ins.belt === "bruno";
+  const askKey = (k: string) => (survival ? `survive.${k}` : `trace.ask.${k}`) as MessageKey;
   // ---- La revelación (siempre abierta): la observación más llamativa y verdadera.
   let reveal: { line: string; ask: string };
   if (ops >= 2) {
     const r = ins.capturesMade / ops;
     reveal = {
       line: t("trace.rev.ops", { o: ops, m: ins.capturesMade }),
-      ask: t(r < 0.4 ? "trace.ask.mercy" : r >= 0.75 ? "trace.ask.hunger" : "trace.ask.calc"),
+      ask: t(askKey(r < 0.4 ? "mercy" : r >= 0.75 ? "hunger" : "calc")),
     };
   } else if (ins.timesCaptured >= 4) {
-    reveal = { line: t("trace.rev.mara", { n: ins.timesCaptured }), ask: t("trace.ask.brave") };
+    reveal = { line: t("trace.rev.mara", { n: ins.timesCaptured }), ask: t(askKey("brave")) };
   } else {
-    reveal = { line: t("trace.rev.trade", { m: ins.capturesMade, n: ins.timesCaptured }), ask: t("trace.ask.who") };
+    reveal = { line: t("trace.rev.trade", { m: ins.capturesMade, n: ins.timesCaptured }), ask: t(askKey("who")) };
   }
 
   // ---- Cartas.
@@ -149,8 +154,14 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       </p>
     );
   };
-  const huntAsk = (r: Rate) => t(r.pct < 35 ? "trace.ask.mercy" : r.pct > 70 ? "trace.ask.hunger" : "trace.ask.calc");
   const sv = R.survivor;
+  const huntAsk = (r: Rate) => t(askKey(r.pct < 35 ? "mercy" : r.pct > 70 ? "hunger" : "calc"));
+  // Síntesis de supervivencia (solo con lo de HOY): ganaste, casi sin comer
+  // pudiendo, y juntándote siempre que pudiste.
+  const hT = split(R.hunter);
+  const jT = split(sv.all);
+  const tribeLine =
+    survival && won && hT.t >= MIN_SAMPLE && hT.tp <= 20 && jT.t >= MIN_SAMPLE && jT.tp >= 75 ? t("survive.tribe") : null;
   const ct = R.contradiction;
   const ctDiff = ct.behind.pct - ct.ahead.pct;
   const d = ins.decisive;
@@ -197,6 +208,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
             </div>
           )}
           {todayVsBefore([{ label: t("mirror.tvb.joined"), r: sv.all }])}
+          {tribeLine && <p className="btAsk">{tribeLine}</p>}
           {proof(sv.all.evidence)}
         </>
       ),
@@ -319,6 +331,7 @@ const CSS = `
 .btLock { font-size: 15px; }
 .btCard .whatNowTimeTitle { display: none; }
 .btCard .whatNowTraceGrid { margin-bottom: 0; }
+.btCard .whatNowTimeNotes { margin: 10px 0 0; }
 .btCard .whatNowTimeNote:empty, .btCard .whatNowTraceGrid:empty { display: none; }
 .btStage { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); }
 .btStage--trend { color: #9fd3ff; } .btStage--pattern { color: #e8c96a; } .btStage--change { color: #ff9f7a; }

@@ -100,8 +100,9 @@ export function computeReadings(diaries: DiaryEntry[][], destRealm?: string): Re
       // 23 dic 2026 — Federico: «debo enfocarme en si logro unirme dentro de
       // mi reino o fuera». Todo depende del dado; lo que cuenta es juntarse.
       all: rate(all, shieldChoice, paired),
-      pairsIn: all.filter((x) => x.e.chose === "pair" && x.e.to && x.e.to === destRealm).length,
-      pairsOut: all.filter((x) => x.e.chose === "pair" && x.e.to && x.e.to !== destRealm).length,
+      // Solo parejas elegidas pudiendo otra cosa, para que cuadre con el % de arriba.
+      pairsIn: all.filter((x) => shieldChoice(x.e) && x.e.chose === "pair" && x.e.to && x.e.to === destRealm).length,
+      pairsOut: all.filter((x) => shieldChoice(x.e) && x.e.chose === "pair" && x.e.to && x.e.to !== destRealm).length,
     },
     contradiction: {
       ahead: rate(all, (e) => huntChoice(e) && e.me > e.rival, ate),
