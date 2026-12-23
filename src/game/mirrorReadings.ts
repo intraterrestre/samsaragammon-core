@@ -78,7 +78,7 @@ function rate(list: Evidence[], pool: (e: DiaryEntry) => boolean, hit: (e: Diary
 
 export type Readings = {
   hunter: Rate; // ¿comes cuando podrías hacer otra cosa?
-  survivor: { withMara: Rate; whole: Rate }; // ¿proteges más con fichas en Mara?
+  survivor: { withMara: Rate; whole: Rate; all: Rate; pairsIn: number; pairsOut: number }; // ¿te juntas? ¿dónde?
   contradiction: { ahead: Rate; behind: Rate }; // ¿comes distinto ganando que perdiendo?
   games: number;
 };
@@ -87,7 +87,7 @@ export type Readings = {
  * Lecturas a partir de los diarios disponibles (la partida actual y las
  * guardadas en este navegador). `games` = cuántas partidas aportan datos.
  */
-export function computeReadings(diaries: DiaryEntry[][]): Readings {
+export function computeReadings(diaries: DiaryEntry[][], destRealm?: string): Readings {
   const all: Evidence[] = [];
   diaries.forEach((d, i) => d.forEach((e) => all.push({ game: i + 1, e })));
   const ate = (e: DiaryEntry) => e.chose === "capture";
@@ -97,6 +97,11 @@ export function computeReadings(diaries: DiaryEntry[][]): Readings {
     survivor: {
       withMara: rate(all, (e) => shieldChoice(e) && e.mara > 0, paired),
       whole: rate(all, (e) => shieldChoice(e) && e.mara === 0, paired),
+      // 23 dic 2026 — Federico: «debo enfocarme en si logro unirme dentro de
+      // mi reino o fuera». Todo depende del dado; lo que cuenta es juntarse.
+      all: rate(all, shieldChoice, paired),
+      pairsIn: all.filter((x) => x.e.chose === "pair" && x.e.to && x.e.to === destRealm).length,
+      pairsOut: all.filter((x) => x.e.chose === "pair" && x.e.to && x.e.to !== destRealm).length,
     },
     contradiction: {
       ahead: rate(all, (e) => huntChoice(e) && e.me > e.rival, ate),

@@ -47,3 +47,18 @@ describe("el espejo madura", () => {
     expect(rollRichness(E({ opts: { n: 0, cap: 0, pair: 0, alone: 0, rayo: 0 } }))).toBe(0);
   });
 });
+
+describe("el superviviente: juntarse, dentro o fuera", () => {
+  it("cuenta parejas dentro del destino y por el camino", () => {
+    const d = [
+      E({ r: 1, chose: "pair", to: "hungry_ghost" }),
+      E({ r: 2, chose: "pair", to: "animals" }),
+      E({ r: 3, chose: "alone", to: "animals" }),
+      E({ r: 4, chose: "pair", to: "hungry_ghost" }),
+    ];
+    const R = computeReadings([d], "hungry_ghost");
+    expect(R.survivor.all).toMatchObject({ taken: 3, of: 4 });
+    expect(R.survivor.pairsIn).toBe(2);
+    expect(R.survivor.pairsOut).toBe(1);
+  });
+});

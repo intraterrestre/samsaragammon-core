@@ -67,7 +67,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   // esta partida y las guardadas en este navegador (sin repetir ninguna).
   const saved = loadFinalVestigia().filter((v) => v.insight?.diary?.length && v.gameId !== fv.gameId);
   const sources = [...saved.map((v) => ({ id: v.gameId, d: v.insight!.diary! })), { id: fv.gameId, d: ins.diary ?? [] }];
-  const R = computeReadings(sources.map((x) => x.d));
+  const R = computeReadings(sources.map((x) => x.d), BELT_COLOR[ins.belt]?.replace("realmColor.", ""));
   const currentIdx = sources.length; // índice (1-based) de esta partida en las pruebas
   const where = (ev: Evidence) => (ev.game === currentIdx ? t("mirror.here") : t("mirror.before"));
   const choseWord = (e: DiaryEntry) => t(`mirror.chose.${e.chose}` as MessageKey);
@@ -152,7 +152,6 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   const huntAsk = (r: Rate) => t(r.pct < 35 ? "trace.ask.mercy" : r.pct > 70 ? "trace.ask.hunger" : "trace.ask.calc");
   const sv = R.survivor;
   const ct = R.contradiction;
-  const svDiff = sv.withMara.pct - sv.whole.pct;
   const ctDiff = ct.behind.pct - ct.ahead.pct;
   const d = ins.decisive;
   const decisiveText =
@@ -185,19 +184,20 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
     {
       key: "survivor",
       title: t("mirror.survivor"),
-      open: sv.withMara.of >= MIN_SAMPLE && sv.whole.of >= MIN_SAMPLE,
-      cond: need(Math.min(sv.withMara.of, sv.whole.of)),
+      open: sv.all.of >= MIN_SAMPLE,
+      cond: need(sv.all.of),
       body: (
         <>
-          {stage({ ...sv.withMara, of: Math.min(sv.withMara.of, sv.whole.of), evidence: [] })}
-          <p className="btSub">{t("mirror.survivor.n", { a: sv.withMara.of, b: sv.whole.of })}</p>
-          <p>{t("mirror.survivor.line", { a: sv.withMara.pct, b: sv.whole.pct })}</p>
-          {todayVsBefore([
-            { label: t("mirror.tvb.mara"), r: sv.withMara },
-            { label: t("mirror.tvb.whole"), r: sv.whole },
-          ])}
-          <p className="btAsk">{t(svDiff >= 20 ? "mirror.survivor.more" : svDiff <= -20 ? "mirror.survivor.less" : "mirror.survivor.same")}</p>
-          {proof([...sv.withMara.evidence, ...sv.whole.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
+          {stage(sv.all)}
+          <p>{t("mirror.survivor.joined", { taken: sv.all.taken, of: sv.all.of, pct: sv.all.pct })}</p>
+          {sv.pairsIn + sv.pairsOut > 0 && (
+            <div className="btSplit">
+              <div><b>{sv.pairsIn}</b><span>{t("mirror.survivor.in", { color })}</span></div>
+              <div><b>{sv.pairsOut}</b><span>{t("mirror.survivor.out", { color })}</span></div>
+            </div>
+          )}
+          {todayVsBefore([{ label: t("mirror.tvb.joined"), r: sv.all }])}
+          {proof(sv.all.evidence)}
         </>
       ),
     },
