@@ -163,3 +163,9 @@ Al llegar a **Uthingo** se reúnen los seis espejos y se contempla toda la traye
 Técnica: **un único Diario de Decisiones** para todos los niveles (`decisionDiary.ts`), con lecturas distintas según la cinta (`mirrorReadings.ts` por cinta). Se aprovecha el motor sin multiplicar código.
 
 Reglas: primero vivir la experiencia, después comprenderla. La filosofía no debe interrumpir el juego; debe aparecer como consecuencia de haberlo jugado.
+
+## 9. Pendientes anotados (23 dic 2026, cierre de la cinta de Bruno)
+
+- **Ritmo de pensamiento también para el derrotado:** hoy la carta se abre al ganar la cinta. Quien pierde quizá tenga más interés en comprender cómo jugó. Revisar la condición de apertura.
+- La cinta de Bruno queda así por ahora: transmite supervivencia, tensión y aprendizaje. No tocar más.
+- Siguiente gran pregunta: ¿qué experiencia completamente diferente nos espera con Margot? Que sea la propia partida la que diga qué debe medir su espejo.
