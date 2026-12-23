@@ -144,3 +144,11 @@ Arreglo de paso: en las cintas una captura no se marcaba IMPACT (línea roja) si
 - **Estrategia natural observada por Federico (Bruno):** regresar de Mara → pegarse a otro Avatar para no ser comido → esperar el lance que coincide con la cueva → entrar → consolidar la tribu emparejada. Ir solo a una casilla suele acabar en captura. Jugando rápido no se consulta al Buda Azul: la Big Head School vale después de jugar.
 - **Indicadores pendientes (secuencias, no jugadas sueltas):** Reagrupamiento (lances desde que vuelves de Mara hasta quedar protegido), Exposición (cuánto tiempo quedan solos tus Avatares), Consolidación (veces que reúnes y proteges Avatares en tu destino), Aprendizaje (si bajan las capturas recibidas con la experiencia). Para medirlos hace falta registrar, cada turno, dónde está y con quién cada Avatar propio — el diario actual guarda la jugada, no la foto completa.
 - No añadir más cartas todavía: seguir jugando y observar.
+
+## 8. Principio: cada reino tiene su propio espejo (23 dic 2026)
+
+Federico: «es el reino de la supervivencia y efectivamente así se siente… es correr para comer o ser comido». Acordado: el espejo de cada cinta habla el idioma de su reino.
+
+- **Bruno (Fantasmas Hambrientos, negro):** supervivencia. Preguntas simples y físicas: ¿te juntaste?, ¿llegaste a casa?, ¿comiste o te comieron? Nada que pida reflexión durante la partida.
+- **Margot (Infierno, morado):** por explorar — quizá el dolor, la paciencia.
+- **Cintas más altas:** las lecturas finas (Contradicción, Transformación, Coherencia) encajan mejor cuando el jugador ya no corre solo para sobrevivir.
