@@ -2469,8 +2469,10 @@ React.useEffect(() => {
   // ya tenía 5 en Humans, el cruce de whitmanEntered (false→true) es lo
   // que arma el disparo en ese momento, aunque el count no haya
   // cambiado en ese render.
-  const p1At5 = whitmanEntered && p1NearWin === 5;
-  const p2At5 = whitmanEntered && p2NearWin === 5;
+  // 23 dic 2026 — cintas: el 5/6 son los Avatares en su destino (Federico:
+  // «cuando metí 5 en morado no hizo la prefiesta… falta uno más y todo el circo»).
+  const p1At5 = state.belts ? presenceProgress(state, "P1") === 5 : whitmanEntered && p1NearWin === 5;
+  const p2At5 = state.belts ? presenceProgress(state, "P2") === 5 : whitmanEntered && p2NearWin === 5;
 
   const reached: PlayerId | null =
     p1At5 && !prevNearWinRef.current.P1
@@ -2482,6 +2484,21 @@ React.useEffect(() => {
   // ceremonia pausaba el juego esperando que se tocara «el Avatar que falta»
   // calculado con lotos en Humanos, imposible en la cinta negra: la partida
   // se quedaba congelada (Federico, 20 dic). El 5/6 lo anuncia el Rayo.
+  // Cintas: el circo sin la ceremonia que pausa (la que congelaba): scratch
+  // del DJ, Buda DJ, mural destapado y «SOLO FALTA UNO» en grande. Si eres tú
+  // y tienes el Rayo, ya lo anuncia su cartel.
+  if (reached && state.belts && !(reached !== botPlayer && lightningAvailable(state, reached))) {
+    const djFirst = !djShownForRef.current.has(reached);
+    djShownForRef.current.add(reached);
+    setNirvanaMuralRevealed(true);
+    if (djFirst) playDjScratch();
+    const name = state.belts[reached]?.belt ?? "";
+    fireDharmaEvent(
+      t("nearWin.oneMore", { color: name.charAt(0).toUpperCase() + name.slice(1) }).toUpperCase(),
+      true,
+      djFirst
+    );
+  }
   if (reached && !state.belts) {
     const djFirst = !djShownForRef.current.has(reached);
     djShownForRef.current.add(reached);
@@ -2532,7 +2549,7 @@ React.useEffect(() => {
   }
 
   prevNearWinRef.current = { P1: p1At5, P2: p2At5 };
-}, [p1NearWin, p2NearWin, whitmanEntered, fireDharmaEvent]);
+}, [p1NearWin, p2NearWin, whitmanEntered, fireDharmaEvent, state, botPlayer]);
 
 // v55 (17 agosto 2026) — pedido de Federico: cuando un jugador COMPLETA
 // la formación física (6/6 fichas en Humans — mismo p1NearWin/p2NearWin

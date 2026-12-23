@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
 import type { GameState } from "../game/types";
 import { beltOf, presenceProgress } from "../game/belts/belts";
+import { REALM_PIECE_ORDER, type RealmPieceKind } from "../game/types";
 import { useNarration } from "./narrator";
 import { playThunder } from "./thunder";
 import boltImg from "../assets/rayo.webp";
@@ -68,6 +69,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t("beltWin.pairTip").replace("🛡️", "").trim(),
     t(K("capture")),
     t(K("venom")),
+    ...(belt === "margot" ? [t("belt.margot.how")] : []),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
     ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
@@ -112,6 +114,17 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   );
 
   if (!known) return null;
+  const me = beltOf(state, "P1");
+  const curSel = state.selectedPiece.P1 as string;
+  const avatarChosen = REALM_PIECE_ORDER.includes(curSel as RealmPieceKind);
+  const twoStep =
+    me && me.venoms.length > 1 && state.turn === "P1" && state.phase === "rolled" && !pigForcedName
+      ? avatarChosen && !state.selectedVenom.P1
+        ? t("belt.step.venom")
+        : !avatarChosen
+          ? t("belt.step.avatar")
+          : null
+      : null;
   const pig = pigImpulse;
   const w = presenceProgress(state, "P1");
   const b = presenceProgress(state, "P2");
@@ -195,6 +208,11 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           {t("belt.bruno.rayoBtn")}
         </button>
       )}
+      {/* 23 dic 2026 — cintas con dos Venenos (Margot): Federico se quedó
+          sin saber qué hacer. Dos pasos: Avatar y luego Veneno. */}
+      {!open && !calling && !zombie && !state.winner && twoStep && (
+        <div className="biRayoHint biPigHint">{twoStep}</div>
+      )}
       {!open && !calling && !state.winner && pigForcedName && (
         <div className="biRayoHint biPigHint">{t("belt.pigForced", { name: pigForcedName })}</div>
       )}
@@ -214,6 +232,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li className="biKey">{t("beltWin.pairTip")}</li>
               <li>{t(K("capture"))}</li>
               <li>{t(K("venom"))}</li>
+              {belt === "margot" && <li>{t("belt.margot.how")}</li>}
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
               {rivalBruno && (
