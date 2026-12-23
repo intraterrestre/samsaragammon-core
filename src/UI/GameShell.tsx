@@ -2903,7 +2903,7 @@ return (
 })()}
 
 {buddhaStill && !showWatcher && (
-  <div className="watcherOverlay">
+  <div className="watcherOverlay watcherOverlay--still">
     <img
       src={buddhaStill === "ohno" ? buddhaOhNoStill : buddhaWatchingStill}
       alt=""

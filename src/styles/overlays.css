@@ -102,7 +102,12 @@
   z-index: 1000000;
   pointer-events: none;
   text-align: center;
-  animation: watcherPop 1.8s ease-out forwards;
+  /* 23 dic 2026 — la animación desvanecía el meme a los 1,8 s aunque el
+     vídeo de Jesús FBI dura 4,1 s: ahora dura lo mismo que su temporizador. */
+  animation: watcherPop 4.6s ease-out forwards;
+}
+.watcherOverlay--still {
+  animation-duration: 3s;
 }
 
 .watcherVideo {
@@ -117,7 +122,7 @@
    de ~5 s, así que dura más y se limita por alto para que quepa en el
    móvil apaisado. */
 .watcherOverlay--buddha {
-  animation-duration: 5.3s;
+  animation-duration: 5.5s;
 }
 .watcherVideo--buddha {
   width: auto;
