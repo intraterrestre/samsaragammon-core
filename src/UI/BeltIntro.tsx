@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
+import type { MessageKey } from "../i18n";
 import type { GameState } from "../game/types";
 import { beltOf, presenceProgress } from "../game/belts/belts";
 import { useNarration } from "./narrator";
@@ -36,7 +37,10 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const [closedFor, setClosedFor] = useState<string | null>(null);
   const [reopen, setReopen] = useState(false);
   const gid = state.gameId;
-  const open = belt === "bruno" && ((!hold && closedFor !== gid) || reopen);
+  // 23 dic 2026 — también la cinta de Margot (?cinta=margot-bruno).
+  const known = belt === "bruno" || belt === "margot";
+  const K = (k: string) => `belt.${belt === "margot" ? "margot" : "bruno"}.${k}` as MessageKey;
+  const open = known && ((!hold && closedFor !== gid) || reopen);
   const close = () => {
     setClosedFor(gid);
     setReopen(false);
@@ -47,6 +51,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const rayo = !!beltOf(state, "P1")?.lightning;
   // 22 dic 2026 — rival con otra cinta (Buddha-Margot).
   const rivalMargot = beltOf(state, "P2")?.belt === "margot";
+  const rivalBruno = belt === "margot" && beltOf(state, "P2")?.belt === "bruno";
   // Los textos en mayúsculas (cabecera y título) se pasan a minúsculas para
   // que la voz no los deletree; los nombres propios recuperan su mayúscula.
   const calm = (x: string) =>
@@ -56,15 +61,16 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
       .replace(/^\p{L}/u, (c) => c.toUpperCase())
       .replace(/\b(bruno|avatares|avatars)\b/g, (w) => w[0].toUpperCase() + w.slice(1));
   const spoken = [
-    calm(t("belt.bruno.kicker")),
-    calm(t("belt.bruno.title")),
-    t("belt.bruno.win"),
+    calm(t(K("kicker"))),
+    calm(t(K("title"))),
+    t(K("win")),
     t("beltWin.pairTip").replace("🛡️", "").trim(),
-    t("belt.bruno.capture"),
-    t("belt.bruno.venom"),
+    t(K("capture")),
+    t(K("venom")),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
     ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
+    ...(rivalBruno ? [t("belt.rivalBruno").split("**").join("")] : []),
   ]
     .map((x) => x.replace(/[.\s]*$/, "."))
     .join(" ");
@@ -78,11 +84,11 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   // Justo después del cartel de la cinta, una vez por partida: qué significan
   // ⚔️ 🛡️ ⚠️ sobre cada destino (src/game/moveHints.ts).
   const [zombieSeen, setZombieSeen] = useState<string | null>(null);
-  const zombie = belt === "bruno" && closedFor === gid && zombieSeen !== gid && !open && !state.winner;
+  const zombie = known && closedFor === gid && zombieSeen !== gid && !open && !state.winner;
   const closeZombie = () => setZombieSeen(gid);
   const [calledFor, setCalledFor] = useState<string[]>([]);
   const callKey = `${gid}|${state.turn}`;
-  const calling = lightningOwned && !open && !(belt === "bruno" && closedFor === gid && zombieSeen !== gid) && !state.winner && !calledFor.includes(callKey);
+  const calling = lightningOwned && !open && !(known && closedFor === gid && zombieSeen !== gid) && !state.winner && !calledFor.includes(callKey);
   const showing = open || calling || zombie;
   useEffect(() => {
     onShowingChange?.(showing);
@@ -104,7 +110,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     { source: "lesson" }
   );
 
-  if (belt !== "bruno") return null;
+  if (!known) return null;
   const pig = pigImpulse;
   const w = presenceProgress(state, "P1");
   const b = presenceProgress(state, "P2");
@@ -117,6 +123,8 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           <span className="biDot" />
           {rivalMargot
             ? t("belt.chipVsMargot", { w, b })
+            : rivalBruno
+              ? t("belt.chipVsBruno", { w, b })
             : `${t("belt.bruno.chip")} · ○ ${w}/6 · ● ${b}/6`}
         </button>
       )}
@@ -195,17 +203,24 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
       {open && (
         <div className="biOverlay" onClick={close}>
           <div className="biCard" onClick={(e) => e.stopPropagation()}>
-            <div className="biKicker">{t("belt.bruno.kicker")}</div>
-            <h2 className="biTitle">{t("belt.bruno.title")}</h2>
+            <div className="biKicker">{t(K("kicker"))}</div>
+            <h2 className="biTitle">{t(K("title"))}</h2>
             <ul className="biList">
-              <li>{t("belt.bruno.win")}</li>
+              <li>{t(K("win"))}</li>
               {/* 23 dic 2026 — Federico: la clave estratégica, destacada, para que
                   el novato sepa qué hacer entre tanta información. */}
               <li className="biKey">{t("beltWin.pairTip")}</li>
-              <li>{t("belt.bruno.capture")}</li>
-              <li>{t("belt.bruno.venom")}</li>
+              <li>{t(K("capture"))}</li>
+              <li>{t(K("venom"))}</li>
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
+              {rivalBruno && (
+                <li className="biRival">
+                  {t("belt.rivalBruno")
+                    .split("**")
+                    .map((part, i) => (i % 2 ? <strong key={i} className="biPower">{part}</strong> : part))}
+                </li>
+              )}
               {rivalMargot && (
                 <li className="biRival">
                   {t("belt.rivalMargot")
@@ -215,7 +230,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               )}
             </ul>
             <button type="button" className="biGo" onClick={close}>
-              {t("belt.bruno.go")}
+              {t(K("go"))}
             </button>
           </div>
         </div>

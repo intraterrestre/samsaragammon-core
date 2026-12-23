@@ -592,7 +592,7 @@ useEffect(() => {
       };
       // 20 dic 2026 — Federico: en la cinta negra el reloj sale siempre, 30 s
       // por decisión (?reloj=N lo cambia).
-      const turn = secs("reloj") ?? (q.get("cinta")?.startsWith("bruno") ? 30_000 : null);
+      const turn = secs("reloj") ?? (q.get("cinta")?.startsWith("bruno") || q.get("cinta")?.startsWith("margot") ? 30_000 : null);
       const bhs = secs("relojbhs");
       if (turn === null && bhs === null) return undefined;
       return {
@@ -627,6 +627,8 @@ useEffect(() => {
       // control siguen en las simulaciones (src/dev/sim/belts.sim.test.ts).
       // 22 dic 2026 — ?cinta=bruno-margot: tú Bruno (completo) contra Buddha-Margot.
       if (v === "bruno-margot") return "bruno-margot";
+      // 23 dic 2026 — ?cinta=margot-bruno: tú Margot contra Buddha-Bruno (completo).
+      if (v === "margot-bruno") return "margot-bruno";
       return v && v.startsWith("bruno") ? "bruno" : null;
     } catch {
       return null;
@@ -636,7 +638,8 @@ useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
     const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
     const rival = beltMode === "bruno-margot" ? BELTS.margot : prof;
-    dispatchBase({ type: "SET_BELT_GAME", profiles: { P1: prof, P2: rival } } as never);
+    const profiles = beltMode === "margot-bruno" ? { P1: BELTS.margot, P2: prof } : { P1: prof, P2: rival };
+    dispatchBase({ type: "SET_BELT_GAME", profiles } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
   // 3 oct 2026 — el reducer necesita saber si la partida es de tutorial
