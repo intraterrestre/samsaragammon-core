@@ -136,6 +136,15 @@ import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 // reducer ni ninguna regla — solo lee game/Vestigium.ts, que ya es la
 // única fuente de verdad para esto (ver ese archivo).
 import { buildFinalVestigium, saveFinalVestigium } from "../game/Vestigium";
+import {
+  beltWinsBefore,
+  emptyInsight,
+  gamesCompletedBefore,
+  pickDecisive,
+  recordGameCompleted,
+  type GameInsight,
+} from "../game/insight";
+import { presenceProgress } from "../game/belts/belts";
 import { useTimeKeeper } from "../game/time/useTimeKeeper";
 import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
@@ -2625,6 +2634,69 @@ const time = useTimeKeeper({
   },
 });
 
+// 23 dic 2026 — «el espejo que se va aclarando» (src/game/insight.ts): se
+// mide durante la partida, solo para quien mira (el humano), solo en cintas.
+const insightSide: PlayerId | null = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : null);
+const insightRef = React.useRef<{ gid: string; data: GameInsight } | null>(null);
+const insightSeenTurnRef = React.useRef<number>(-1);
+const insightLastMoveRef = React.useRef(state.lastMove);
+const insightPresenceRef = React.useRef<{ P1: number; P2: number }>({ P1: 0, P2: 0 });
+const insightMaraRef = React.useRef<boolean[]>([]);
+if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
+  insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
+  insightSeenTurnRef.current = -1;
+  insightLastMoveRef.current = state.lastMove;
+}
+React.useEffect(() => {
+  const ins = insightRef.current?.data;
+  if (!ins || !insightSide || !state.belts) return;
+  const me = insightSide;
+  const rival: PlayerId = me === "P1" ? "P2" : "P1";
+  // Ocasiones de comer: una por turno propio con los dados tirados.
+  if (state.phase === "rolled" && state.turn === me && insightSeenTurnRef.current !== state.turnIndex) {
+    insightSeenTurnRef.current = state.turnIndex;
+    if (getAllLegalMoves(state, me).some((m) => m.option.meaning === "IMPACT")) ins.opportunities++;
+  }
+  // Fichas propias que caen en Mara.
+  const myAvatars = Object.values(state.realmPieces[me] ?? {}) as (RealmPieceState | undefined)[];
+  const nowInMara = myAvatars.map((p) => !!p?.inLimbo);
+  nowInMara.forEach((v, i) => {
+    if (v && insightMaraRef.current[i] === false) ins.timesCaptured++;
+  });
+  insightMaraRef.current = nowInMara;
+  // Jugadas.
+  const m = state.lastMove;
+  const prev = insightPresenceRef.current;
+  const now = { P1: presenceProgress(state, "P1"), P2: presenceProgress(state, "P2") };
+  if (m && m !== insightLastMoveRef.current) {
+    insightLastMoveRef.current = m;
+    const avatarName = (k?: string | null) => (k && REALM_AVATAR_NAME[k as RealmPieceKind]) || "";
+    if (m.player === me) {
+      ins.moves++;
+      if (m.venomUsed) ins.venoms[m.venomUsed] = (ins.venoms[m.venomUsed] ?? 0) + 1;
+      if (m.pieceKind === "pig" && state.belts[me]?.lightning) ins.rayos++;
+      if (m.didCapture) {
+        ins.capturesMade++;
+        if (prev[rival] >= 5 && now[rival] < 5)
+          ins.decisive = pickDecisive(ins.decisive, { kind: "brokeFive", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
+        else if (ins.capturesMade === 1)
+          ins.decisive = pickDecisive(ins.decisive, { kind: "firstCapture", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
+      }
+      // ¿Quedó algún Avatar propio solo en su casilla?
+      const onBoard = myAvatars.filter((p) => p && !p.inLimbo);
+      const count = new Map<number, number>();
+      onBoard.forEach((p) => count.set(p!.pos, (count.get(p!.pos) ?? 0) + 1));
+      if (onBoard.some((p) => (count.get(p!.pos) ?? 0) < 2)) ins.loneMoves++;
+    } else if (m.didCapture && prev[me] >= 5 && now[me] < 5) {
+      ins.decisive = pickDecisive(ins.decisive, { kind: "wasBroken", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
+    }
+  }
+  insightPresenceRef.current = now;
+  if (state.winner === me && ins.rayos > 0)
+    ins.decisive = pickDecisive(ins.decisive, { kind: "rayoWin", roll: state.globalRollCount });
+  ins.presence = now[me];
+});
+
 // v68 (27 agosto 2026) — FinalVestigium para el menú WHAT NOW? (ver
 // VictoryScreen.tsx/WhatNowScreen.tsx). Se calcula al aparecer el ganador
 // y se guarda en localStorage una sola vez por partida.
@@ -2637,7 +2709,16 @@ const traceViewer: PlayerId | null = state.winner
   : null;
 const finalVestigium = React.useMemo(() => {
   if (!state.winner || !traceViewer) return null;
-  return buildFinalVestigium(state, traceViewer, time.traceOf(traceViewer));
+  const cur = insightRef.current;
+  const ins = state.belts && cur && cur.gid === state.gameId ? cur.data : null;
+  const extra = ins
+    ? {
+        insight: { ...ins, presence: presenceProgress(state, traceViewer) },
+        gameNumber: gamesCompletedBefore() + 1,
+        beltWins: beltWinsBefore(ins.belt) + (state.winner === traceViewer ? 1 : 0),
+      }
+    : null;
+  return buildFinalVestigium(state, traceViewer, time.traceOf(traceViewer), extra);
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [state.winner, traceViewer]);
 const rivalTimeTrace = React.useMemo(() => {
@@ -2652,6 +2733,7 @@ React.useEffect(() => {
   if (savedFinalVestigiumGameIdRef.current === finalVestigium.gameId) return;
   saveFinalVestigium(finalVestigium);
   savedFinalVestigiumGameIdRef.current = finalVestigium.gameId;
+  recordGameCompleted(finalVestigium.insight?.belt ?? null, finalVestigium.result === "nirvano");
 }, [finalVestigium]);
 // 20 nov 2026 — el cartel "Chat Fandango te llama" suena con su siseo
 // primero; la voz espera a que termine (ver narrationDelayMs abajo).

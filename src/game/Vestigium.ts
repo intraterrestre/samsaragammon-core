@@ -16,6 +16,7 @@
 //     YOUR TRACE" en el cartel de cierre).
 import type { GameState, PlayerId } from "./types";
 import type { TimeTrace } from "./time/timeTrace";
+import type { GameInsight } from "./insight";
 import { countNirvanaFormationProgress } from "./victory/nirvana";
 
 /* =========================================================
@@ -98,6 +99,11 @@ export type FinalVestigium = {
   // los Vestigium guardados antes no la tienen, y solo existe si este
   // dispositivo midió a ese jugador.
   time?: TimeTrace;
+  // 23 dic 2026 — «el espejo que se va aclarando» (src/game/insight.ts).
+  // Solo en partidas de cintas. gameNumber/beltWins cuentan esta partida.
+  insight?: GameInsight;
+  gameNumber?: number;
+  beltWins?: number;
 };
 
 // Construye el FinalVestigium de UN jugador a partir del estado real
@@ -107,10 +113,12 @@ export type FinalVestigium = {
 export function buildFinalVestigium(
   state: GameState,
   playerId: PlayerId,
-  time?: TimeTrace | null
+  time?: TimeTrace | null,
+  extra?: { insight: GameInsight; gameNumber: number; beltWins: number } | null
 ): FinalVestigium {
   return {
     ...(time ? { time } : {}),
+    ...(extra ? extra : {}),
     version: 1,
     gameId: state.gameId,
     playerId,
