@@ -55,7 +55,7 @@ import type { MoveOption, PieceKind, PlayerId, RealmPieceKind, RealmPieceState }
 import { REALM_PIECE_ORDER } from "../game/types";
 import bigHeadWhite from "../assets/master/bighead-school/bighead-school-white.png";
 import bigHeadBlack from "../assets/master/bighead-school/bighead-school-black.png";
-import { chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
+import { exposedAvatars, chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
   botProposeTrade, botWantsSnakeBet, type BotLevel } from "../game/bot/buddhaBot";
 import { AVATAR_ORDER } from "../game/historicalClock";
 import { ACTOR_PROFILES } from "../game/actors/actorProfiles";
@@ -1646,13 +1646,30 @@ const toggleAutoRoll = () =>
     return !v;
   });
 autoRollRef.current = autoRoll;
+// 25 dic 2026 — Federico: «arranca a tirar y luego se detiene». Dos causas:
+// (1) si la tirada no se aceptaba (algo encima en ese instante), el
+// temporizador no volvía a intentarlo porque nada cambiaba; ahora reintenta
+// cada 2,5 s mientras sigas en tu turno sin tirar. (2) Sin jugada posible
+// el juego esperaba que pulsaras «pasar»; con la tirada automática pasa
+// solo, después de dejarte ver el aviso.
+const [autoRetry, setAutoRetry] = React.useState(0);
 React.useEffect(() => {
   if (!autoRoll || !humanSide || state.winner || botPaused || diceRolling) return;
   if (state.turn !== humanSide || state.phase !== "idle") return;
   const id = window.setTimeout(() => handleRollWithPopup(), 900);
+  const retry = window.setTimeout(() => setAutoRetry((n) => n + 1), 3400);
+  return () => {
+    window.clearTimeout(id);
+    window.clearTimeout(retry);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [autoRoll, humanSide, state.turn, state.phase, state.turnIndex, state.winner, botPaused, diceRolling, autoRetry]);
+React.useEffect(() => {
+  if (!autoRoll || !noLegalMove || !onPass || !humanSide || state.turn !== humanSide) return;
+  const id = window.setTimeout(() => onPass(), 1800);
   return () => window.clearTimeout(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [autoRoll, humanSide, state.turn, state.phase, state.turnIndex, state.winner, botPaused, diceRolling]);
+}, [autoRoll, noLegalMove, state.turnIndex, state.turn]);
 
 React.useEffect(() => {
   if (!isBotTurn || botPaused || !onBotAct || !botPlayer) return;
@@ -2698,6 +2715,10 @@ React.useEffect(() => {
       rival: presenceProgress(state, me === "P1" ? "P2" : "P1"),
       mara: Object.values(state.realmPieces[me] ?? {}).filter((q) => (q as RealmPieceState | undefined)?.inLimbo).length,
       asked: false,
+      // 25 dic 2026 — para la carta «tus Venenos»: ¿había elección de Veneno?
+      // ¿tenía Avatares expuestos?
+      vOpts: new Set(legal.filter((x) => x.avatar && x.venom).map((x) => x.venom)).size,
+      exp: exposedAvatars(state, me) > 0,
       t0: Date.now(),
       turnIndex: state.turnIndex,
     };
@@ -2732,6 +2753,9 @@ React.useEffect(() => {
             return !!q && q.unlocked && !q.inLimbo && q.pos === m.toPos;
           })()),
           ate: m.didCapture ? (m.capturedPieceKind ?? undefined) : undefined,
+          ven: m.venomUsed ?? undefined,
+          vOpts: pend.vOpts,
+          exp: pend.exp,
           intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
           ms: Date.now() - pend.t0,
         });

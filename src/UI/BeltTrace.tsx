@@ -179,7 +179,42 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
             ? t("trace.dec.firstCapture", { roll: d.roll, avatar: d.avatar })
             : t("trace.dec.none");
 
+  // 25 dic 2026 — «tus Venenos» (cintas con dos Venenos): cuánto usaste cada
+  // uno, cuál elegiste cuando podías elegir sin peligro y cuál con Avatares
+  // expuestos. Solo decisiones con los dos Venenos disponibles.
+  const allEntries = sources.flatMap((x) => x.d);
+  const vChoices = allEntries.filter((e) => e.ven && (e.vOpts ?? 0) >= 2);
+  const share = (xs: DiaryEntry[]) => {
+    const n = xs.length;
+    const sn = xs.filter((e) => e.ven === "snake").length;
+    return { n, snake: sn, pig: n - sn, pctSnake: n ? Math.round((100 * sn) / n) : 0 };
+  };
+  const vAll = share(vChoices);
+  const vCalm = share(vChoices.filter((e) => !e.exp));
+  const vThreat = share(vChoices.filter((e) => e.exp));
+  const depPct = vAll.n ? Math.max(vAll.pctSnake, 100 - vAll.pctSnake) : 0;
+  const showVenoms = allEntries.some((e) => e.vOpts !== undefined) && ins.belt === "margot";
+
   const cards: { key: string; title: string; open: boolean; cond: string; body: ReactNode }[] = [
+    ...(showVenoms
+      ? [
+          {
+            key: "venoms",
+            title: t("mirror.venoms"),
+            open: vAll.n >= MIN_SAMPLE,
+            cond: need(vAll.n),
+            body: (
+              <>
+                <p>{t("mirror.venoms.all", { n: vAll.n, pig: vAll.pig, snake: vAll.snake })}</p>
+                {vCalm.n > 0 && <p>{t("mirror.venoms.calm", { n: vCalm.n, pct: vCalm.pctSnake })}</p>}
+                {vThreat.n > 0 && <p>{t("mirror.venoms.threat", { n: vThreat.n, pct: vThreat.pctSnake })}</p>}
+                <p>{t(depPct >= 80 ? "mirror.venoms.dep" : "mirror.venoms.mix", { pct: depPct })}</p>
+                <p className="btAsk">{t("mirror.venoms.ask")}</p>
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       key: "hunter",
       title: t("mirror.hunter"),

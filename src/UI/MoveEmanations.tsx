@@ -20,6 +20,9 @@ type Props = {
   bold?: boolean;
   /** 23 dic 2026 — símbolo en cada destino: ⚔️ come, 🛡️ pareja, ⚠️ peligro. */
   hints?: Map<MoveOption, MoveHint>;
+  /** 25 dic 2026 — vista previa por Veneno: color fijo y emoji junto al destino. */
+  colorOverride?: string;
+  tag?: string;
 };
 
 const HINT_ICON: Record<Exclude<MoveHint, null>, string> = { capture: "⚔️", pair: "🛡️", danger: "⚠️" };
@@ -108,6 +111,8 @@ export function MoveEmanations({
   avatarPos = null,
   bold = false,
   hints,
+  colorOverride,
+  tag,
 }: Props) {
   const filteredOptions = options.filter(
     (opt) => opt.pieceKind === selectedPiece
@@ -191,7 +196,7 @@ export function MoveEmanations({
           const x2 = (to.left as number) + 18;
           const y2 = (to.top as number) + 18;
 
-          const color = bold && !opt.meaning ? "rgba(120, 255, 170, 1)" : meaningColor(opt.meaning);
+          const color = colorOverride ?? (bold && !opt.meaning ? "rgba(120, 255, 170, 1)" : meaningColor(opt.meaning));
           const dash = choiceDash(opt.choice);
           const width = choiceWidth(opt.choice) + (bold ? 2.5 : 0);
 
@@ -241,6 +246,11 @@ export function MoveEmanations({
                     {HINT_ICON[hints.get(opt)!]}
                   </text>
                 </g>
+              )}
+              {tag && (
+                <text x={x2 + 14} y={y2 + 22} fontSize={18} style={{ pointerEvents: "none" }}>
+                  {tag}
+                </text>
               )}
               <circle
                 cx={x2}

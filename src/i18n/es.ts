@@ -757,4 +757,12 @@ export const es: Dictionary = {
   "variant.dados-cochino": "Cochino: un dado",
   "variant.dados-serpiente": "Serpiente: solo la suma",
   "variant.dados": "Dados por Veneno",
+  // 25 dic 2026 — carta «tus Venenos».
+  "mirror.venoms": "TUS VENENOS",
+  "mirror.venoms.all": "En {n} decisiones podías elegir Veneno: moviste {pig} con el Cochino y {snake} con la Serpiente.",
+  "mirror.venoms.calm": "Sin Avatares expuestos ({n} veces): Serpiente el {pct} %.",
+  "mirror.venoms.threat": "Con algún Avatar expuesto ({n} veces): Serpiente el {pct} %.",
+  "mirror.venoms.dep": "Dependiste de un solo Veneno: el {pct} % de las veces el mismo.",
+  "mirror.venoms.mix": "Repartiste: el Veneno que más usaste se llevó el {pct} %.",
+  "mirror.venoms.ask": "¿Elegiste el Veneno, o la casilla?",
 };

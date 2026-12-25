@@ -60,6 +60,12 @@ export type DiaryEntry = {
   mate?: string;
   /** Avatar rival que se comió */
   ate?: string;
+  /** 25 dic 2026 — Veneno con el que movió (pig / snake…) */
+  ven?: string;
+  /** cuántos Venenos distintos daban alguna jugada este turno */
+  vOpts?: number;
+  /** tenía algún Avatar propio suelto al alcance del rival antes de jugar */
+  exp?: boolean;
 };
 
 export const DIARY_VERSION = 1;

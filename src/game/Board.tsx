@@ -20,7 +20,24 @@ import { useI18n } from "../i18n";
 import lotusSeal from "../assets/lotus_seal.webp";
 import budaKarmaER from "../assets/tokens/buda-karma-er.webp";
 import BigHeadSchoolOverlay from "../UI/BigHeadSchoolOverlay";
-import { venomsOf } from "./belts/belts";
+import { venomsOf, venomAllowsChoice } from "./belts/belts";
+import { getMoveOptionsForPlayer } from "./rules/getMoveOptionsForPlayer";
+
+// 25 dic 2026 — cintas con dos Venenos (Margot): color de cada Veneno en la
+// vista previa y etiqueta con los dados que admite.
+const VENOM_PREVIEW_COLOR: Partial<Record<string, string>> = {
+  pig: "rgba(255, 150, 200, 1)",
+  snake: "rgba(120, 255, 170, 1)",
+  rooster: "rgba(255, 210, 110, 1)",
+};
+const VENOM_EMOJI: Partial<Record<string, string>> = { pig: "🐷", snake: "🐍", rooster: "🐓" };
+function venomDiceLabel(state: GameState, player: PlayerId, kind: string): string | null {
+  if (!state.belts || venomsOf(state, player).length < 2) return null;
+  const v = kind as "pig" | "snake" | "rooster";
+  const parts = (["A", "B", "AB"] as const).filter((c) => venomAllowsChoice(state, player, v, c));
+  const txt = parts.length === 3 ? "A · B · A+B" : parts.map((c) => (c === "AB" ? "A+B" : c)).join(" · ");
+  return parts.length === 1 && parts[0] === "AB" ? `${VENOM_EMOJI[v] ?? ""} solo A+B` : `${VENOM_EMOJI[v] ?? ""} ${txt}`;
+}
 import { NIDANA_FRONT_IMAGE, NIDANA_BACK_IMAGE } from "./nidanaAssets";
 import { NIDANA_NUMBER_IMAGE, NIDANA_NUMBER } from "./nidanaNumberAssets";
 import { NIDANAS } from "./nidanas";
@@ -330,6 +347,27 @@ export function Board({
     }
     return empty;
   }, [beginnerMode, genesisComplete, budaConsultationActive, highlightAvatar, state, moveOptions, botTurn]);
+
+  // 25 dic 2026 — cintas con dos Venenos: con el Avatar elegido y aún sin
+  // Veneno, se ven a la vez los destinos de cada Veneno (cada uno en su
+  // color, con sus ⚔️/🛡️/⚠️). Tocar una línea elige ese Veneno; después
+  // se toca el destino como siempre. Solo presentación: no cambia reglas.
+  const venomPreviews = useMemo(() => {
+    const pl = state.turn;
+    if (!state.belts || botTurn || !genesisComplete || budaConsultationActive) return [];
+    if (state.phase !== "rolled" || state.selectedVenom[pl]) return [];
+    const sel = state.selectedPiece[pl];
+    if (!sel || !state.realmPieces[pl]?.[sel as RealmPieceKind]) return [];
+    const venoms = venomsOf(state, pl);
+    if (venoms.length < 2) return [];
+    return venoms
+      .map((v) => {
+        const s2 = { ...state, selectedVenom: { ...state.selectedVenom, [pl]: v } } as GameState;
+        const opts = getMoveOptionsForPlayer(s2, pl);
+        return { venom: v, opts, hints: opts.length ? moveHints(s2, pl, opts) : undefined };
+      })
+      .filter((x) => x.opts.length > 0);
+  }, [state, botTurn, genesisComplete, budaConsultationActive]);
 
   // 23 dic 2026 — cintas: ⚔️ / 🛡️ / ⚠️ en cada destino (src/game/moveHints.ts).
   const beltHints = useMemo(
@@ -747,6 +785,30 @@ top: stackedPosition.top,
           >
             {pieceShort(kind)}
           </div>
+          {/* 25 dic 2026 — cintas con dos Venenos: los dados que admite cada uno. */}
+          {player === state.turn && venomDiceLabel(state, player, kind) && (
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: visualSize - 2,
+                transform: "translateX(-50%)",
+                whiteSpace: "nowrap",
+                padding: "1px 6px",
+                borderRadius: 9,
+                background: "rgba(0,0,0,0.78)",
+                border: `1px solid ${VENOM_PREVIEW_COLOR[kind] ?? "rgba(255,255,255,0.4)"}`,
+                color: "#fff",
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: "0.03em",
+                pointerEvents: "none",
+                textShadow: "0 1px 2px #000",
+              }}
+            >
+              {venomDiceLabel(state, player, kind)}
+            </div>
+          )}
         </div>
       );
     });
@@ -1034,6 +1096,23 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
           );
         })}
 
+      {venomPreviews.map((vp) => (
+        <MoveEmanations
+          key={`preview-${vp.venom}`}
+          options={vp.opts}
+          player={state.turn}
+          trackSize={size}
+          selectedPiece={state.selectedPiece[state.turn]}
+          onChoose={() => onSelectPiece?.(vp.venom)}
+          avatarPos={
+            state.realmPieces[state.turn]?.[state.selectedPiece[state.turn] as keyof (typeof state.realmPieces)["P1"]]?.pos ?? null
+          }
+          bold
+          hints={vp.hints}
+          colorOverride={VENOM_PREVIEW_COLOR[vp.venom]}
+          tag={VENOM_EMOJI[vp.venom]}
+        />
+      ))}
       {genesisComplete && moveOptions.length > 0 && onChooseMove && (
           <MoveEmanations
             options={moveOptions}

@@ -768,6 +768,14 @@ export const en = {
   "variant.dados-cochino": "Pig: one die",
   "variant.dados-serpiente": "Snake: sum only",
   "variant.dados": "Dice per Venom",
+  // 25 dic 2026 — carta «tus Venenos».
+  "mirror.venoms": "YOUR VENOMS",
+  "mirror.venoms.all": "In {n} decisions you could choose a Venom: you moved {pig} with the Pig and {snake} with the Snake.",
+  "mirror.venoms.calm": "With no Avatar exposed ({n} times): Snake {pct}%.",
+  "mirror.venoms.threat": "With an Avatar exposed ({n} times): Snake {pct}%.",
+  "mirror.venoms.dep": "You leaned on one Venom: the same one {pct}% of the time.",
+  "mirror.venoms.mix": "You mixed them: your most used Venom took {pct}%.",
+  "mirror.venoms.ask": "Did you choose the Venom, or the square?",
 } as const;
 
 export type MessageKey = keyof typeof en;
