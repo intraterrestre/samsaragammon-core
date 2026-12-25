@@ -20,7 +20,7 @@ import { reducer } from "../state/reducer";
 import { getMoveOptionsForPlayer } from "../rules/getMoveOptionsForPlayer";
 import { getAllLegalMoves, type LegalMove } from "../rules/legalMoves";
 import { previewMove } from "../rules/preview";
-import { realmFromPos } from "../../UI/realm";
+import { canonicalRealmFromPos, realmFromPos } from "../../UI/realm";
 import { REALM_PIECE_ORDER } from "../types";
 import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "../types";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
@@ -28,7 +28,9 @@ import {
   beltOf,
   canCapture,
   isDestination,
+  maraRollsOf,
   presenceProgress,
+  rebirthForbidden,
   usesNidanas,
   venomsOf,
 } from "../belts/belts";
@@ -144,11 +146,219 @@ export function formationProgress(s: GameState, p: PlayerId): number {
   }).length;
 }
 
+// ─────────────────────────────────────────────────────────────────────
+// 25 dic 2026 — Política «táctica» (pedido de Federico: «mejora la
+// inteligencia táctica de Bruno de manera general, no solo contra
+// Margot»). No cambia ninguna regla ni mira dados futuros: solo valora
+// mejor lo que ya está en el tablero.
+//   · Probabilidad real de captura: las 36 tiradas, con A, B y A+B
+//     desde cada Veneno (el movimiento sale del Veneno), y solo si el
+//     rival tiene en juego un Avatar que pueda capturar.
+//   · Lo que cuesta perder cada Avatar: turnos en Mara (según la cinta)
+//     y, sobre todo, perderlo dentro del destino; muchísimo si su dueño
+//     estaba a 5/6.
+//   · Riesgo propio (el rival tira justo después) contra oportunidades
+//     (amenazas que el rival aún puede esquivar: pesan menos).
+//   · Parejas: dos Avatares propios en la misma casilla la bloquean, así
+//     que su riesgo es cero; el bot apila cuando le compensa.
+//   · Estorbar el destino rival: una pareja propia sentada en una casilla
+//     del destino rival le quita esa entrada (legal: 2+ bloquean).
+//   · Ventaja / desventaja: con ventaja protege más, perdiendo arriesga
+//     y ataca más.
+//   · Rival a 5/6: vigila las entradas de su destino y dobla el valor de
+//     amenazar sus Avatares.
+// El Flechazo sigue con «v2» (sin perfil de cinta), intacto.
+export type BotPolicy = "v2" | "tactico";
+export const BOT_POLICIES: BotPolicy[] = ["v2", "tactico"];
+export const defaultPolicy = (s: GameState): BotPolicy => (s.belts ? "tactico" : "v2");
+/** Pesos de la política táctica (exportados para poder afinarlos en simulación). */
+// Valores elegidos tras cinco rondas de simulación (25 dic 2026, 100
+// partidas por variante contra v2, mismas semillas). Lo que ganó:
+//   · rebirth 1 — saber que el capturado renace al azar (a menudo más
+//     cerca de su destino): deja de comer por comer y de huir sin motivo.
+//   · race 2 — contar los pasos que faltan a los seis.
+// Lo que en simulación restó o no sumó, y queda apagado (def/atk = 0):
+// el miedo a quedar suelto fuera del destino y las amenazas de ataque,
+// con su ajuste por ventaja/desventaja. Bloquear y vigilar el destino
+// rival quedan encendidos (neutros en las pruebas, solo actúan con el
+// rival a 3+/6 y 5/6).
+export const TACTIC = {
+  def: 0, atk: 0, base: 20, mara: 5, home: 45, home4: 20, home5: 60, path: 1.1,
+  block: 1, guard: 12, lookahead: 0, race: 2,
+  // Modelo de renacer: perder un Avatar = perder su casilla y ganar la media de donde renace.
+  rebirth: 1, tempo: 3, homeOnly: 0,
+};
+
+/** Probabilidad (sobre 36 tiradas) de que `attacker` pueda caer en cada casilla. */
+function hitMap(s: GameState, attacker: PlayerId): Map<number, number> {
+  const map = new Map<number, number>();
+  if (s.realmProgress?.[attacker]?.currentRealmStep < 3) return map;
+  const hasCapturer = REALM_PIECE_ORDER.some((k) => {
+    const a = s.realmPieces[attacker]?.[k];
+    return !!a && a.unlocked && !a.inLimbo && canCapture(s, attacker, k);
+  });
+  if (!hasCapturer) return map;
+  const origins = new Set<number>();
+  for (const v of venomsOf(s, attacker)) {
+    const pc = s.pieces[attacker]?.[v];
+    if (pc && !pc.inLimbo) origins.add(pc.pos);
+  }
+  const withSum = (s.level ?? 3) >= 3;
+  for (let a = 1; a <= 6; a++) {
+    for (let b = 1; b <= 6; b++) {
+      const hit = new Set<number>();
+      for (const o of origins) {
+        hit.add(previewMove(o, a, s.trackSize, dirOf(attacker)));
+        hit.add(previewMove(o, b, s.trackSize, dirOf(attacker)));
+        if (withSum) hit.add(previewMove(o, a + b, s.trackSize, dirOf(attacker)));
+      }
+      for (const pos of hit) map.set(pos, (map.get(pos) ?? 0) + 1 / 36);
+    }
+  }
+  return map;
+}
+
+const inMaraCount = (s: GameState, p: PlayerId) =>
+  REALM_PIECE_ORDER.filter((k) => s.realmPieces[p]?.[k]?.inLimbo).length;
+
+/** Valor posicional de un Avatar suelto en `pos` con la misma escala que sideScore. */
+const posValue = (s: GameState, o: PlayerId, pos: number) =>
+  inDest(s, o, pos) ? 45 : (s.trackSize - distToDest(s, pos, o, s.trackSize)) * 2.2;
+
+/**
+ * Media del valor de donde renacería un Avatar de `o` que sale de Mara: el
+ * motor elige al azar una casilla libre fuera de Humanos (y fuera del
+ * destino si la cinta lo prohíbe). Capturar a un Avatar lejos de su
+ * destino puede acercarlo: el bot lo sabe en vez de suponer que siempre
+ * castiga.
+ */
+function expectedRebirthValue(s: GameState, o: PlayerId): number {
+  const occupied = new Set<number>();
+  for (const pl of ["P1", "P2"] as PlayerId[]) {
+    for (const v of ["pig", "snake", "rooster"] as const) {
+      const pc = s.pieces[pl]?.[v];
+      if (pc && !pc.inLimbo) occupied.add(pc.pos);
+    }
+    for (const k of REALM_PIECE_ORDER) {
+      const a = s.realmPieces[pl]?.[k];
+      if (a && a.unlocked && !a.inLimbo) occupied.add(a.pos);
+    }
+  }
+  let sum = 0, n = 0;
+  for (let pos = 0; pos < s.trackSize; pos++) {
+    if (occupied.has(pos) || canonicalRealmFromPos(pos) === "humans") continue;
+    if (rebirthForbidden(s, o, pos)) continue;
+    sum += posValue(s, o, pos);
+    n++;
+  }
+  return n ? sum / n : 0;
+}
+
+/** Cuánto pierde `o` si le capturan el Avatar `k` en `pos`. */
+function lossValue(s: GameState, o: PlayerId, k: RealmPieceKind, pos: number, prog: number, reb?: number): number {
+  if (TACTIC.rebirth && reb !== undefined) {
+    let v = posValue(s, o, pos) + TACTIC.tempo * maraRollsOf(s, o) - reb;
+    if (inDest(s, o, pos)) v += prog >= 5 ? TACTIC.home5 : prog >= 4 ? TACTIC.home4 : 0;
+    return Math.max(0, v);
+  }
+  let v = TACTIC.base + maraRollsOf(s, o) * TACTIC.mara;
+  if (inDest(s, o, pos)) {
+    v += TACTIC.home;
+    if (lotusBelt(s, o) && s.consolidatedAvatars?.[o]?.[k]) v += 70;
+    if (prog >= 5) v += TACTIC.home5;
+    else if (prog >= 4) v += TACTIC.home4;
+  } else {
+    v += (s.trackSize - distToDest(s, pos, o, s.trackSize)) * TACTIC.path;
+  }
+  return v;
+}
+
+/** Suma, sobre los Avatares sueltos de `o`, de probabilidad de captura × lo que costaría. */
+function exposure(s: GameState, o: PlayerId, hits: Map<number, number>, prog: number): number {
+  if (hits.size === 0) return 0;
+  const occ = new Map<number, number>();
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[o]?.[k];
+    if (a && a.unlocked && !a.inLimbo) occ.set(a.pos, (occ.get(a.pos) ?? 0) + 1);
+  }
+  let total = 0;
+  const reb = TACTIC.rebirth ? expectedRebirthValue(s, o) : undefined;
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[o]?.[k];
+    if (!a || !a.unlocked || a.inLimbo) continue;
+    if ((occ.get(a.pos) ?? 0) >= 2) continue; // pareja: casilla bloqueada
+    if (TACTIC.homeOnly && !inDest(s, o, a.pos)) continue;
+    const p = hits.get(a.pos) ?? 0;
+    if (p > 0) total += p * lossValue(s, o, k, a.pos, prog, reb);
+  }
+  return total;
+}
+
+/** Pasos que le faltan a `o` para tener a los seis en su destino (Mara cuenta como vuelta entera). */
+function raceLeft(s: GameState, o: PlayerId): number {
+  let t = 0;
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[o]?.[k];
+    if (!a || !a.unlocked) continue;
+    t += a.inLimbo ? s.trackSize / 2 : distToDest(s, a.pos, o, s.trackSize);
+  }
+  return t;
+}
+
+export type TacticalMode = "ventaja" | "igual" | "atras";
+export function tacticalMode(s: GameState, p: PlayerId): TacticalMode {
+  const opp = other(p);
+  const lead = formationProgress(s, p) - formationProgress(s, opp) + 0.5 * (inMaraCount(s, opp) - inMaraCount(s, p));
+  return lead >= 2 ? "ventaja" : lead <= -2 ? "atras" : "igual";
+}
+
+function tacticalScore(s: GameState, p: PlayerId): number {
+  const opp = other(p);
+  const myProg = formationProgress(s, p);
+  const opProg = formationProgress(s, opp);
+  const mode = tacticalMode(s, p);
+  const kDef = TACTIC.def * (mode === "ventaja" ? 1.25 : mode === "atras" ? 0.8 : 1);
+  const kAtk = TACTIC.atk * (mode === "ventaja" ? 0.625 : mode === "atras" ? 1.375 : 1) * (opProg >= 5 ? 2 : 1);
+  const oppHits = hitMap(s, opp);
+  const myHits = hitMap(s, p);
+  let score = -kDef * exposure(s, p, oppHits, myProg) + kAtk * exposure(s, opp, myHits, opProg);
+  if (TACTIC.race) score += TACTIC.race * (raceLeft(s, opp) - raceLeft(s, p));
+  // Avatares en Mara: sideScore les pone −35 fijo; con el modelo de renacer
+  // valen lo que vale de media renacer, menos los lances que pasan fuera.
+  if (TACTIC.rebirth) {
+    const limboFix = (o: PlayerId) => {
+      const n = inMaraCount(s, o);
+      return n ? n * (35 + TACTIC.rebirth * (expectedRebirthValue(s, o) - TACTIC.tempo * maraRollsOf(s, o))) : 0;
+    };
+    score += limboFix(p) - limboFix(opp);
+  }
+
+  // Estorbar: parejas propias en casillas del destino rival.
+  if (opProg >= 3) {
+    const occ = new Map<number, number>();
+    for (const k of REALM_PIECE_ORDER) {
+      const a = s.realmPieces[p]?.[k];
+      if (a && a.unlocked && !a.inLimbo) occ.set(a.pos, (occ.get(a.pos) ?? 0) + 1);
+    }
+    const w = TACTIC.block * (opProg >= 5 ? 14 : opProg >= 4 ? 9 : 5);
+    for (const [pos, n] of occ) if (n >= 2 && inDest(s, opp, pos)) score += w;
+  }
+  // Rival a 5/6: vigilar las casillas de su destino (donde tendrá que
+  // caer el que le falta, y donde están los que ya llegaron).
+  if (opProg >= 5 && myHits.size > 0) {
+    for (let pos = 0; pos < s.trackSize; pos++) {
+      if (inDest(s, opp, pos)) score += (myHits.get(pos) ?? 0) * TACTIC.guard;
+    }
+  }
+  return score;
+}
+
 /** Puntuación del estado desde el punto de vista de `p` (más alto = mejor para p). */
-export function evaluate(s: GameState, p: PlayerId): number {
+export function evaluate(s: GameState, p: PlayerId, policy: BotPolicy = "v2"): number {
   if (s.winner === p) return 100000;
   if (s.winner === other(p)) return -100000;
-  return sideScore(s, p) - sideScore(s, other(p));
+  const base = sideScore(s, p) - sideScore(s, other(p));
+  return policy === "tactico" ? base + tacticalScore(s, p) : base;
 }
 
 /**
@@ -235,20 +445,20 @@ const ROLLS: { a: number; b: number; w: number }[] = [];
 for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) ROLLS.push({ a, b, w: a === b ? 1 : 2 });
 
 /** Media (sobre las 36 tiradas) de la peor situación que la mejor respuesta del rival le deja a `me`. */
-function opponentReply(s: GameState, me: PlayerId): number {
-  if (s.winner || s.turn === me) return evaluate(s, me);
+function opponentReply(s: GameState, me: PlayerId, policy: BotPolicy = "v2"): number {
+  if (s.winner || s.turn === me) return evaluate(s, me, policy);
   const opp = s.turn;
   let total = 0;
   for (const r of ROLLS) {
     const rolled: GameState = { ...s, phase: "rolled", rollOptions: [r.a, r.b] } as GameState;
     const moves = getAllLegalMoves(rolled, opp);
     if (moves.length === 0) {
-      total += r.w * evaluate(s, me);
+      total += r.w * evaluate(s, me, policy);
       continue;
     }
     let worst = Infinity;
     for (const m of moves) {
-      worst = Math.min(worst, evaluate(applyLegalMove(rolled, opp, m), me));
+      worst = Math.min(worst, evaluate(applyLegalMove(rolled, opp, m), me, policy));
     }
     total += r.w * worst;
   }
@@ -265,7 +475,8 @@ export function chooseBotMove(
   s: GameState,
   p: PlayerId,
   level: BotLevel,
-  rand: () => number = Math.random
+  rand: () => number = Math.random,
+  policy: BotPolicy = defaultPolicy(s)
 ): BotChoice {
   const actions = getBotActions(s, p);
   if (actions.length === 0) return null;
@@ -289,29 +500,48 @@ export function chooseBotMove(
   if (level === "easy" && rand() < 0.5) {
     return { action: plainMoves[Math.floor(rand() * plainMoves.length)], score: 0 };
   }
+  // 25 dic 2026 — táctico: el 12 % de «despiste» de Normal ya no puede
+  // ser cualquier cosa: se elige al azar entre las jugadas buenas (a 12
+  // puntos o menos de la mejor), así nunca regala una captura ni deja
+  // un Avatar colgado por sorteo.
+  let normalSlip = false;
   if (level === "normal" && rand() < 0.12) {
-    return { action: plainMoves[Math.floor(rand() * plainMoves.length)], score: 0 };
+    if (policy !== "tactico") {
+      return { action: plainMoves[Math.floor(rand() * plainMoves.length)], score: 0 };
+    }
+    normalSlip = true;
   }
 
   const noise = level === "easy" ? 25 : level === "normal" ? 6 : 0;
   const scored = actions.map((a) => {
     const after = applyBotAction(s, p, a);
-    let score = evaluate(after, p) + tutorialBonus(s, p, a);
+    let score = evaluate(after, p, policy) + tutorialBonus(s, p, a);
     if (noise) score += (rand() * 2 - 1) * noise;
     return { action: a, after, score };
   });
   scored.sort((x, y) => y.score - x.score);
 
-  if (level !== "hard") return { action: scored[0].action, score: scored[0].score };
+  if (normalSlip) {
+    const plainSet = new Set<BotAction>(plainMoves);
+    const good = scored.filter((c) => plainSet.has(c.action) && c.score >= scored[0].score - 12);
+    const pool = good.length > 0 ? good : scored;
+    const pick = pool[Math.floor(rand() * pool.length)];
+    return { action: pick.action, score: pick.score };
+  }
+
+  if (level !== "hard" && !(policy === "tactico" && TACTIC.lookahead > 0)) {
+    return { action: scored[0].action, score: scored[0].score };
+  }
+  const width = level === "hard" ? 4 : TACTIC.lookahead;
 
   // Difícil: de las mejores 4, la que mejor aguanta la respuesta del rival.
   let best = scored[0];
   let bestValue = -Infinity;
-  for (const c of scored.slice(0, 4)) {
+  for (const c of scored.slice(0, width)) {
     const v =
       c.after.winner === p
         ? 100000
-        : opponentReply(c.after, p) + tutorialBonus(s, p, c.action);
+        : opponentReply(c.after, p, policy) + tutorialBonus(s, p, c.action);
     if (v > bestValue) {
       bestValue = v;
       best = c;

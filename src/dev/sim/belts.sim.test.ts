@@ -21,6 +21,13 @@ const OUT = env.SIM_OUT ?? "/dev/stdout";
 const MAX_PLIES = 600;
 const LEVEL: V2.BotLevel = (env.SIM_LEVEL as V2.BotLevel) ?? "normal";
 const PLAYERS: PlayerId[] = ["P1", "P2"];
+// 25 dic 2026 — política de cada lado: SIM_POLICY=tactico | v2 | tactico:v2 (P1:P2).
+const POL = (env.SIM_POLICY ?? "v2").split(":") as V2.BotPolicy[];
+const POLICY: Record<PlayerId, V2.BotPolicy> = { P1: POL[0], P2: POL[1] ?? POL[0] };
+// Sin perfil de cinta: el Flechazo de control (mismo arranque que la app).
+const NO_BELTS = CONFIG === "flechazo";
+// SIM_TACTIC='{"def":0.3}' — afinar pesos de la política táctica.
+if (env.SIM_TACTIC) Object.assign(V2.TACTIC, JSON.parse(env.SIM_TACTIC));
 const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
 export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
@@ -59,7 +66,7 @@ function mulberry32(a: number) {
 function start(first: PlayerId): GameState {
   let s = { ...initialState, gameStartedAt: 1, gameId: "belts" } as GameState;
   s = reducer(s, { type: "SET_GENESIS_UI_COMPLETE" } as never);
-  s = reducer(s, { type: "SET_BELT_GAME", profiles: CONFIGS[CONFIG] } as never);
+  if (!NO_BELTS) s = reducer(s, { type: "SET_BELT_GAME", profiles: CONFIGS[CONFIG] } as never);
   return { ...s, ruleVariants: { d777AnyRealm: true }, turn: first };
 }
 
@@ -69,7 +76,12 @@ const squares = (s: GameState, p: PlayerId) =>
   new Set(REALM_PIECE_ORDER.map((k) => s.realmPieces[p]?.[k]).filter((a) => a && !a.inLimbo).map((a) => a!.pos)).size;
 
 function play(seed: number) {
+  // 25 dic 2026 — dados (y todo el azar del motor) con una semilla y el
+  // azar propio del bot con otra: así las dos políticas ven la misma
+  // secuencia de dados mientras la partida no se separe.
   Math.random = mulberry32(seed);
+  const botRand = mulberry32(seed ^ 0x5eed5eed);
+  const maxBehind: Record<PlayerId, number> = { P1: 0, P2: 0 };
   const first: PlayerId = seed % 2 === 0 ? "P1" : "P2";
   let s = start(first);
   let plies = 0;
@@ -105,7 +117,7 @@ function play(seed: number) {
     const before = { me: presenceProgress(s, pl), opp: presenceProgress(s, opp), maraOpp: inMara(s, opp), brunoOpp: !!s.realmPieces[opp]?.hungry_ghost?.inLimbo };
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
     if (s.winner) { R.winByMaraReturn = true; plies++; break; }
-    const choice = V2.chooseBotMove(s, pl, LEVEL);
+    const choice = V2.chooseBotMove(s, pl, LEVEL, botRand, POLICY[pl]);
     if (!choice) {
       s = reducer(s, { type: "PASS_NO_MOVES", player: pl } as never);
       R.passes[pl]++;
@@ -127,6 +139,8 @@ function play(seed: number) {
     plies++;
     for (const p of PLAYERS) if (firstAt5[p] == null && presenceProgress(s, p) >= 5) firstAt5[p] = plies;
     const a = presenceProgress(s, "P1"), b = presenceProgress(s, "P2");
+    maxBehind.P1 = Math.max(maxBehind.P1, b - a);
+    maxBehind.P2 = Math.max(maxBehind.P2, a - b);
     const lead: PlayerId | null = a > b ? "P1" : b > a ? "P2" : leader;
     if (leader && lead && lead !== leader) R.leadChanges++;
     leader = lead;
@@ -136,7 +150,12 @@ function play(seed: number) {
   const first5 = at5.length ? Math.min(...at5) : null;
   const loser = s.winner ? other(s.winner as PlayerId) : null;
   return {
-    config: CONFIG, level: LEVEL, seed, first, won: !!s.winner, winner: s.winner ?? null,
+    config: CONFIG, level: LEVEL, policy: POLICY, seed,
+    // Remontada: el ganador llegó a ir 2+ Avatares por detrás en el destino.
+    winnerMaxBehind: s.winner ? maxBehind[s.winner as PlayerId] : null,
+    // Lances del propio ganador entre su 5/6 y el 6/6.
+    winnerEndgame: s.winner && firstAt5[s.winner as PlayerId] != null ? plies - firstAt5[s.winner as PlayerId]! : null,
+    firstAt5, first, won: !!s.winner, winner: s.winner ?? null,
     winnerWasFirst: s.winner ? s.winner === first : null,
     plies, rolls: s.globalRollCount, first5,
     endgame: s.winner && first5 != null ? plies - first5 : null,
