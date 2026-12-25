@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
 import type { GameState } from "../game/types";
-import { beltOf, presenceProgress } from "../game/belts/belts";
+import { ruleVariantOf, beltOf, presenceProgress } from "../game/belts/belts";
 import { REALM_PIECE_ORDER, type RealmPieceKind } from "../game/types";
 import { useNarration } from "./narrator";
 import { playThunder } from "./thunder";
@@ -51,6 +51,9 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const pigImpulse = !!beltOf(state, "P1")?.impulses.includes("PIG");
   const rayo = !!beltOf(state, "P1")?.lightning;
   // 22 dic 2026 — rival con otra cinta (Buddha-Margot).
+  // 25 dic 2026 — variante de dados por Veneno (?dados=cochino | serpiente).
+  const variant = ruleVariantOf(beltOf(state, "P1"));
+  const diceKey = variant === "dados-cochino" || variant === "dados-serpiente" ? (`belt.${variant}` as MessageKey) : null;
   const rivalMargot = belt === "bruno" && beltOf(state, "P2")?.belt === "margot";
   const mirrorMargot = belt === "margot" && beltOf(state, "P2")?.belt === "margot";
   const rivalBruno = belt === "margot" && beltOf(state, "P2")?.belt === "bruno";
@@ -71,6 +74,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t(K("capture")),
     t(K("venom")),
     ...(belt === "margot" ? [t("belt.margot.how")] : []),
+    ...(diceKey ? [t(diceKey)] : []),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
     ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
@@ -237,6 +241,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li>{t(K("capture"))}</li>
               <li>{t(K("venom"))}</li>
               {belt === "margot" && <li>{t("belt.margot.how")}</li>}
+              {diceKey && <li>{t(diceKey)}</li>}
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
               {mirrorMargot && (

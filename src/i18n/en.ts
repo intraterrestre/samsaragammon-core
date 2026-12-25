@@ -761,6 +761,13 @@ export const en = {
   "belt.rayoCall.ok": "GOT IT",
   "belt.rayoHint.roll": "⚡ Roll the dice to call the Lightning",
   "belt.rayoHint.blocked": "⚡ With this roll the Lightning can't move the Pig",
+  // 25 dic 2026 — variantes de dados por Veneno (Margot).
+  "belt.dados-cochino": "Dice variant: the Pig only moves with one die (A or B); the Snake can use one die or the sum of both.",
+  "belt.dados-serpiente": "Dice variant: the Snake only moves with the sum of both dice; the Pig can use one die or the sum.",
+  "trace.variant": "Variant",
+  "variant.dados-cochino": "Pig: one die",
+  "variant.dados-serpiente": "Snake: sum only",
+  "variant.dados": "Dice per Venom",
 } as const;
 
 export type MessageKey = keyof typeof en;

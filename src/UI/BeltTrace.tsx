@@ -70,7 +70,10 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   // ---- Cartas.
   // 23 dic 2026 — las tres primeras lecturas del diario de decisiones, con
   // esta partida y las guardadas en este navegador (sin repetir ninguna).
-  const saved = loadFinalVestigia().filter((v) => v.insight?.diary?.length && v.gameId !== fv.gameId);
+  // 25 dic 2026 — solo partidas con las mismas reglas (misma variante).
+  const saved = loadFinalVestigia().filter(
+    (v) => v.insight?.diary?.length && v.gameId !== fv.gameId && (v.insight?.variant ?? null) === (ins.variant ?? null)
+  );
   const sources = [...saved.map((v) => ({ id: v.gameId, d: v.insight!.diary! })), { id: fv.gameId, d: ins.diary ?? [] }];
   const R = computeReadings(sources.map((x) => x.d), BELT_COLOR[ins.belt]?.replace("realmColor.", ""));
   const currentIdx = sources.length; // índice (1-based) de esta partida en las pruebas
@@ -275,6 +278,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
         <Row label={t("what.mara")} value={fv.maraVisits} />
         <Row label={t("trace.inDest", { color })} value={`${ins.presence}/6`} />
         <Row label={t("what.duration")} value={duration} />
+        {ins.variant && <Row label={t("trace.variant")} value={t(`variant.${ins.variant}` as MessageKey)} />}
       </div>
 
       <div className="btReveal">

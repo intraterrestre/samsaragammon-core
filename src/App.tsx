@@ -1,5 +1,5 @@
 // src/App.tsx
-import { BELTS } from "./game/belts/belts";
+import { MARGOT_DICE, BELTS } from "./game/belts/belts";
 import { FLOW_PACE } from "./game/orchestrator/Orchestrator";
 import { isBrunoEraDone, setVideoPending } from "./UI/lessonGate";
 import { AvatarParade } from "./UI/AvatarParade";
@@ -640,12 +640,23 @@ useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
     const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
     const rival = beltMode === "bruno-margot" ? BELTS.margot : prof;
+    // 25 dic 2026 — ?dados=cochino (Cochino solo A o B) o ?dados=serpiente
+    // (Serpiente solo A+B): variante de Margot para jugar a mano. Se aplica a
+    // toda Margot de la partida (tuya y de Buddha). Sin el parámetro, nada cambia.
+    let margot = BELTS.margot;
+    try {
+      const d = MARGOT_DICE[new URLSearchParams(window.location.search).get("dados") ?? ""];
+      if (d) margot = { ...BELTS.margot, venomDice: d };
+    } catch {
+      /* sin URL: la cinta tal cual */
+    }
+    const rivalM = beltMode === "bruno-margot" ? margot : rival;
     const profiles =
       beltMode === "margot-bruno"
-        ? { P1: BELTS.margot, P2: prof }
+        ? { P1: margot, P2: prof }
         : beltMode === "margot"
-          ? { P1: BELTS.margot, P2: BELTS.margot }
-          : { P1: prof, P2: rival };
+          ? { P1: margot, P2: margot }
+          : { P1: prof, P2: rivalM };
     dispatchBase({ type: "SET_BELT_GAME", profiles } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);

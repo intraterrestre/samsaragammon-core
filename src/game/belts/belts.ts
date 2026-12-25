@@ -94,6 +94,26 @@ export function venomAllowsChoice(
   return allowed.includes(choice);
 }
 
+/**
+ * 25 dic 2026 — nombre de la variante de reglas de una cinta, para que el
+ * Vestigium no mezcle partidas jugadas con reglas distintas. undefined = la
+ * cinta tal cual.
+ */
+export function ruleVariantOf(b: BeltProfile | undefined): string | undefined {
+  const d = b?.venomDice;
+  if (!d) return undefined;
+  const pig = d.pig?.join("+"), snake = d.snake?.join("+");
+  if (pig === "A+B" && !snake) return "dados-cochino";
+  if (snake === "AB" && !pig) return "dados-serpiente";
+  return "dados";
+}
+
+/** 25 dic 2026 — variantes de dados de Margot que se pueden jugar a mano (?dados=). */
+export const MARGOT_DICE: Record<string, BeltProfile["venomDice"]> = {
+  cochino: { pig: ["A", "B"] },
+  serpiente: { snake: ["AB"] },
+};
+
 const ALL_VENOMS: BasePieceKind[] = ["pig", "snake", "rooster"];
 const ALL_IMPULSES: ImpulseId[] = ["PIG", "SNAKE", "ROOSTER"];
 const ALL_AVATARS: RealmPieceKind[] = [...REALM_PIECE_ORDER];

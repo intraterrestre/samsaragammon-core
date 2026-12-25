@@ -35,6 +35,8 @@ export type GameInsight = {
   diary?: DiaryEntry[];
   /** Cinta del rival (para comparar «contra Bruno» / «contra Margot»…). */
   rivalBelt?: string;
+  /** 25 dic 2026 — variante de reglas (p. ej. «dados-cochino»); sin ella, la cinta tal cual. */
+  variant?: string;
 };
 
 export function emptyInsight(belt: string): GameInsight {

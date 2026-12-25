@@ -750,4 +750,11 @@ export const es: Dictionary = {
   "belt.rayoCall.ok": "ENTENDIDO",
   "belt.rayoHint.roll": "⚡ Tira los dados para invocar el Rayo",
   "belt.rayoHint.blocked": "⚡ Con esta tirada el Rayo no puede mover al Cochino",
+  // 25 dic 2026 — variantes de dados por Veneno (Margot).
+  "belt.dados-cochino": "Variante de dados: el Cochino solo avanza con un dado (A o B); la Serpiente puede usar un dado o la suma de los dos.",
+  "belt.dados-serpiente": "Variante de dados: la Serpiente solo avanza con la suma de los dos dados; el Cochino puede usar un dado o la suma.",
+  "trace.variant": "Variante",
+  "variant.dados-cochino": "Cochino: un dado",
+  "variant.dados-serpiente": "Serpiente: solo la suma",
+  "variant.dados": "Dados por Veneno",
 };

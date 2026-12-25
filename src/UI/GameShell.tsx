@@ -23,7 +23,7 @@ import {
 } from "../fandango/nidanaLinks";
 import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
-import { lightningAvailable, usesNidanas } from "../game/belts/belts";
+import { ruleVariantOf, lightningAvailable, usesNidanas } from "../game/belts/belts";
 import { mustMoveDueToPig } from "../game/rules/venomImpulse";
 import { diagEntries, diagPush } from "./diagLog";
 import CavemanGrunt from "./CavemanGrunt";
@@ -2665,6 +2665,8 @@ const diaryPendingRef = React.useRef<(Omit<DiaryEntry, "chose" | "intoDest" | "m
 if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
   insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
   insightRef.current.data.rivalBelt = state.belts[insightSide === "P1" ? "P2" : "P1"]?.belt;
+  // 25 dic 2026 — no mezclar en el espejo partidas con reglas distintas.
+  insightRef.current.data.variant = ruleVariantOf(state.belts[insightSide]);
   diaryPendingRef.current = null;
   insightSeenTurnRef.current = -1;
   insightLastMoveRef.current = state.lastMove;
