@@ -15,6 +15,7 @@ SIDE = {  # quién es quién en cada configuración
     "margot-vs-bruno": ("Margot", "Bruno"), "bruno-vs-margot": ("Bruno", "Margot"),
     "margot-vs-margot": ("Margot", "Margot"), "bruno-cochino-rayo": ("Bruno", "Bruno"),
     "flechazo": ("Flechazo", "Flechazo"),
+    "margotR-vs-bruno": ("Margot sin renacer en morado", "Bruno"), "bruno-vs-margotR": ("Bruno", "Margot sin renacer en morado"),
 }
 rows = []
 for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.jsonl"))):

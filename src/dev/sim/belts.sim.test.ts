@@ -47,6 +47,9 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "margot4-vs-margot4": { P1: { ...BELTS.margot, maraRolls: 4 }, P2: { ...BELTS.margot, maraRolls: 4 } },
   "margot5-vs-margot5": { P1: { ...BELTS.margot, maraRolls: 5 }, P2: { ...BELTS.margot, maraRolls: 5 } },
   "margot6-vs-margot6": { P1: { ...BELTS.margot, maraRolls: 6 }, P2: { ...BELTS.margot, maraRolls: 6 } },
+  // 25 dic 2026 — hipótesis: Margot no renace en el morado (Bruno igual).
+  "margotR-vs-bruno": { P1: { ...BELTS.margot, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
+  "bruno-vs-margotR": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, rebirthAvoidsDestination: true } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 
