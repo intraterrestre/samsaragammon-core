@@ -9,7 +9,7 @@ import { it, beforeAll, afterAll } from "vitest";
 import { reducer } from "../../game/state/reducer";
 import { initialState } from "../../game/state/state";
 import * as V2 from "../../game/bot/buddhaBot";
-import { BELTS, isDestination, presenceProgress, type BeltProfile } from "../../game/belts/belts";
+import { BELTS, isDestination, presenceProgress, venomsOf, type BeltProfile } from "../../game/belts/belts";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId } from "../../game/types";
 
 const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
@@ -50,6 +50,14 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   // 25 dic 2026 — hipótesis: Margot no renace en el morado (Bruno igual).
   "margotR-vs-bruno": { P1: { ...BELTS.margot, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-vs-margotR": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, rebirthAvoidsDestination: true } },
+  // 25 dic 2026 — Venenos con dados propios (Margot). «claude»: Cochino A o B,
+  // Serpiente A, B o A+B. «alt» (ChatGPT): Cochino como siempre, Serpiente solo A+B.
+  "margotDc-vs-margotDc": { P1: { ...BELTS.margot, venomDice: { pig: ["A", "B"] } }, P2: { ...BELTS.margot, venomDice: { pig: ["A", "B"] } } },
+  "margotDa-vs-margotDa": { P1: { ...BELTS.margot, venomDice: { snake: ["AB"] } }, P2: { ...BELTS.margot, venomDice: { snake: ["AB"] } } },
+  "margotDc-vs-bruno": { P1: { ...BELTS.margot, venomDice: { pig: ["A", "B"] } }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
+  "margotDa-vs-bruno": { P1: { ...BELTS.margot, venomDice: { snake: ["AB"] } }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
+  "bruno-vs-margotDc": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, venomDice: { pig: ["A", "B"] } } },
+  "bruno-vs-margotDa": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, venomDice: { snake: ["AB"] } } },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 
@@ -107,6 +115,13 @@ function play(seed: number) {
   };
   let quiet = 0;
   let leader: PlayerId | null = null;
+  // 25 dic 2026 — índice de dilema (solo para quien tiene 2+ Venenos).
+  // «Comparable» = la mejor jugada con cada Veneno vale lo mismo ±DILEMMA.
+  const DILEMMA = 10;
+  const mk = () => ({ decisions: 0, dilemmas: 0, absDiffSum: 0, use: {} as Record<string, number>,
+    useDilemma: {} as Record<string, number>, useThreat: {} as Record<string, number>, useCalm: {} as Record<string, number> });
+  const VS: Record<PlayerId, ReturnType<typeof mk>> = { P1: mk(), P2: mk() };
+  const bump = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
 
   while (!s.winner && plies < MAX_PLIES) {
     const pl = s.turn, opp = other(pl);
@@ -120,7 +135,32 @@ function play(seed: number) {
     const before = { me: presenceProgress(s, pl), opp: presenceProgress(s, opp), maraOpp: inMara(s, opp), brunoOpp: !!s.realmPieces[opp]?.hungry_ghost?.inLimbo };
     s = reducer({ ...s, phase: "idle", rollOptions: null } as GameState, { type: "ROLL" } as never);
     if (s.winner) { R.winByMaraReturn = true; plies++; break; }
+    let isDilemma = false;
+    let threatened = false;
+    const twoVenoms = venomsOf(s, pl).length >= 2;
+    if (twoVenoms) {
+      const best: Record<string, number> = {};
+      for (const a of V2.getBotActions(s, pl)) {
+        if (a.kind !== "move" || !a.move.venom || !a.move.avatar) continue;
+        const v = V2.evaluate(V2.applyBotAction(s, pl, a), pl, POLICY[pl]);
+        best[a.move.venom] = Math.max(best[a.move.venom] ?? -Infinity, v);
+      }
+      const vals = Object.values(best);
+      if (vals.length >= 2) {
+        VS[pl].decisions++;
+        const d = Math.max(...vals) - Math.min(...vals);
+        VS[pl].absDiffSum += Math.min(d, 200);
+        if (d <= DILEMMA) { VS[pl].dilemmas++; isDilemma = true; }
+      }
+      threatened = V2.exposedAvatars(s, pl) > 0;
+    }
     const choice = V2.chooseBotMove(s, pl, LEVEL, botRand, POLICY[pl]);
+    if (twoVenoms && choice && choice.action.move.avatar && choice.action.move.venom) {
+      const v = choice.action.move.venom;
+      bump(VS[pl].use, v);
+      if (isDilemma) bump(VS[pl].useDilemma, v);
+      bump(threatened ? VS[pl].useThreat : VS[pl].useCalm, v);
+    }
     if (!choice) {
       s = reducer(s, { type: "PASS_NO_MOVES", player: pl } as never);
       R.passes[pl]++;
@@ -158,7 +198,8 @@ function play(seed: number) {
     winnerMaxBehind: s.winner ? maxBehind[s.winner as PlayerId] : null,
     // Lances del propio ganador entre su 5/6 y el 6/6.
     winnerEndgame: s.winner && firstAt5[s.winner as PlayerId] != null ? plies - firstAt5[s.winner as PlayerId]! : null,
-    firstAt5, first, won: !!s.winner, winner: s.winner ?? null,
+    firstAt5,
+    venomStats: VS, first, won: !!s.winner, winner: s.winner ?? null,
     winnerWasFirst: s.winner ? s.winner === first : null,
     plies, rolls: s.globalRollCount, first5,
     endgame: s.winner && first5 != null ? plies - first5 : null,

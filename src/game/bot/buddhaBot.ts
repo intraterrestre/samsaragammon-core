@@ -22,7 +22,7 @@ import { getAllLegalMoves, type LegalMove } from "../rules/legalMoves";
 import { previewMove } from "../rules/preview";
 import { canonicalRealmFromPos, realmFromPos } from "../../UI/realm";
 import { REALM_PIECE_ORDER } from "../types";
-import type { GameState, MoveOption, PlayerId, RealmPieceKind } from "../types";
+import type { BasePieceKind, GameState, MoveOption, PlayerId, RealmPieceKind } from "../types";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
 import {
   beltOf,
@@ -32,6 +32,7 @@ import {
   presenceProgress,
   rebirthForbidden,
   usesNidanas,
+  venomAllowsChoice,
   venomsOf,
 } from "../belts/belts";
 
@@ -198,19 +199,20 @@ function hitMap(s: GameState, attacker: PlayerId): Map<number, number> {
     return !!a && a.unlocked && !a.inLimbo && canCapture(s, attacker, k);
   });
   if (!hasCapturer) return map;
-  const origins = new Set<number>();
+  const origins: { pos: number; v: BasePieceKind }[] = [];
   for (const v of venomsOf(s, attacker)) {
     const pc = s.pieces[attacker]?.[v];
-    if (pc && !pc.inLimbo) origins.add(pc.pos);
+    if (pc && !pc.inLimbo) origins.push({ pos: pc.pos, v });
   }
   const withSum = (s.level ?? 3) >= 3;
   for (let a = 1; a <= 6; a++) {
     for (let b = 1; b <= 6; b++) {
       const hit = new Set<number>();
-      for (const o of origins) {
-        hit.add(previewMove(o, a, s.trackSize, dirOf(attacker)));
-        hit.add(previewMove(o, b, s.trackSize, dirOf(attacker)));
-        if (withSum) hit.add(previewMove(o, a + b, s.trackSize, dirOf(attacker)));
+      for (const { pos: o, v } of origins) {
+        // 25 dic 2026 — respeta los dados que admite cada Veneno (experimento de cintas).
+        if (venomAllowsChoice(s, attacker, v, "A")) hit.add(previewMove(o, a, s.trackSize, dirOf(attacker)));
+        if (venomAllowsChoice(s, attacker, v, "B")) hit.add(previewMove(o, b, s.trackSize, dirOf(attacker)));
+        if (withSum && venomAllowsChoice(s, attacker, v, "AB")) hit.add(previewMove(o, a + b, s.trackSize, dirOf(attacker)));
       }
       for (const pos of hit) map.set(pos, (map.get(pos) ?? 0) + 1 / 36);
     }
@@ -303,6 +305,23 @@ function raceLeft(s: GameState, o: PlayerId): number {
     t += a.inLimbo ? s.trackSize / 2 : distToDest(s, a.pos, o, s.trackSize);
   }
   return t;
+}
+
+/** Avatares de `p` sueltos (sin pareja) que el rival podría alcanzar con la próxima tirada. */
+export function exposedAvatars(s: GameState, p: PlayerId): number {
+  const hits = hitMap(s, other(p));
+  if (hits.size === 0) return 0;
+  const occ = new Map<number, number>();
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[p]?.[k];
+    if (a && a.unlocked && !a.inLimbo) occ.set(a.pos, (occ.get(a.pos) ?? 0) + 1);
+  }
+  let n = 0;
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[p]?.[k];
+    if (a && a.unlocked && !a.inLimbo && (occ.get(a.pos) ?? 0) < 2 && (hits.get(a.pos) ?? 0) > 0) n++;
+  }
+  return n;
 }
 
 export type TacticalMode = "ventaja" | "igual" | "atras";

@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable } from "../belts/belts";
+import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -148,6 +148,19 @@ function pushMoveIfLegal(params: {
   venomId?: BasePieceKind; // v3: Veneno cuya posición originó este destino
   includeForgiveOnly?: boolean;
 }) {
+  // 25 dic 2026 — experimento de cintas: dados admitidos por cada Veneno
+  // (solo si el perfil lo define; sin perfil no cambia nada).
+  if (
+    params.state.belts &&
+    !venomAllowsChoice(
+      params.state,
+      params.player,
+      params.venomId ?? (isBasePiece(params.pieceKind) ? params.pieceKind : undefined),
+      params.choice
+    )
+  ) {
+    return;
+  }
   const blockingCount = countEnemyAvatarsForBlocking(
     params.state,
     params.player,

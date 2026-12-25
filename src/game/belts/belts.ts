@@ -73,7 +73,26 @@ export type BeltProfile = {
    * haya 5 en el destino, también cuando el Cochino vuelve de Mara.
    */
   lightning?: boolean;
+  /**
+   * 25 dic 2026 — experimento (solo simulación): qué jugadas de dados
+   * admite cada Veneno como motor. Sin definir = A, B y A+B como siempre.
+   * ECO (los dos dados llevan a la misma casilla) cuenta como un solo dado.
+   */
+  venomDice?: Partial<Record<BasePieceKind, ("A" | "B" | "AB")[]>>;
 };
+
+/** ¿Admite este Veneno, en esta cinta, la jugada de dados `choice`? */
+export function venomAllowsChoice(
+  state: Pick<GameState, "belts">,
+  p: PlayerId,
+  venom: BasePieceKind | undefined,
+  choice: "A" | "B" | "AB" | "ECO"
+): boolean {
+  const allowed = venom ? beltOf(state, p)?.venomDice?.[venom] : undefined;
+  if (!allowed) return true;
+  if (choice === "ECO") return allowed.includes("A") || allowed.includes("B");
+  return allowed.includes(choice);
+}
 
 const ALL_VENOMS: BasePieceKind[] = ["pig", "snake", "rooster"];
 const ALL_IMPULSES: ImpulseId[] = ["PIG", "SNAKE", "ROOSTER"];
