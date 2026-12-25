@@ -145,6 +145,8 @@ type Props = {
   genesisVideoDone?: boolean;
   // 15 nov 2026 — turno del bot Buddha: sin pulsos de ayuda (no son para ti).
   botTurn?: boolean;
+  /** 25 dic 2026 — turno de Buddha de verdad (botTurn también vale true con las «Ayudas» apagadas). */
+  realBotTurn?: boolean;
   // clics del dado durante Genesis (antes de genesisComplete). Se usa
   // para ocultar el hint de mano apenas el jugador toca el dado una vez.
   genesisClickCount?: number;
@@ -277,6 +279,7 @@ export function Board({
   genesisComplete = false,
   genesisVideoDone = false,
   botTurn = false,
+  realBotTurn,
   genesisClickCount = 0,
   p1VenomsRevealed = false,
   p2VenomsRevealed = false,
@@ -354,7 +357,7 @@ export function Board({
   // se toca el destino como siempre. Solo presentación: no cambia reglas.
   const venomPreviews = useMemo(() => {
     const pl = state.turn;
-    if (!state.belts || botTurn || !genesisComplete || budaConsultationActive) return [];
+    if (!state.belts || (realBotTurn ?? botTurn) || !genesisComplete || budaConsultationActive) return [];
     if (state.phase !== "rolled" || state.selectedVenom[pl]) return [];
     const sel = state.selectedPiece[pl];
     if (!sel || !state.realmPieces[pl]?.[sel as RealmPieceKind]) return [];
@@ -367,12 +370,15 @@ export function Board({
         return { venom: v, opts, hints: opts.length ? moveHints(s2, pl, opts) : undefined };
       })
       .filter((x) => x.opts.length > 0);
-  }, [state, botTurn, genesisComplete, budaConsultationActive]);
+  }, [state, botTurn, realBotTurn, genesisComplete, budaConsultationActive]);
 
   // 23 dic 2026 — cintas: ⚔️ / 🛡️ / ⚠️ en cada destino (src/game/moveHints.ts).
   const beltHints = useMemo(
-    () => (state.belts && !botTurn && moveOptions.length ? moveHints(state, state.turn, moveOptions) : undefined),
-    [state, moveOptions, botTurn]
+    // 25 dic 2026 — Federico nunca vio los símbolos: salían apagados junto con
+    // las «Ayudas» (botTurn también es true con ellas apagadas). Son
+    // información del tablero, no lecciones: dependen solo del turno real.
+    () => (state.belts && !(realBotTurn ?? botTurn) && moveOptions.length ? moveHints(state, state.turn, moveOptions) : undefined),
+    [state, moveOptions, botTurn, realBotTurn]
   );
 
   const captureAudioWhite = useRef<HTMLAudioElement | null>(null);

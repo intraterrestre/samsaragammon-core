@@ -4273,6 +4273,7 @@ return (
           beginnerMode={beginnerMode}
           // Sin pulsos de ayuda en el turno del bot o con las ayudas apagadas.
           botTurn={isBotTurn || helpsOff}
+          realBotTurn={isBotTurn}
           // PLAY WITH BUDDHA: el hover de las líneas (etiqueta de la
           // jugada sobre la casilla destino) existía pero nunca se
           // conectó. Se conecta solo en modo principiante para no cambiar
