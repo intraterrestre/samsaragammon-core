@@ -287,8 +287,25 @@ const CSS = `
   background: linear-gradient(180deg, #3b3410, #15130a); color: #fff3b0; cursor: pointer; white-space: nowrap;
   font: 800 16px/1 Cinzel, Georgia, serif; letter-spacing: .06em; box-shadow: 0 0 16px rgba(255,226,122,.5);
   animation: biFlash 1.8s ease-in-out infinite; }
+/* 26 dic 2026 — Federico (móvil): el cartel anti-zombis no cabía y no se
+   podía bajar hasta «ESTOY DESPIERTO». Ahora el fondo hace scroll, la
+   tarjeta nunca se corta por arriba y el botón queda siempre visible. */
 .biCallOverlay { position: fixed; inset: 0; z-index: 100002; background: rgba(2,4,10,.6);
-  display: flex; align-items: center; justify-content: center; padding: 16px; }
+  display: flex; align-items: safe center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.biCallOverlay > .biCallCard { margin: auto 0; flex-shrink: 0; }
+.biZombie .biCallBtns { position: sticky; bottom: -18px; padding: 10px 0 4px;
+  background: linear-gradient(180deg, rgba(12,11,6,0), #0c0b06 40%); }
+@media (max-height: 760px), (max-width: 480px) {
+  .biZombie { padding: 12px 14px 14px; }
+  .biZombie .biBolt { font-size: 38px; margin-bottom: 2px; }
+  .biZombie .biTitle { font-size: 22px; margin: 2px 0 6px; }
+  .biZombie .biCallBody { font-size: 14px; margin-bottom: 6px; }
+  .biZList { margin: 6px 0 8px; }
+  .biZList li { font-size: 14px; margin: 5px 0; gap: 9px; }
+  .biZList li span { flex-basis: 28px; height: 28px; font-size: 16px; }
+}
 .biFlashScreen { position: fixed; inset: 0; pointer-events: none; background: #fffbe0;
   animation: biStrike 1.2s ease-out both; }
 @keyframes biStrike { 0% { opacity: 0; } 6% { opacity: .9; } 14% { opacity: .05; } 22% { opacity: .75; } 40%, 100% { opacity: 0; } }
