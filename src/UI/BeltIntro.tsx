@@ -385,6 +385,11 @@ const CSS = `
   .biChip { font-size: 10.5px; line-height: 1.3; padding: 6px 10px; border-radius: 14px; letter-spacing: .03em; }
   .biRayoHint { font-size: 11px; line-height: 1.3; padding: 7px 10px; border-radius: 14px; letter-spacing: .02em; }
   .biRayo { font-size: 12px; line-height: 1.2; padding: 9px 14px; border-radius: 16px; }
+  /* 26 dic 2026 — Federico: «antes salían unas burbujas con las casillas».
+     Las burbujas de destino viven arriba a la izquierda del lienzo y la
+     columna de avisos las tapaba: en móvil apaisado bajan a la parte
+     baja de la pintura (sobre la boca de Mara), encima del reloj. */
+  .moveOptionsPanel { top: auto !important; bottom: 64px !important; }
 }
 `;
 
