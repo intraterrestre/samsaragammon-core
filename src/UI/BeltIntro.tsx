@@ -138,6 +138,11 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   return createPortal(
     <>
       <style>{CSS}</style>
+      {/* 26 dic 2026 — Federico (móvil apaisado): «el cartel tapa el tablero».
+          Píldora de progreso y avisos van juntos en una columna: arriba al
+          centro en pantallas grandes, a la izquierda (sobre la pintura, fuera
+          de la rueda) en móviles apaisados. */}
+      <div className="biStack">
       {!open && !state.winner && (
         <button type="button" className="biChip" onClick={() => setReopen(true)}>
           <span className="biDot" />
@@ -150,6 +155,27 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
             : `${t("belt.bruno.chip")} · ○ ${w}/6 · ● ${b}/6`}
         </button>
       )}
+      {!open && !calling && !state.winner && lightningReady && onLightning && (
+        <button
+          type="button"
+          className={"biRayo" + (state.selectedPiece[state.turn] === "pig" ? " on" : "")}
+          onClick={onLightning}
+        >
+          {t("belt.bruno.rayoBtn")}
+        </button>
+      )}
+      {/* 23 dic 2026 — cintas con dos Venenos (Margot): Federico se quedó
+          sin saber qué hacer. Dos pasos: Avatar y luego Veneno. */}
+      {!open && !calling && !zombie && !state.winner && twoStep && (
+        <div className="biRayoHint biPigHint">{twoStep}</div>
+      )}
+      {!open && !calling && !state.winner && pigForcedName && (
+        <div className="biRayoHint biPigHint">{t("belt.pigForced", { name: pigForcedName })}</div>
+      )}
+      {!open && !calling && !state.winner && !pigForcedName && lightningOwned && !lightningReady && (
+        <div className="biRayoHint">{t(state.phase === "rolled" ? "belt.rayoHint.blocked" : "belt.rayoHint.roll")}</div>
+      )}
+      </div>
       {zombie && (
         <div className="biCallOverlay" onClick={closeZombie}>
           <div className="biCallCard biZombie" onClick={(e) => e.stopPropagation()}>
@@ -207,26 +233,6 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           </div>
         </div>
       )}
-      {!open && !calling && !state.winner && lightningReady && onLightning && (
-        <button
-          type="button"
-          className={"biRayo" + (state.selectedPiece[state.turn] === "pig" ? " on" : "")}
-          onClick={onLightning}
-        >
-          {t("belt.bruno.rayoBtn")}
-        </button>
-      )}
-      {/* 23 dic 2026 — cintas con dos Venenos (Margot): Federico se quedó
-          sin saber qué hacer. Dos pasos: Avatar y luego Veneno. */}
-      {!open && !calling && !zombie && !state.winner && twoStep && (
-        <div className="biRayoHint biPigHint">{twoStep}</div>
-      )}
-      {!open && !calling && !state.winner && pigForcedName && (
-        <div className="biRayoHint biPigHint">{t("belt.pigForced", { name: pigForcedName })}</div>
-      )}
-      {!open && !calling && !state.winner && !pigForcedName && lightningOwned && !lightningReady && (
-        <div className="biRayoHint">{t(state.phase === "rolled" ? "belt.rayoHint.blocked" : "belt.rayoHint.roll")}</div>
-      )}
       {open && (
         <div className="biOverlay" onClick={close}>
           <div className="biCard" onClick={(e) => e.stopPropagation()}>
@@ -278,12 +284,13 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
 }
 
 const CSS = `
-.biChip { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  z-index: 100000; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+.biStack { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 100000; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.biStack > * { pointer-events: auto; }
+.biChip { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
   border: 1px solid rgba(239,230,210,.6); background: rgba(10,10,12,.88); color: #efe6d2;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
-.biRayo { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 50%; transform: translateX(-50%);
-  z-index: 100000; padding: 13px 24px; border-radius: 999px; border: 2px solid #ffe27a;
+.biRayo { padding: 13px 24px; border-radius: 999px; border: 2px solid #ffe27a;
   background: linear-gradient(180deg, #3b3410, #15130a); color: #fff3b0; cursor: pointer; white-space: nowrap;
   font: 800 16px/1 Cinzel, Georgia, serif; letter-spacing: .06em; box-shadow: 0 0 16px rgba(255,226,122,.5);
   animation: biFlash 1.8s ease-in-out infinite; }
@@ -316,8 +323,7 @@ const CSS = `
   22% { transform: translate(-50%, 0); opacity: 1; } 30% { opacity: .35; } 38% { opacity: 1; }
   70% { opacity: .9; } 100% { transform: translate(-50%, 0); opacity: .18; } }
 .biCallHow { margin: -4px auto 14px; max-width: 440px; font-size: 15px; line-height: 1.4; font-weight: 700; color: #ffe27a; }
-.biRayoHint { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 50%; transform: translateX(-50%);
-  z-index: 100000; padding: 9px 18px; border-radius: 999px; border: 1px dashed rgba(255,226,122,.7);
+.biRayoHint { padding: 9px 18px; border-radius: 999px; border: 1px dashed rgba(255,226,122,.7);
   background: rgba(20,18,8,.85); color: #ffe9a0; white-space: nowrap; pointer-events: none;
   font: 700 13px/1 Cinzel, Georgia, serif; letter-spacing: .05em; }
 .biPigHint { border-style: solid; border-color: rgba(255,170,190,.8); color: #ffd6e0; background: rgba(30,10,16,.88); }
@@ -369,6 +375,16 @@ const CSS = `
   .biCard { padding: 12px 16px; }
   .biTitle { font-size: 18px; margin: 6px 0 8px; }
   .biList { font-size: 13px; gap: 5px; margin-bottom: 10px; }
+}
+
+/* 26 dic 2026 — móvil apaisado: columna a la izquierda, sobre la pintura. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .biStack { left: max(8px, env(safe-area-inset-left)); transform: none; align-items: flex-start;
+    width: min(31vw, 270px); gap: 6px; }
+  .biChip, .biRayoHint, .biRayo { white-space: normal; text-align: left; max-width: 100%; }
+  .biChip { font-size: 10.5px; line-height: 1.3; padding: 6px 10px; border-radius: 14px; letter-spacing: .03em; }
+  .biRayoHint { font-size: 11px; line-height: 1.3; padding: 7px 10px; border-radius: 14px; letter-spacing: .02em; }
+  .biRayo { font-size: 12px; line-height: 1.2; padding: 9px 14px; border-radius: 16px; }
 }
 `;
 

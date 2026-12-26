@@ -797,7 +797,9 @@ top: stackedPosition.top,
               style={{
                 position: "absolute",
                 left: "50%",
-                top: visualSize - 2,
+                // 26 dic 2026 — dos Venenos vecinos tapaban sus etiquetas:
+                // la de la Serpiente va encima de la ficha y la del Cochino debajo.
+                top: kind === "snake" ? -18 : visualSize - 2,
                 transform: "translateX(-50%)",
                 whiteSpace: "nowrap",
                 padding: "1px 6px",
