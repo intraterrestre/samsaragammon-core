@@ -97,6 +97,8 @@ export type BeltProfile = {
   venomBackward?: Partial<Record<BasePieceKind, ("A" | "B" | "AB" | "MIN")[]>>;
   /** 27 dic 2026 — experimento: retroceder solo si se cae dentro del destino. */
   backwardOnlyHome?: boolean;
+  /** 27 dic 2026 — experimento: solo estos Avatares pueden retroceder (sin definir = todos). */
+  backwardAvatars?: RealmPieceKind[];
 };
 
 /** ¿Admite este Veneno, en esta cinta, la jugada de dados `choice`? */

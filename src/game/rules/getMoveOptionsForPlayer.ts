@@ -385,7 +385,8 @@ function pushOptionsFromOrigin(params: {
 
   // 27 dic 2026 — experimento (cintas con `venomBackward`): el mismo Veneno
   // también puede llevar hacia atrás con A, B o A+B, según el perfil.
-  if (state.belts) {
+  const backAv = state.belts?.[player]?.backwardAvatars;
+  if (state.belts && (!backAv || backAv.includes(pieceKind as RealmPieceKind))) {
     const back = backwardChoices(state, player, venomId ?? (isBasePiece(pieceKind) ? (pieceKind as BasePieceKind) : undefined));
     if (back.length) {
       const reverse = player === "P1" ? "counterclockwise" : "clockwise";

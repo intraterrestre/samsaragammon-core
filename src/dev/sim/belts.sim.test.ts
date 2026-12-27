@@ -62,6 +62,7 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   //   rayo3: Rayo desde 3/6 · escudo1: Rayo desde 1/6 y protege la cueva · escudo3: idem desde 3/6.
   ...(() => {
     const M = { ...BELTS.margot, venomDice: { snake: ["AB" as const] } };
+    const MHB: BeltProfile = { ...BELTS.margot, venomBackward: { pig: ["MIN"] }, backwardAvatars: ["hungry_ghost"] };
     const B = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
     const V: Record<string, BeltProfile> = {
       rayo5: B,
@@ -80,10 +81,14 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
       out[`bruno_${k}-vs-margotDa`] = { P1: b, P2: M };
       out[`margotDa-vs-bruno_${k}`] = { P1: M, P2: b };
       out[`bruno_${k}-vs-bruno_${k}`] = { P1: b, P2: b };
+      // 27 dic 2026 — Homo Holográfico: el Bruno de Margot conserva el retroceso (dado menor).
+      out[`bruno_${k}-vs-margotHB`] = { P1: b, P2: MHB };
+      out[`margotHB-vs-bruno_${k}`] = { P1: MHB, P2: b };
       // Margot de siempre (sin variante de dados).
       out[`bruno_${k}-vs-margot`] = { P1: b, P2: BELTS.margot };
       out[`margot-vs-bruno_${k}`] = { P1: BELTS.margot, P2: b };
     }
+    out["margotHB-vs-margotHB"] = { P1: MHB, P2: MHB };
     return out;
   })(),
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },

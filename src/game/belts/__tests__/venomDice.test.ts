@@ -60,3 +60,12 @@ describe("retroceso solo con el dado menor (experimento)", () => {
     expect(new Set(back.map((m) => m.option.toPos))).toEqual(new Set([(pig - 2 + 24) % 24]));
   });
 });
+
+describe("solo el Bruno de Margot retrocede (experimento)", () => {
+  it("retrocede Bruno, no los otros cinco", () => {
+    const s = game({ ...BELTS.margot, venomBackward: { pig: ["MIN"] }, backwardAvatars: ["hungry_ghost"] });
+    const back = getAllLegalMoves(s, "P1").filter((m) => m.option.backward);
+    expect(back.length).toBeGreaterThan(0);
+    expect(new Set(back.map((m) => m.avatar))).toEqual(new Set(["hungry_ghost"]));
+  });
+});
