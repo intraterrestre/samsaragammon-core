@@ -2323,6 +2323,9 @@ const newbornHighlight =
     ? [{ player: turnPlayer, kind: newborn[turnPlayer]!.kind }]
     : [];
 const [buddhaStill, setBuddhaStill] = React.useState<"ohno" | "watching" | null>(null);
+// 27 dic 2026 — Federico: «salió el Buda oh no y no tenía ni idea de por qué».
+// Una línea bajo la imagen dice qué pasó.
+const [stillCaption, setStillCaption] = React.useState("");
 const stillStatsRef = React.useRef({
   seen: { ohno: 0, watching: 0 },
   shown: { ohno: 0, watching: 0 },
@@ -2347,6 +2350,12 @@ React.useEffect(() => {
   if (state.globalRollCount - st.lastRoll < 10) return; // espaciadas
   st.shown[kind] += 1;
   st.lastRoll = state.globalRollCount;
+  const capName = REALM_AVATAR_NAME[mv.capturedPieceKind as RealmPieceKind] ?? "";
+  setStillCaption(
+    viewer
+      ? t(kind === "ohno" ? "still.ohno" : "still.watching", { name: capName })
+      : t("still.capture", { name: capName })
+  );
   setBuddhaStill(kind);
   // Sin limpieza en el return a propósito: si llega otra jugada antes de
   // 1,8 s, la imagen debe cerrarse igual (si no, quedaría pegada).
@@ -3085,6 +3094,7 @@ return (
       alt=""
       className="watcherVideo"
     />
+    {stillCaption && <div className="watcherCaption">{stillCaption}</div>}
   </div>
 )}
 

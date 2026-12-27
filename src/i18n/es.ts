@@ -765,4 +765,8 @@ export const es: Dictionary = {
   "mirror.venoms.dep": "Dependiste de un solo Veneno: el {pct} % de las veces el mismo.",
   "mirror.venoms.mix": "Repartiste: el Veneno que más usaste se llevó el {pct} %.",
   "mirror.venoms.ask": "¿Elegiste el Veneno, o la casilla?",
+  // 27 dic 2026 — línea bajo la imagen de Buda al capturar.
+  "still.ohno": "Te comieron a {name}",
+  "still.watching": "Comiste a {name}",
+  "still.capture": "Captura: {name}",
 };

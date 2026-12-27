@@ -776,6 +776,10 @@ export const en = {
   "mirror.venoms.dep": "You leaned on one Venom: the same one {pct}% of the time.",
   "mirror.venoms.mix": "You mixed them: your most used Venom took {pct}%.",
   "mirror.venoms.ask": "Did you choose the Venom, or the square?",
+  // 27 dic 2026 — línea bajo la imagen de Buda al capturar.
+  "still.ohno": "They ate your {name}",
+  "still.watching": "You ate {name}",
+  "still.capture": "Capture: {name}",
 } as const;
 
 export type MessageKey = keyof typeof en;
