@@ -77,6 +77,18 @@ import rufusP2 from "../assets/tokens/rufus_P2.webp";
 
 import whitmanP1 from "../assets/tokens/whitman_P1.webp";
 import whitmanP2 from "../assets/tokens/whitman_P2.webp";
+import bust_bruno_P1 from "../assets/busts/bruno_P1.webp";
+import bust_bruno_P2 from "../assets/busts/bruno_P2.webp";
+import bust_margot_P1 from "../assets/busts/margot_P1.webp";
+import bust_margot_P2 from "../assets/busts/margot_P2.webp";
+import bust_oriol_P1 from "../assets/busts/oriol_P1.webp";
+import bust_oriol_P2 from "../assets/busts/oriol_P2.webp";
+import bust_marino_P1 from "../assets/busts/marino_P1.webp";
+import bust_marino_P2 from "../assets/busts/marino_P2.webp";
+import bust_rufus_P1 from "../assets/busts/rufus_P1.webp";
+import bust_rufus_P2 from "../assets/busts/rufus_P2.webp";
+import bust_whitman_P1 from "../assets/busts/whitman_P1.webp";
+import bust_whitman_P2 from "../assets/busts/whitman_P2.webp";
 
 // 🎲 Previous dice art — retired from the active roll button for this sprint
 // (see point 4 of the Genesis Intro brief) but kept imported/usable so a
@@ -239,6 +251,26 @@ export const REALM_TOKEN_MAP = {
   asura: { P1: rufusP1, P2: rufusP2 },
   deva: { P1: whitmanP1, P2: whitmanP2 },
 } as const;
+// 27 dic 2026 — prueba de Federico (?fichas=bustos): rostros de los seis
+// Avatares en vez de las monedas, con aro claro (Blancas) u oscuro (Negras).
+// Sin el parámetro, las monedas de siempre.
+const BUST_TOKEN_MAP = {
+  hungry_ghost: { P1: bust_bruno_P1, P2: bust_bruno_P2 },
+  hell: { P1: bust_margot_P1, P2: bust_margot_P2 },
+  animals: { P1: bust_oriol_P1, P2: bust_oriol_P2 },
+  humans: { P1: bust_marino_P1, P2: bust_marino_P2 },
+  asura: { P1: bust_rufus_P1, P2: bust_rufus_P2 },
+  deva: { P1: bust_whitman_P1, P2: bust_whitman_P2 },
+} as const;
+const USE_BUSTS = (() => {
+  try {
+    return new URLSearchParams(window.location.search).get("fichas") === "bustos";
+  } catch {
+    return false;
+  }
+})();
+const AVATAR_TOKENS = USE_BUSTS ? BUST_TOKEN_MAP : REALM_TOKEN_MAP;
+
 function pieceSortKey(player: PlayerId, kind: PieceKind) {
   const playerOrder = player === "P1" ? 0 : 10;
   const kindOrder = kind === "pig" ? 0 : kind === "snake" ? 1 : 2;
@@ -1274,7 +1306,7 @@ style={{
            >
       <img
   src={
-    REALM_TOKEN_MAP[piece.kind as keyof typeof REALM_TOKEN_MAP]?.[player] ??
+    AVATAR_TOKENS[piece.kind as keyof typeof REALM_TOKEN_MAP]?.[player] ??
     brunoP1
   }
   alt={`${piece.kind} token`}
