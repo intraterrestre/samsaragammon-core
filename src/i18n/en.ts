@@ -369,6 +369,7 @@ export const en = {
   "mirror.contradiction.line": "When ahead you ate {a}% of the times you could ({na} chances). When behind, {b}% ({nb} chances).",
   "mirror.contradiction.two": "You don't have a single style: circumstances bring out another player.",
   "mirror.contradiction.one": "You were consistent: ahead or behind, you played the same.",
+  "mirror.contradiction.early": "It is still too early to tell whether you change when ahead or behind: more chances on each side are needed.",
   "mirror.seePlays": "See the {n} plays",
   "mirror.here": "this game",
   "mirror.before": "earlier game",

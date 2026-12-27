@@ -261,7 +261,18 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
           <>
             {stage({ ...ct.ahead, of: Math.min(ct.ahead.of, ct.behind.of), evidence: [] })}
             <p>{t("mirror.contradiction.line", { a: ct.ahead.pct, b: ct.behind.pct, na: ct.ahead.of, nb: ct.behind.of })}</p>
-            <p className="btAsk">{t(Math.abs(ctDiff) >= 25 ? "mirror.contradiction.two" : "mirror.contradiction.one")}</p>
+            {/* 27 dic 2026 — Federico: «22 % por delante, 0 % por detrás… y
+                me dice que fui coherente». Con pocas ocasiones no hay
+                veredicto: hacen falta 8 en cada lado. */}
+            <p className="btAsk">
+              {t(
+                Math.min(ct.ahead.of, ct.behind.of) < 8
+                  ? "mirror.contradiction.early"
+                  : Math.abs(ctDiff) >= 25
+                    ? "mirror.contradiction.two"
+                    : "mirror.contradiction.one"
+              )}
+            </p>
             {proof([...ct.ahead.evidence, ...ct.behind.evidence].sort((x, y) => x.game - y.game || x.e.r - y.e.r))}
           </>
         ) : (

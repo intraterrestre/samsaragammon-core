@@ -565,6 +565,8 @@ export type GameState = {
   // de facultades de cada jugador en ESTA partida. Sin definir = el juego
   // de siempre (Flechazo): nada de lo que lee este campo cambia.
   belts?: Partial<Record<PlayerId, import("./belts/belts").BeltProfile>>;
+  /** 27 dic 2026 — escudo del Rayo (experimento de cintas): activo hasta el siguiente turno de su dueño. */
+  beltShield?: Partial<Record<PlayerId, boolean>>;
   /** SOLO SIMULACIÓN (d777OncePerAvatar): Avatares de cada jugador ya perdonados. */
   forgivenAvatars?: Partial<Record<PlayerId, Partial<Record<RealmPieceKind, true>>>>;
 

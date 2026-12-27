@@ -27,6 +27,7 @@ import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma7
 import {
   beltOf,
   canCapture,
+  caveShielded,
   isDestination,
   maraRollsOf,
   presenceProgress,
@@ -67,6 +68,8 @@ function threatsOn(s: GameState, pos: number, owner: PlayerId): number {
     const a = s.realmPieces[opp]?.[k];
     return !!a && a.unlocked && !a.inLimbo && canCapture(s, opp, k);
   })) return 0;
+  // 27 dic 2026 — escudo del Rayo (experimento): dentro de la cueva, nadie amenaza.
+  if (s.belts && caveShielded(s, owner, pos)) return 0;
   const origins: number[] = [];
   for (const v of venomsOf(s, opp)) {
     const pc = s.pieces[opp][v];
@@ -289,6 +292,7 @@ function exposure(s: GameState, o: PlayerId, hits: Map<number, number>, prog: nu
     const a = s.realmPieces[o]?.[k];
     if (!a || !a.unlocked || a.inLimbo) continue;
     if ((occ.get(a.pos) ?? 0) >= 2) continue; // pareja: casilla bloqueada
+    if (s.belts && caveShielded(s, o, a.pos)) continue; // escudo del Rayo
     if (TACTIC.homeOnly && !inDest(s, o, a.pos)) continue;
     const p = hits.get(a.pos) ?? 0;
     if (p > 0) total += p * lossValue(s, o, k, a.pos, prog, reb);

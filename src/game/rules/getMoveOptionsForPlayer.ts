@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice } from "../belts/belts";
+import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice, caveShielded } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -170,6 +170,9 @@ function pushMoveIfLegal(params: {
   // 2+ enemigos = casilla bloqueada (solo Avatares desde Fase 2, ver
   // countEnemyAvatarsForBlocking)
   if (blockingCount >= 2) return;
+  // 27 dic 2026 — experimento del Rayo que protege la cueva: un Avatar rival
+  // dentro de su destino, con el escudo activo, no se puede pisar.
+  if (blockingCount >= 1 && params.state.belts && caveShielded(params.state, otherPlayer(params.player), params.toPos)) return;
 
   const enemyCount = countEnemyPiecesAtPos(
     params.state,

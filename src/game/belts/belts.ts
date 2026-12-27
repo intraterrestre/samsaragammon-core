@@ -74,6 +74,17 @@ export type BeltProfile = {
    */
   lightning?: boolean;
   /**
+   * 27 dic 2026 — experimento (solo simulación): desde cuántos Avatares en
+   * el destino se puede invocar el Rayo. Sin definir = 5.
+   */
+  lightningFrom?: number;
+  /**
+   * 27 dic 2026 — experimento: el Rayo protege la cueva. Al invocarlo, los
+   * Avatares propios dentro del destino no pueden ser capturados (ni solos)
+   * hasta el siguiente turno de su dueño.
+   */
+  lightningShield?: boolean;
+  /**
    * 25 dic 2026 — experimento (solo simulación): qué jugadas de dados
    * admite cada Veneno como motor. Sin definir = A, B y A+B como siempre.
    * ECO (los dos dados llevan a la misma casilla) cuenta como un solo dado.
@@ -251,7 +262,12 @@ export function lightningAvailable(state: GameState, p: PlayerId): boolean {
   if (!b?.lightning || !b.venoms.includes("pig")) return false;
   const pig = state.pieces[p]?.pig;
   if (!pig || pig.inLimbo) return false;
-  return presenceProgress(state, p) >= 5;
+  return presenceProgress(state, p) >= (b.lightningFrom ?? 5);
+}
+
+/** 27 dic 2026 — ¿está `pos` protegida para `owner` por el escudo del Rayo? */
+export function caveShielded(state: GameState, owner: PlayerId, pos: number): boolean {
+  return !!state.beltShield?.[owner] && isDestination(state, owner, pos);
 }
 
 /** Cintas que ganan por presencia: cuántos de los seis Avatares están ahora en su destino. */

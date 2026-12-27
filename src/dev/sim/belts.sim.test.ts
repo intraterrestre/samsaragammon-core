@@ -58,6 +58,25 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "margotDa-vs-bruno": { P1: { ...BELTS.margot, venomDice: { snake: ["AB"] } }, P2: { ...BELTS.bruno, impulses: ["PIG"], lightning: true } },
   "bruno-vs-margotDc": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, venomDice: { pig: ["A", "B"] } } },
   "bruno-vs-margotDa": { P1: { ...BELTS.bruno, impulses: ["PIG"], lightning: true }, P2: { ...BELTS.margot, venomDice: { snake: ["AB"] } } },
+  // 27 dic 2026 — Rayo de Bruno contra Margot (Serpiente solo A+B, como juega Federico).
+  //   rayo3: Rayo desde 3/6 · escudo1: Rayo desde 1/6 y protege la cueva · escudo3: idem desde 3/6.
+  ...(() => {
+    const M = { ...BELTS.margot, venomDice: { snake: ["AB" as const] } };
+    const B = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
+    const V: Record<string, BeltProfile> = {
+      rayo5: B,
+      rayo3: { ...B, lightningFrom: 3 },
+      escudo1: { ...B, lightningFrom: 1, lightningShield: true },
+      escudo3: { ...B, lightningFrom: 3, lightningShield: true },
+    };
+    const out: Record<string, Record<PlayerId, BeltProfile>> = {};
+    for (const [k, b] of Object.entries(V)) {
+      out[`bruno_${k}-vs-margotDa`] = { P1: b, P2: M };
+      out[`margotDa-vs-bruno_${k}`] = { P1: M, P2: b };
+      out[`bruno_${k}-vs-bruno_${k}`] = { P1: b, P2: b };
+    }
+    return out;
+  })(),
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 

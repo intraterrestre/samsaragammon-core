@@ -591,11 +591,29 @@ function applyCollapseIfNeeded(
 // (llega Marino) florecen los lotos pendientes, sea cual sea la acción
 // que cambió la era (jugada real, saltos de prueba, atajos dev).
 export function reducer(state: GameState, action: Action): GameState {
-  return resolveSnakeBetEnd(
+  return lightningShieldStep(
     state,
-    revealHumansLotuses(state, reducerCore(state, action)),
+    resolveSnakeBetEnd(state, revealHumansLotuses(state, reducerCore(state, action)), action),
     action
   );
+}
+
+// 27 dic 2026 — experimento (cintas con `lightningShield`): mover el Cochino
+// solo con el Rayo enciende el escudo de la cueva; se apaga cuando su dueño
+// vuelve a tirar. Sin perfil que lo pida, no hace nada.
+function lightningShieldStep(prev: GameState, next: GameState, action: Action): GameState {
+  if (!next.belts) return next;
+  if (action.type === "ROLL" && next.beltShield?.[prev.turn]) {
+    return { ...next, beltShield: { ...next.beltShield, [prev.turn]: false } };
+  }
+  if (action.type === "CONSCIOUS_MOVE") {
+    const opt = (action as { option?: { pieceKind?: string; venomId?: string } }).option;
+    const pl = prev.turn;
+    if (opt && opt.pieceKind === "pig" && !opt.venomId && next.belts[pl]?.lightningShield && next.lastMove !== prev.lastMove) {
+      return { ...next, beltShield: { ...next.beltShield, [pl]: true } };
+    }
+  }
+  return next;
 }
 
 function reducerCore(state: GameState, action: Action): GameState {
