@@ -1266,10 +1266,20 @@ const isAvatarSelected =
 // reducer.ts CONSCIOUS_MOVE, bloque de recoleccion).
 const carriedNidana = state.avatarNidana[player][piece.kind];
 
+    const destHit = state.belts && onChooseMove && !(realBotTurn ?? botTurn) ? moveOptions.find((o) => o.toPos === piece.pos) : undefined;
     return (
       <div
         key={piece.id}
         onClick={() => {
+          // 27 dic 2026 — Federico: «quiero mover a Margot pero no me deja».
+          // Si el destino marcado tiene fichas encima (tuyas: pareja; del
+          // rival: captura), el toque caía en la ficha y la seleccionaba en
+          // vez de mover. Ahora tocar una ficha en una casilla de destino
+          // ejecuta ese movimiento.
+          if (destHit) {
+            onChooseMove?.(destHit, moveOptions);
+            return;
+          }
           if (player === state.turn) {
             onSelectPiece?.(piece.kind);
           }
@@ -1310,7 +1320,7 @@ style={{
   // existia y se mantiene), pero el ternario vuelve a tener sentido:
   // el seleccionado de verdad queda por encima de todo.
   zIndex: isAvatarSelected ? 9999 : 9000 + stackedPosition.zIndex,
-  pointerEvents: player === state.turn ? "auto" : "none",
+  pointerEvents: player === state.turn || destHit ? "auto" : "none",
   cursor: player === state.turn ? "pointer" : "default",
   boxShadow: isAvatarSelected
     ? "0 0 0 2px rgba(255,255,255,0.25)"
