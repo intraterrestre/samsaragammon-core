@@ -397,6 +397,11 @@ const CSS = `
      baja de la pintura (sobre la boca de Mara), encima del reloj. */
   .moveOptionsPanel { top: auto !important; bottom: 64px !important; }
 }
+/* 27 dic 2026 — Federico: «¿por qué no salían los óvalos con las casillas?».
+   Estaban, pero debajo de los dados de piedra (botón a z 999999), que en
+   móvil apaisado caen justo encima. Las burbujas solo aparecen después de
+   tirar, cuando los dados ya no hacen falta: van por encima de todo. */
+.moveOptionsPanel { z-index: 1000001 !important; }
 `;
 
 export default BeltIntro;
