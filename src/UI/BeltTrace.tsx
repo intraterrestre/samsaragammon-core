@@ -72,7 +72,13 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   // esta partida y las guardadas en este navegador (sin repetir ninguna).
   // 25 dic 2026 — solo partidas con las mismas reglas (misma variante).
   const saved = loadFinalVestigia().filter(
-    (v) => v.insight?.diary?.length && v.gameId !== fv.gameId && (v.insight?.variant ?? null) === (ins.variant ?? null)
+    (v) =>
+      v.insight?.diary?.length &&
+      v.gameId !== fv.gameId &&
+      (v.insight?.variant ?? null) === (ins.variant ?? null) &&
+      // 27 dic 2026 — y de la misma cinta: «sueles 63 %» venía de una partida con Margot
+      // comparada con una de Bruno.
+      (v.insight?.belt ?? null) === (ins.belt ?? null)
   );
   const sources = [...saved.map((v) => ({ id: v.gameId, d: v.insight!.diary! })), { id: fv.gameId, d: ins.diary ?? [] }];
   const R = computeReadings(sources.map((x) => x.d), BELT_COLOR[ins.belt]?.replace("realmColor.", ""));
