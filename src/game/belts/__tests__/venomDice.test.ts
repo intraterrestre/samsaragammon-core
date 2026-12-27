@@ -51,3 +51,12 @@ describe("hacia atrás (experimento)", () => {
     expect(getAllLegalMoves(s, "P1").some((m) => m.option.backward)).toBe(false);
   });
 });
+
+describe("retroceso solo con el dado menor (experimento)", () => {
+  it("con 2 y 5, solo retrocede 2", () => {
+    const s = game({ ...BELTS.bruno, venomBackward: { pig: ["MIN"] } });
+    const back = getAllLegalMoves(s, "P1").filter((m) => m.option.backward);
+    const pig = s.pieces.P1.pig.pos;
+    expect(new Set(back.map((m) => m.option.toPos))).toEqual(new Set([(pig - 2 + 24) % 24]));
+  });
+});

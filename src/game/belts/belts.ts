@@ -94,7 +94,9 @@ export type BeltProfile = {
    * 27 dic 2026 — experimento (solo simulación): jugadas que este Veneno
    * puede hacer HACIA ATRÁS, además de las de siempre hacia delante.
    */
-  venomBackward?: Partial<Record<BasePieceKind, ("A" | "B" | "AB")[]>>;
+  venomBackward?: Partial<Record<BasePieceKind, ("A" | "B" | "AB" | "MIN")[]>>;
+  /** 27 dic 2026 — experimento: retroceder solo si se cae dentro del destino. */
+  backwardOnlyHome?: boolean;
 };
 
 /** ¿Admite este Veneno, en esta cinta, la jugada de dados `choice`? */
@@ -271,7 +273,7 @@ export function lightningAvailable(state: GameState, p: PlayerId): boolean {
 }
 
 /** 27 dic 2026 — jugadas hacia atrás que admite el Veneno `venom` de `p` (vacío = ninguna). */
-export function backwardChoices(state: Pick<GameState, "belts">, p: PlayerId, venom: BasePieceKind | undefined): ("A" | "B" | "AB")[] {
+export function backwardChoices(state: Pick<GameState, "belts">, p: PlayerId, venom: BasePieceKind | undefined): ("A" | "B" | "AB" | "MIN")[] {
   return (venom && beltOf(state, p)?.venomBackward?.[venom]) || [];
 }
 

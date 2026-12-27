@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice, caveShielded, backwardChoices } from "../belts/belts";
+import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice, caveShielded, backwardChoices, isDestination } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -389,13 +389,17 @@ function pushOptionsFromOrigin(params: {
     const back = backwardChoices(state, player, venomId ?? (isBasePiece(pieceKind) ? (pieceKind as BasePieceKind) : undefined));
     if (back.length) {
       const reverse = player === "P1" ? "counterclockwise" : "clockwise";
-      const vals: [("A" | "B" | "AB"), number][] = [["A", a]];
-      if (!isDouble) vals.push(["B", b]);
-      if (state.level >= 3) vals.push(["AB", a + b]);
+      const vals: [("A" | "B" | "AB"), number][] = [];
+      if (back.includes("A")) vals.push(["A", a]);
+      if (back.includes("B") && !isDouble) vals.push(["B", b]);
+      if (back.includes("AB") && state.level >= 3) vals.push(["AB", a + b]);
+      // «MIN»: solo con el dado menor (Bruno avanza a zancadas y retrocede con cautela).
+      if (back.includes("MIN")) vals.push(a <= b ? ["A", a] : ["B", b]);
+      const onlyHome = !!state.belts[player]?.backwardOnlyHome;
       const before = options.length;
       for (const [choice, v] of vals) {
-        if (!back.includes(choice)) continue;
         const toPos = previewMove(fromPos, v, state.trackSize, reverse);
+        if (onlyHome && !isDestination(state, player, toPos)) continue;
         if (options.some((o) => o.pieceKind === pieceKind && o.venomId === venomId && o.toPos === toPos)) continue;
         pushMoveIfLegal({ state, options, player, pieceKind, choice, value: -v, fromPos, toPos, enemyPositions, venomId, includeForgiveOnly });
       }

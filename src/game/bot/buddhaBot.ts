@@ -219,7 +219,7 @@ function hitMap(s: GameState, attacker: PlayerId): Map<number, number> {
         if (withSum && venomAllowsChoice(s, attacker, v, "AB")) hit.add(previewMove(o, a + b, s.trackSize, dirOf(attacker)));
         // 27 dic 2026 — experimento: jugadas hacia atrás.
         for (const c of backwardChoices(s, attacker, v)) {
-          const d = c === "A" ? a : c === "B" ? b : withSum ? a + b : 0;
+          const d = c === "A" ? a : c === "B" ? b : c === "MIN" ? Math.min(a, b) : withSum ? a + b : 0;
           if (d) hit.add(previewMove(o, d, s.trackSize, attacker === "P1" ? "counterclockwise" : "clockwise"));
         }
       }

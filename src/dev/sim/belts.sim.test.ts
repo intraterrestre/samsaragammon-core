@@ -71,12 +71,18 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
       // 27 dic 2026 — Bruno puede retroceder con A o B (no con la suma).
       atras: { ...B, lightning: false, venomBackward: { pig: ["A", "B"] } },
       atrasRayo: { ...B, venomBackward: { pig: ["A", "B"] } },
+      // 27 dic 2026 — retroceder solo con el dado menor / solo para caer en el negro. Sin Rayo.
+      atrasMenor: { ...B, lightning: false, venomBackward: { pig: ["MIN"] } },
+      atrasCasa: { ...B, lightning: false, venomBackward: { pig: ["A", "B"] }, backwardOnlyHome: true },
     };
     const out: Record<string, Record<PlayerId, BeltProfile>> = {};
     for (const [k, b] of Object.entries(V)) {
       out[`bruno_${k}-vs-margotDa`] = { P1: b, P2: M };
       out[`margotDa-vs-bruno_${k}`] = { P1: M, P2: b };
       out[`bruno_${k}-vs-bruno_${k}`] = { P1: b, P2: b };
+      // Margot de siempre (sin variante de dados).
+      out[`bruno_${k}-vs-margot`] = { P1: b, P2: BELTS.margot };
+      out[`margot-vs-bruno_${k}`] = { P1: BELTS.margot, P2: b };
     }
     return out;
   })(),
@@ -115,6 +121,8 @@ function play(seed: number) {
   Math.random = mulberry32(seed);
   const botRand = mulberry32(seed ^ 0x5eed5eed);
   const maxBehind: Record<PlayerId, number> = { P1: 0, P2: 0 };
+  // 27 dic 2026 — retrocesos: turnos en que podía retroceder / veces que lo eligió.
+  const BK: Record<PlayerId, { avail: number; chosen: number }> = { P1: { avail: 0, chosen: 0 }, P2: { avail: 0, chosen: 0 } };
   const first: PlayerId = seed % 2 === 0 ? "P1" : "P2";
   let s = start(first);
   let plies = 0;
@@ -176,7 +184,10 @@ function play(seed: number) {
       }
       threatened = V2.exposedAvatars(s, pl) > 0;
     }
+    const backAvail = V2.getBotActions(s, pl).some((a) => a.kind === "move" && a.move.option.backward);
     const choice = V2.chooseBotMove(s, pl, LEVEL, botRand, POLICY[pl]);
+    if (backAvail) BK[pl].avail++;
+    if (choice && choice.action.move.option.backward) BK[pl].chosen++;
     if (twoVenoms && choice && choice.action.move.avatar && choice.action.move.venom) {
       const v = choice.action.move.venom;
       bump(VS[pl].use, v);
@@ -221,7 +232,8 @@ function play(seed: number) {
     // Lances del propio ganador entre su 5/6 y el 6/6.
     winnerEndgame: s.winner && firstAt5[s.winner as PlayerId] != null ? plies - firstAt5[s.winner as PlayerId]! : null,
     firstAt5,
-    venomStats: VS, first, won: !!s.winner, winner: s.winner ?? null,
+    venomStats: VS,
+    backward: BK, first, won: !!s.winner, winner: s.winner ?? null,
     winnerWasFirst: s.winner ? s.winner === first : null,
     plies, rolls: s.globalRollCount, first5,
     endgame: s.winner && first5 != null ? plies - first5 : null,
