@@ -251,9 +251,11 @@ export const REALM_TOKEN_MAP = {
   asura: { P1: rufusP1, P2: rufusP2 },
   deva: { P1: whitmanP1, P2: whitmanP2 },
 } as const;
-// 27 dic 2026 — prueba de Federico (?fichas=bustos): rostros de los seis
-// Avatares en vez de las monedas, con aro claro (Blancas) u oscuro (Negras).
-// Sin el parámetro, las monedas de siempre.
+// 27 dic 2026 — Federico: en las cintas (después del Flechazo), el Avatar
+// que da nombre a la cinta de cada jugador lleva su rostro en vez de la
+// moneda: tú Margot ves a tu Margot con su cara, Buddha-Bruno a su Bruno.
+// Así se sabe de un vistazo quién juega contra quién. El resto de Avatares
+// siguen con su moneda. Aro claro = Blancas, aro oscuro = Negras.
 const BUST_TOKEN_MAP = {
   hungry_ghost: { P1: bust_bruno_P1, P2: bust_bruno_P2 },
   hell: { P1: bust_margot_P1, P2: bust_margot_P2 },
@@ -262,14 +264,20 @@ const BUST_TOKEN_MAP = {
   asura: { P1: bust_rufus_P1, P2: bust_rufus_P2 },
   deva: { P1: bust_whitman_P1, P2: bust_whitman_P2 },
 } as const;
-const USE_BUSTS = (() => {
-  try {
-    return new URLSearchParams(window.location.search).get("fichas") === "bustos";
-  } catch {
-    return false;
-  }
-})();
-const AVATAR_TOKENS = USE_BUSTS ? BUST_TOKEN_MAP : REALM_TOKEN_MAP;
+const BELT_AVATAR: Record<string, keyof typeof BUST_TOKEN_MAP> = {
+  bruno: "hungry_ghost",
+  margot: "hell",
+  oriol: "animals",
+  marino: "humans",
+  rufus: "asura",
+  whitman: "deva",
+};
+function avatarTokenImg(state: GameState, player: PlayerId, kind: string): string | undefined {
+  const k = kind as keyof typeof REALM_TOKEN_MAP;
+  const belt = state.belts?.[player]?.belt;
+  if (belt && BELT_AVATAR[belt] === k) return BUST_TOKEN_MAP[k][player];
+  return REALM_TOKEN_MAP[k]?.[player];
+}
 
 function pieceSortKey(player: PlayerId, kind: PieceKind) {
   const playerOrder = player === "P1" ? 0 : 10;
@@ -1306,7 +1314,7 @@ style={{
            >
       <img
   src={
-    AVATAR_TOKENS[piece.kind as keyof typeof REALM_TOKEN_MAP]?.[player] ??
+    avatarTokenImg(state, player, piece.kind) ??
     brunoP1
   }
   alt={`${piece.kind} token`}
