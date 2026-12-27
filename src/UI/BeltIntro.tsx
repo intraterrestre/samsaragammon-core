@@ -53,7 +53,11 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   // 22 dic 2026 — rival con otra cinta (Buddha-Margot).
   // 25 dic 2026 — variante de dados por Veneno (?dados=cochino | serpiente).
   const variant = ruleVariantOf(beltOf(state, "P1"));
-  const diceKey = variant === "dados-cochino" || variant === "dados-serpiente" ? (`belt.${variant}` as MessageKey) : null;
+  const vparts = variant?.split("+") ?? [];
+  const dv = vparts.find((v) => v === "dados-cochino" || v === "dados-serpiente");
+  const diceKey = dv ? (`belt.${dv}` as MessageKey) : null;
+  // 27 dic 2026 — ?retro=1: retroceso con el dado menor.
+  const retroKey = vparts.includes("retro") ? ((belt === "margot" ? "belt.retro.margot" : "belt.retro.bruno") as MessageKey) : null;
   const rivalMargot = belt === "bruno" && beltOf(state, "P2")?.belt === "margot";
   const mirrorMargot = belt === "margot" && beltOf(state, "P2")?.belt === "margot";
   const rivalBruno = belt === "margot" && beltOf(state, "P2")?.belt === "bruno";
@@ -75,6 +79,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t(K("venom")),
     ...(belt === "margot" ? [t("belt.margot.how")] : []),
     ...(diceKey ? [t(diceKey)] : []),
+    ...(retroKey ? [t(retroKey)] : []),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
     ...(rayo ? [t("belt.bruno.rayo").replace("⚡", "").trim()] : []),
     ...(rivalMargot ? [t("belt.rivalMargot").split("**").join("")] : []),
@@ -248,6 +253,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li>{t(K("venom"))}</li>
               {belt === "margot" && <li>{t("belt.margot.how")}</li>}
               {diceKey && <li>{t(diceKey)}</li>}
+              {retroKey && <li className="biKey">{t(retroKey)}</li>}
               {pig && <li>{t("belt.bruno.pig")}</li>}
               {rayo && <li>{t("belt.bruno.rayo")}</li>}
               {mirrorMargot && (

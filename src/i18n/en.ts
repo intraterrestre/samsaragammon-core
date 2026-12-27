@@ -781,6 +781,10 @@ export const en = {
   "still.ohno": "They ate your {name}",
   "still.watching": "You ate {name}",
   "still.capture": "Capture: {name}",
+  // 27 dic 2026 — retroceso con el dado menor (?retro=1).
+  "belt.retro.bruno": "Step back: your Pig moves with one die or the sum, and can also go BACKWARD with the smaller die. Bruno strides forward and steps back with care. (No Lightning.)",
+  "belt.retro.margot": "Step back: your Bruno keeps what he learned. Moved with the Pig, he can also go BACKWARD with the smaller die. The other five only move forward.",
+  "variant.retro": "Step back with the smaller die",
 } as const;
 
 export type MessageKey = keyof typeof en;

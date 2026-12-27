@@ -324,7 +324,15 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
         <Row label={t("what.mara")} value={fv.maraVisits} />
         <Row label={t("trace.inDest", { color })} value={`${ins.presence}/6`} />
         <Row label={t("what.duration")} value={duration} />
-        {ins.variant && <Row label={t("trace.variant")} value={t(`variant.${ins.variant}` as MessageKey)} />}
+        {ins.variant && (
+          <Row
+            label={t("trace.variant")}
+            value={ins.variant
+              .split("+")
+              .map((v) => t(`variant.${v}` as MessageKey))
+              .join(" · ")}
+          />
+        )}
       </div>
 
       <div className="btReveal">

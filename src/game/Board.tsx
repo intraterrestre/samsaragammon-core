@@ -20,7 +20,7 @@ import { useI18n } from "../i18n";
 import lotusSeal from "../assets/lotus_seal.webp";
 import budaKarmaER from "../assets/tokens/buda-karma-er.webp";
 import BigHeadSchoolOverlay from "../UI/BigHeadSchoolOverlay";
-import { venomsOf, venomAllowsChoice } from "./belts/belts";
+import { venomsOf, venomAllowsChoice, backwardChoices } from "./belts/belts";
 import { getMoveOptionsForPlayer } from "./rules/getMoveOptionsForPlayer";
 
 // 25 dic 2026 — cintas con dos Venenos (Margot): color de cada Veneno en la
@@ -32,11 +32,18 @@ const VENOM_PREVIEW_COLOR: Partial<Record<string, string>> = {
 };
 const VENOM_EMOJI: Partial<Record<string, string>> = { pig: "🐷", snake: "🐍", rooster: "🐓" };
 function venomDiceLabel(state: GameState, player: PlayerId, kind: string): string | null {
-  if (!state.belts || venomsOf(state, player).length < 2) return null;
+  if (!state.belts) return null;
   const v = kind as "pig" | "snake" | "rooster";
+  // 27 dic 2026 — retroceso con el dado menor (?retro=1).
+  const back = backwardChoices(state, player, v).includes("MIN")
+    ? state.belts[player]?.backwardAvatars
+      ? " · ↩ menor (Bruno)"
+      : " · ↩ menor"
+    : "";
+  if (venomsOf(state, player).length < 2) return back ? `${VENOM_EMOJI[v] ?? ""} A · B · A+B${back}` : null;
   const parts = (["A", "B", "AB"] as const).filter((c) => venomAllowsChoice(state, player, v, c));
   const txt = parts.length === 3 ? "A · B · A+B" : parts.map((c) => (c === "AB" ? "A+B" : c)).join(" · ");
-  return parts.length === 1 && parts[0] === "AB" ? `${VENOM_EMOJI[v] ?? ""} solo A+B` : `${VENOM_EMOJI[v] ?? ""} ${txt}`;
+  return (parts.length === 1 && parts[0] === "AB" ? `${VENOM_EMOJI[v] ?? ""} solo A+B` : `${VENOM_EMOJI[v] ?? ""} ${txt}`) + back;
 }
 import { NIDANA_FRONT_IMAGE, NIDANA_BACK_IMAGE } from "./nidanaAssets";
 import { NIDANA_NUMBER_IMAGE, NIDANA_NUMBER } from "./nidanaNumberAssets";

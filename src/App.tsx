@@ -638,8 +638,22 @@ useEffect(() => {
   })();
   useEffect(() => {
     if (!beltMode || gameMode !== "local") return;
-    const prof = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
-    const rival = beltMode === "bruno-margot" ? BELTS.margot : prof;
+    // 27 dic 2026 — ?retro=1: el Cochino de la cinta negra también retrocede
+    // con el dado menor (sin Rayo), y en la cinta morada lo conserva su Bruno
+    // (Homo Holográfico). Es la variante que salió más equilibrada en las
+    // simulaciones. Sin el parámetro, nada cambia.
+    let retro = false;
+    try {
+      retro = new URLSearchParams(window.location.search).get("retro") === "1";
+    } catch {
+      /* sin URL */
+    }
+    const prof = retro
+      ? { ...BELTS.bruno, impulses: ["PIG" as const], lightning: false, venomBackward: { pig: ["MIN" as const] } }
+      : { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
+    const retroM = (m: typeof BELTS.margot) =>
+      retro ? { ...m, venomBackward: { pig: ["MIN" as const] }, backwardAvatars: ["hungry_ghost" as const] } : m;
+    const rival = beltMode === "bruno-margot" ? retroM(BELTS.margot) : prof;
     // 25 dic 2026 — ?dados=cochino (Cochino solo A o B) o ?dados=serpiente
     // (Serpiente solo A+B): variante de Margot para jugar a mano. Se aplica a
     // toda Margot de la partida (tuya y de Buddha). Sin el parámetro, nada cambia.
@@ -647,10 +661,12 @@ useEffect(() => {
     try {
       const d = MARGOT_DICE[new URLSearchParams(window.location.search).get("dados") ?? ""];
       if (d) margot = { ...BELTS.margot, venomDice: d };
+      margot = retroM(margot);
     } catch {
       /* sin URL: la cinta tal cual */
     }
     const rivalM = beltMode === "bruno-margot" ? margot : rival;
+    void retroM;
     const profiles =
       beltMode === "margot-bruno"
         ? { P1: margot, P2: prof }

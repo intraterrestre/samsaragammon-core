@@ -120,12 +120,15 @@ export function venomAllowsChoice(
  * cinta tal cual.
  */
 export function ruleVariantOf(b: BeltProfile | undefined): string | undefined {
+  const parts: string[] = [];
   const d = b?.venomDice;
-  if (!d) return undefined;
-  const pig = d.pig?.join("+"), snake = d.snake?.join("+");
-  if (pig === "A+B" && !snake) return "dados-cochino";
-  if (snake === "AB" && !pig) return "dados-serpiente";
-  return "dados";
+  if (d) {
+    const pig = d.pig?.join("+"), snake = d.snake?.join("+");
+    parts.push(pig === "A+B" && !snake ? "dados-cochino" : snake === "AB" && !pig ? "dados-serpiente" : "dados");
+  }
+  // 27 dic 2026 — retroceso con el dado menor (?retro=1).
+  if (b?.venomBackward) parts.push("retro");
+  return parts.length ? parts.join("+") : undefined;
 }
 
 /** 25 dic 2026 — variantes de dados de Margot que se pueden jugar a mano (?dados=). */

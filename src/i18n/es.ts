@@ -770,4 +770,8 @@ export const es: Dictionary = {
   "still.ohno": "Te comieron a {name}",
   "still.watching": "Comiste a {name}",
   "still.capture": "Captura: {name}",
+  // 27 dic 2026 — retroceso con el dado menor (?retro=1).
+  "belt.retro.bruno": "Retroceso: tu Cochino avanza con un dado o la suma, y también puede llevar HACIA ATRÁS con el dado menor. Bruno avanza a zancadas y retrocede con cautela. (Sin Rayo.)",
+  "belt.retro.margot": "Retroceso: tu Bruno conserva lo aprendido. Movido con el Cochino, también puede ir HACIA ATRÁS con el dado menor. Los otros cinco, solo hacia delante.",
+  "variant.retro": "Retroceso con el dado menor",
 };
