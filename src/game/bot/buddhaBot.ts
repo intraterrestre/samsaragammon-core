@@ -26,6 +26,7 @@ import type { BasePieceKind, GameState, MoveOption, PlayerId, RealmPieceKind } f
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../dharma777";
 import {
   beltOf,
+  backwardChoices,
   canCapture,
   caveShielded,
   isDestination,
@@ -216,6 +217,11 @@ function hitMap(s: GameState, attacker: PlayerId): Map<number, number> {
         if (venomAllowsChoice(s, attacker, v, "A")) hit.add(previewMove(o, a, s.trackSize, dirOf(attacker)));
         if (venomAllowsChoice(s, attacker, v, "B")) hit.add(previewMove(o, b, s.trackSize, dirOf(attacker)));
         if (withSum && venomAllowsChoice(s, attacker, v, "AB")) hit.add(previewMove(o, a + b, s.trackSize, dirOf(attacker)));
+        // 27 dic 2026 — experimento: jugadas hacia atrás.
+        for (const c of backwardChoices(s, attacker, v)) {
+          const d = c === "A" ? a : c === "B" ? b : withSum ? a + b : 0;
+          if (d) hit.add(previewMove(o, d, s.trackSize, attacker === "P1" ? "counterclockwise" : "clockwise"));
+        }
       }
       for (const pos of hit) map.set(pos, (map.get(pos) ?? 0) + 1 / 36);
     }

@@ -36,3 +36,18 @@ describe("dados por Veneno", () => {
     expect(choicesBy(s, "pig")).toEqual(new Set(["A", "B", "AB"]));
   });
 });
+
+describe("hacia atrás (experimento)", () => {
+  it("el Cochino con venomBackward A/B añade destinos hacia atrás, sin la suma", () => {
+    const s = game({ ...BELTS.bruno, venomBackward: { pig: ["A", "B"] } });
+    const back = getAllLegalMoves(s, "P1").filter((m) => m.venom === "pig" && m.option.backward);
+    expect(new Set(back.map((m) => m.option.choice))).toEqual(new Set(["A", "B"]));
+    const pig = s.pieces.P1.pig.pos;
+    // P1 gira en sentido horario: hacia atrás = restar.
+    expect(new Set(back.map((m) => m.option.toPos))).toEqual(new Set([(pig - 2 + 24) % 24, (pig - 5 + 24) % 24]));
+  });
+  it("sin el perfil no hay jugadas hacia atrás", () => {
+    const s = game(BELTS.margot);
+    expect(getAllLegalMoves(s, "P1").some((m) => m.option.backward)).toBe(false);
+  });
+});

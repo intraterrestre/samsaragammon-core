@@ -68,6 +68,9 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
       rayo3: { ...B, lightningFrom: 3 },
       escudo1: { ...B, lightningFrom: 1, lightningShield: true },
       escudo3: { ...B, lightningFrom: 3, lightningShield: true },
+      // 27 dic 2026 — Bruno puede retroceder con A o B (no con la suma).
+      atras: { ...B, lightning: false, venomBackward: { pig: ["A", "B"] } },
+      atrasRayo: { ...B, venomBackward: { pig: ["A", "B"] } },
     };
     const out: Record<string, Record<PlayerId, BeltProfile>> = {};
     for (const [k, b] of Object.entries(V)) {

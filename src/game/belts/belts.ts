@@ -90,6 +90,11 @@ export type BeltProfile = {
    * ECO (los dos dados llevan a la misma casilla) cuenta como un solo dado.
    */
   venomDice?: Partial<Record<BasePieceKind, ("A" | "B" | "AB")[]>>;
+  /**
+   * 27 dic 2026 — experimento (solo simulación): jugadas que este Veneno
+   * puede hacer HACIA ATRÁS, además de las de siempre hacia delante.
+   */
+  venomBackward?: Partial<Record<BasePieceKind, ("A" | "B" | "AB")[]>>;
 };
 
 /** ¿Admite este Veneno, en esta cinta, la jugada de dados `choice`? */
@@ -263,6 +268,11 @@ export function lightningAvailable(state: GameState, p: PlayerId): boolean {
   const pig = state.pieces[p]?.pig;
   if (!pig || pig.inLimbo) return false;
   return presenceProgress(state, p) >= (b.lightningFrom ?? 5);
+}
+
+/** 27 dic 2026 — jugadas hacia atrás que admite el Veneno `venom` de `p` (vacío = ninguna). */
+export function backwardChoices(state: Pick<GameState, "belts">, p: PlayerId, venom: BasePieceKind | undefined): ("A" | "B" | "AB")[] {
+  return (venom && beltOf(state, p)?.venomBackward?.[venom]) || [];
 }
 
 /** 27 dic 2026 — ¿está `pos` protegida para `owner` por el escudo del Rayo? */

@@ -14,7 +14,7 @@ import type {
 import { REALM_PIECE_ORDER } from "../types";
 import { previewMove } from "./preview";
 import { applyRealmEffect } from "../realm/realmEffects";
-import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice, caveShielded } from "../belts/belts";
+import { canCapture, canForgive, impulseActive, venomsOf, lightningAvailable, venomAllowsChoice, caveShielded, backwardChoices } from "../belts/belts";
 import {
   getPositionalImpulse,
   mustMoveDueToPig,
@@ -381,6 +381,26 @@ function pushOptionsFromOrigin(params: {
       venomId,
       includeForgiveOnly,
     });
+  }
+
+  // 27 dic 2026 — experimento (cintas con `venomBackward`): el mismo Veneno
+  // también puede llevar hacia atrás con A, B o A+B, según el perfil.
+  if (state.belts) {
+    const back = backwardChoices(state, player, venomId ?? (isBasePiece(pieceKind) ? (pieceKind as BasePieceKind) : undefined));
+    if (back.length) {
+      const reverse = player === "P1" ? "counterclockwise" : "clockwise";
+      const vals: [("A" | "B" | "AB"), number][] = [["A", a]];
+      if (!isDouble) vals.push(["B", b]);
+      if (state.level >= 3) vals.push(["AB", a + b]);
+      const before = options.length;
+      for (const [choice, v] of vals) {
+        if (!back.includes(choice)) continue;
+        const toPos = previewMove(fromPos, v, state.trackSize, reverse);
+        if (options.some((o) => o.pieceKind === pieceKind && o.venomId === venomId && o.toPos === toPos)) continue;
+        pushMoveIfLegal({ state, options, player, pieceKind, choice, value: -v, fromPos, toPos, enemyPositions, venomId, includeForgiveOnly });
+      }
+      for (let i = before; i < options.length; i++) options[i] = { ...options[i], backward: true };
+    }
   }
 }
 
