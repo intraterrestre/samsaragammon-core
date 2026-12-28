@@ -16,7 +16,8 @@ import { loadFinalVestigia } from "../game/Vestigium";
 import type { DiaryEntry } from "../game/decisionDiary";
 import { computeReadings, MIN_SAMPLE, stageOf, type Evidence, type Rate } from "../game/mirrorReadings";
 
-const BELT_COLOR: Record<string, string> = { bruno: "realmColor.hungry_ghost", margot: "realmColor.hell" };
+// 28 dic 2026 — Oriol sale por Humanos (azul).
+const BELT_COLOR: Record<string, string> = { bruno: "realmColor.hungry_ghost", margot: "realmColor.hell", oriol: "realmColor.humans" };
 
 
 /** Fuerza el número de partida en premortem: ?huella=5 para ver las cartas abiertas. */

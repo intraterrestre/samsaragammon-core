@@ -2810,7 +2810,14 @@ const finalVestigium = React.useMemo(() => {
   const ins = state.belts && cur && cur.gid === state.gameId ? cur.data : null;
   const extra = ins
     ? {
-        insight: { ...ins, presence: presenceProgress(state, traceViewer) },
+        // 28 dic 2026 — en las cintas con loto cuenta lo que cuenta para ganar: con loto en Humanos.
+        insight: {
+          ...ins,
+          presence:
+            state.belts?.[traceViewer]?.victory === "lotus"
+              ? countNirvanaFormationProgress(state, traceViewer)
+              : presenceProgress(state, traceViewer),
+        },
         gameNumber: gamesCompletedBefore() + 1,
         beltWins: beltWinsBefore(ins.belt) + (state.winner === traceViewer ? 1 : 0),
       }
