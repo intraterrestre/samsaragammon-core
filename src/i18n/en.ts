@@ -844,6 +844,7 @@ export const en = {
   "gloss.666.def": "A bet: you risk two Nidanas. If within 3 turns you capture a rival with the Snake, one of your Avatars in the blue gets its lotus back.",
   "gloss.777": "777",
   "gloss.777.def": "Sparing: you may choose not to capture a rival in reach. In return, one of your Avatars in the blue earns its lotus.",
+  "lotusLost.tag": "no lotus",
 } as const;
 
 export type MessageKey = keyof typeof en;

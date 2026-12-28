@@ -833,4 +833,5 @@ export const es: Dictionary = {
   "gloss.666.def": "Una apuesta: arriesgas dos Nidanas. Si en 3 turnos comes a un rival con la Serpiente, uno de tus Avatares del azul recupera su loto.",
   "gloss.777": "777",
   "gloss.777.def": "Perdonar: puedes no comer a un rival que tienes a tiro. A cambio, uno de tus Avatares del azul gana su loto.",
+  "lotusLost.tag": "sin loto",
 };

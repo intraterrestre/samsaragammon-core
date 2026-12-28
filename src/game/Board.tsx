@@ -35,10 +35,11 @@ function venomDiceLabel(state: GameState, player: PlayerId, kind: string): strin
   if (!state.belts) return null;
   const v = kind as "pig" | "snake" | "rooster";
   // 27 dic 2026 — retroceso con el dado menor (?retro=1).
+  // 28 dic 2026 — etiqueta corta: la larga se salía del tablero.
   const back = backwardChoices(state, player, v).includes("MIN")
     ? state.belts[player]?.backwardAvatars
-      ? " · ↩ menor (Bruno)"
-      : " · ↩ menor"
+      ? " · ↩Bruno"
+      : " · ↩"
     : "";
   if (venomsOf(state, player).length < 2) return back ? `${VENOM_EMOJI[v] ?? ""} A · B · A+B${back}` : null;
   const parts = (["A", "B", "AB"] as const).filter((c) => venomAllowsChoice(state, player, v, c));
@@ -1387,7 +1388,8 @@ style={{
           {/* 28 dic 2026 — Federico (Oriol): «¿falta información?». Sí: el
               loto perdido apenas se veía. En las cintas lleva una etiqueta:
               ese Avatar ya no florece al llegar, solo con el 666 o el 777. */}
-          {state.belts && <div className="lotusLostTag">666 · 777</div>}
+          {/* 28 dic 2026 — «666 · 777» parecía un botón que pedía hacer algo: es solo un aviso. */}
+          {state.belts && <div className="lotusLostTag">{t("lotusLost.tag")}</div>}
         </>
       )}
       {carriedNidana && (
