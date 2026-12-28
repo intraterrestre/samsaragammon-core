@@ -936,6 +936,34 @@ body.bwb-hl-options .moveOptionsPanel::after { font-size: 30px; }
   opacity: 0.9;
   pointer-events: none;
 }
+/* 28 dic 2026 — cintas con loto: el loto perdido se ve y se explica. */
+.avatarLotusBadge.lotusLost.lotusLostTap { pointer-events: auto; cursor: pointer; opacity: 1; }
+.lotusLostTag {
+  position: absolute;
+  top: 12px;
+  left: -16px;
+  z-index: 9601;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(40, 6, 10, 0.9);
+  border: 1px solid rgba(255, 120, 110, 0.95);
+  color: #ffd9d4;
+  font: 800 9px/14px system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lotusLostModal { position: fixed; inset: 0; z-index: 1000003; background: rgba(2, 4, 10, 0.7);
+  display: flex; align-items: center; justify-content: center; padding: 16px; }
+.lotusLostCard { max-width: 420px; padding: 20px 22px 18px; border-radius: 22px; text-align: center;
+  background: linear-gradient(180deg, #1a0f22, #0c0710); border: 1px solid rgba(255, 120, 110, 0.7);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); color: #f2e8d4; }
+.lotusLostCardImg { width: 64px; height: 64px; opacity: 0.55; filter: grayscale(0.6); border: 2px dashed rgba(255, 214, 102, 0.9);
+  border-radius: 50%; padding: 6px; }
+.lotusLostCardTitle { margin: 10px 0 6px; font: 600 20px/1.2 Cinzel, Georgia, serif; letter-spacing: 0.05em; text-transform: uppercase; }
+.lotusLostCardBody { font: italic 16px/1.45 Georgia, serif; color: rgba(242, 232, 212, 0.9); white-space: pre-line; }
+.lotusLostCardOk { margin-top: 14px; padding: 9px 22px; border-radius: 999px; border: 1px solid rgba(245, 215, 110, 0.9);
+  background: rgba(245, 215, 110, 0.12); color: #f5d76e; font: 800 14px/1 system-ui, sans-serif; cursor: pointer; }
 .realmPieceToken.avatarFulfilled::before {
   content: "";
   position: absolute;

@@ -567,6 +567,8 @@ const wheelCenter = {
   // 4 oct 2026 — Federico: el loto se abre en grande al tocarlo, igual
   // que las Nidanas, con su explicación.
   const [enlargedLotus, setEnlargedLotus] = useState<RealmPieceKind | null>(null);
+  // 28 dic 2026 — explicación del loto perdido (cintas con loto).
+  const [lostLotus, setLostLotus] = useState<RealmPieceKind | null>(null);
   // 4 oct 2026 — Federico: "si paso el mouse o tap las X grandes, que
   // diga qué significan". Etiqueta junto a las X de Humanos.
   const [humansTipOpen, setHumansTipOpen] = useState(false);
@@ -1368,13 +1370,25 @@ style={{
         />
       )}
       {lotusVisualState(state, player, piece.kind) === "lost" && (
-        <img
-          src={lotusSeal}
-          alt=""
-          aria-hidden="true"
-          className="avatarLotusBadge lotusLost"
-          draggable={false}
-        />
+        <>
+          <img
+            src={lotusSeal}
+            alt=""
+            aria-hidden="true"
+            className={`avatarLotusBadge lotusLost${state.belts ? " lotusLostTap" : ""}`}
+            draggable={false}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              if (!state.belts) return;
+              e.stopPropagation();
+              setLostLotus(piece.kind);
+            }}
+          />
+          {/* 28 dic 2026 — Federico (Oriol): «¿falta información?». Sí: el
+              loto perdido apenas se veía. En las cintas lleva una etiqueta:
+              ese Avatar ya no florece al llegar, solo con el 666 o el 777. */}
+          {state.belts && <div className="lotusLostTag">666 · 777</div>}
+        </>
       )}
       {carriedNidana && (
         <div
@@ -1796,6 +1810,19 @@ style={{
             </div>
           </div>
         )}
+
+      {lostLotus && (
+        <div className="lotusLostModal" onClick={() => setLostLotus(null)} role="presentation">
+          <div className="lotusLostCard" onClick={(e) => e.stopPropagation()}>
+            <img src={lotusSeal} alt="" className="lotusLostCardImg" />
+            <div className="lotusLostCardTitle">{t("lotusLost.title", { name: REALM_AVATAR_NAME[lostLotus] })}</div>
+            <div className="lotusLostCardBody">{t("lotusLost.body", { name: REALM_AVATAR_NAME[lostLotus] })}</div>
+            <button type="button" className="lotusLostCardOk" onClick={() => setLostLotus(null)}>
+              {t("lotusLost.ok")}
+            </button>
+          </div>
+        </div>
+      )}
 
       <ExplainModal
         open={explainOpen}

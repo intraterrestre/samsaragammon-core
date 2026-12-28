@@ -747,3 +747,22 @@
   from { visibility: visible; opacity: 0; }
   to { visibility: visible; opacity: 0.9; }
 }
+
+/* 28 dic 2026 — cintas con loto: aviso al perder el loto natural. */
+.lotusLossToast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 100004;
+  max-width: min(520px, 92vw);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(30, 6, 10, 0.92);
+  border: 1px solid rgba(255, 120, 110, 0.9);
+  color: #ffe4df;
+  font: 700 14px/1.35 Georgia, serif;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}

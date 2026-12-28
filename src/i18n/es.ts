@@ -787,4 +787,9 @@ export const es: Dictionary = {
   "belt.oriol.name": "Oriol",
   "belt.chipOriol": "○ TÚ (ORIOL) CON LOTO EN HUMANOS {w}/6 · ● BUDDHA {b}/6",
   "belt.step.venom3": "② Ahora toca el Veneno que lo mueve: 🐷 Cochino, 🐍 Serpiente o 🐓 Gallo.",
+  // 28 dic 2026 — loto perdido (cintas con loto).
+  "lotusLost.title": "{name} perdió su loto",
+  "lotusLost.body": "Lo capturaron antes de ganar su loto.\nYa no florecerá al llegar a Humanos.\nSolo puede recuperarlo con el 666 (apostando dos Nidanas)\no con el 777 (perdonando una captura).",
+  "lotusLost.ok": "ENTENDIDO",
+  "lotusLost.toast": "Te comieron a {name} sin loto: ya no florecerá al llegar a Humanos. Solo el 666 o el 777 se lo devuelven.",
 };

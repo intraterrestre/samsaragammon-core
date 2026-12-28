@@ -798,6 +798,11 @@ export const en = {
   "belt.oriol.name": "Oriol",
   "belt.chipOriol": "○ YOU (ORIOL) WITH LOTUS IN HUMANS {w}/6 · ● BUDDHA {b}/6",
   "belt.step.venom3": "② Now tap the Venom that moves it: 🐷 Pig, 🐍 Snake or 🐓 Rooster.",
+  // 28 dic 2026 — loto perdido (cintas con loto).
+  "lotusLost.title": "{name} lost the lotus",
+  "lotusLost.body": "It was captured before earning its lotus.\nIt will no longer bloom on reaching Humans.\nOnly the 666 (betting two Nidanas)\nor the 777 (sparing a capture) can win it back.",
+  "lotusLost.ok": "GOT IT",
+  "lotusLost.toast": "They ate your {name} without a lotus: it will no longer bloom on reaching Humans. Only the 666 or the 777 gives it back.",
 } as const;
 
 export type MessageKey = keyof typeof en;

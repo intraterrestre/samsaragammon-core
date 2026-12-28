@@ -2333,6 +2333,26 @@ const stillStatsRef = React.useRef({
   flip: 0,
 });
 const lastStillMoveAtRef = React.useRef<number | null>(state.lastMove?.at ?? null);
+// 28 dic 2026 — Federico (Oriol): en las cintas con loto, cuando te comen un
+// Avatar que aún no tenía loto, un aviso dice lo que acaba de perder.
+const [lotusLossMsg, setLotusLossMsg] = React.useState<string | null>(null);
+const lastLotusMoveAtRef = React.useRef<number | null>(state.lastMove?.at ?? null);
+React.useEffect(() => {
+  const mv = state.lastMove;
+  if (!mv || mv.at === lastLotusMoveAtRef.current) return;
+  lastLotusMoveAtRef.current = mv.at;
+  if (!mv.didCapture || !mv.capturedPieceKind || !state.belts) return;
+  const victim: PlayerId = mv.player === "P1" ? "P2" : "P1";
+  const viewer: PlayerId | null = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : null);
+  if (viewer && victim !== viewer) return;
+  if (state.belts[victim]?.victory !== "lotus") return;
+  const k = mv.capturedPieceKind as RealmPieceKind;
+  if (!REALM_PIECE_ORDER.includes(k) || state.consolidatedAvatars[victim]?.[k]) return;
+  setLotusLossMsg(t("lotusLost.toast", { name: REALM_AVATAR_NAME[k] ?? "" }));
+  const id = window.setTimeout(() => setLotusLossMsg(null), 6000);
+  return () => window.clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [state.lastMove?.at]);
 React.useEffect(() => {
   const mv = state.lastMove;
   if (!mv || mv.at === lastStillMoveAtRef.current) return;
@@ -3102,6 +3122,12 @@ return (
       className="watcherVideo"
     />
     {stillCaption && <div className="watcherCaption">{stillCaption}</div>}
+  </div>
+)}
+
+{lotusLossMsg && (
+  <div className="lotusLossToast" onClick={() => setLotusLossMsg(null)} role="status">
+    {lotusLossMsg}
   </div>
 )}
 
