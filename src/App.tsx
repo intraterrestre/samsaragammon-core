@@ -234,13 +234,16 @@ export default function App() {
 const [activeRealmIntro, setActiveRealmIntro] = useState<string | null>(null);
 // Cola de presentaciones: la inicial (los seis) y cada nacimiento se
 // muestran en orden, sin pisarse aunque lleguen casi juntas.
-type ParadeItem = { entering: ParadeRealm | null; alreadyIn: ParadeRealm[]; seq: number };
+// 28 dic 2026 — en las cintas entran las fichas con rostro de los dos
+// Avatares de la partida (entrants), no Bruno siempre.
+type ParadeEntrant = { realm: ParadeRealm; player: "P1" | "P2" };
+type ParadeItem = { entering: ParadeRealm | null; alreadyIn: ParadeRealm[]; seq: number; entrants?: ParadeEntrant[] };
 const [paradeQueue, setParadeQueue] = useState<ParadeItem[]>([]);
 const parade = paradeQueue[0] ?? null;
 const paradeSeqRef = useRef(0);
-const pushParade = (entering: ParadeRealm | null, alreadyIn: ParadeRealm[]) => {
+const pushParade = (entering: ParadeRealm | null, alreadyIn: ParadeRealm[], entrants?: ParadeEntrant[]) => {
   paradeSeqRef.current += 1;
-  const item = { entering, alreadyIn, seq: paradeSeqRef.current };
+  const item = { entering, alreadyIn, seq: paradeSeqRef.current, entrants };
   setParadeQueue((q) => [...q, item]);
 };
 const playedRealmIntrosRef = useRef<Record<string, boolean>>({});
@@ -696,7 +699,25 @@ useEffect(() => {
     if (testerSkips && testerQuiet && gameMode !== "multiplayer") return;
     if (state.globalRollCount > 0) return; // partida ya empezada (recarga)
     pushParade(null, []);
-    if (flowMode && gameMode === "local") {
+    // 28 dic 2026 — Federico: «en vez de entrar solo Bruno, que entre la
+    // ficha redonda con la cara del Avatar de cada uno, según la partida»
+    // (Oriol contra Oriol → dos Oriol; Bruno contra Margot → esos dos).
+    const BELT_REALM: Record<string, ParadeRealm> = { bruno: "hungry_ghost", margot: "hell", oriol: "animals" };
+    const pair: Record<string, [string, string]> = {
+      bruno: ["bruno", "bruno"],
+      "bruno-margot": ["bruno", "margot"],
+      "margot-bruno": ["margot", "bruno"],
+      margot: ["margot", "margot"],
+      oriol: ["oriol", "oriol"],
+    };
+    if (beltMode && gameMode === "local" && pair[beltMode]) {
+      const [b1, b2] = pair[beltMode];
+      playedRealmIntrosRef.current["hungry_ghost"] = true;
+      pushParade(null, [], [
+        { realm: BELT_REALM[b1], player: "P1" },
+        { realm: BELT_REALM[b2], player: "P2" },
+      ]);
+    } else if (flowMode && gameMode === "local") {
       playedRealmIntrosRef.current["hungry_ghost"] = true;
       pushParade("hungry_ghost", []);
     }
@@ -1637,6 +1658,7 @@ useEffect(() => {
     key={parade.seq}
     entering={parade.entering}
     alreadyIn={parade.alreadyIn}
+    entrants={parade.entrants}
     onDone={() => setParadeQueue((q) => q.slice(1))}
   />
 )}

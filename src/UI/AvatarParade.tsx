@@ -30,6 +30,19 @@ import marinoTok from "../assets/tokens/marino_P1.webp";
 import rufusTok from "../assets/tokens/rufus_P1.webp";
 import whitmanTok from "../assets/tokens/whitman_P1.webp";
 import claritySound from "../assets/sounds/clarity.mp3";
+import bust_bruno_P1 from "../assets/busts/bruno_P1.webp";
+import bust_bruno_P2 from "../assets/busts/bruno_P2.webp";
+import bust_margot_P1 from "../assets/busts/margot_P1.webp";
+import bust_margot_P2 from "../assets/busts/margot_P2.webp";
+import bust_oriol_P1 from "../assets/busts/oriol_P1.webp";
+import bust_oriol_P2 from "../assets/busts/oriol_P2.webp";
+import bust_marino_P1 from "../assets/busts/marino_P1.webp";
+import bust_marino_P2 from "../assets/busts/marino_P2.webp";
+import bust_rufus_P1 from "../assets/busts/rufus_P1.webp";
+import bust_rufus_P2 from "../assets/busts/rufus_P2.webp";
+import bust_whitman_P1 from "../assets/busts/whitman_P1.webp";
+import bust_whitman_P2 from "../assets/busts/whitman_P2.webp";
+
 
 import { PARADE_ORDER, type ParadeRealm } from "./paradeOrder";
 
@@ -59,6 +72,16 @@ const SPOTS: Record<ParadeRealm, Spot> = {
   humans: { img: marinoImg, tok: marinoTok, x: 79.5, y: 96, ratio: 0.664, tx: 56.5, ty: 84.4, side: "R" },
 };
 
+// 28 dic 2026 — fichas con rostro (cintas): aro claro = Blancas, oscuro = Negras.
+const BUSTS: Record<ParadeRealm, { P1: string; P2: string }> = {
+  hungry_ghost: { P1: bust_bruno_P1, P2: bust_bruno_P2 },
+  hell: { P1: bust_margot_P1, P2: bust_margot_P2 },
+  animals: { P1: bust_oriol_P1, P2: bust_oriol_P2 },
+  humans: { P1: bust_marino_P1, P2: bust_marino_P2 },
+  asura: { P1: bust_rufus_P1, P2: bust_rufus_P2 },
+  deva: { P1: bust_whitman_P1, P2: bust_whitman_P2 },
+};
+
 const STATUE_H = 29.3; // % de la altura del escenario
 const STAGE_RATIO = 16 / 9;
 
@@ -67,10 +90,14 @@ type Props = {
   entering: ParadeRealm | null;
   /** Reinos cuyo Avatar ya entró antes (no se dibujan fuera). */
   alreadyIn: ParadeRealm[];
+  /** 28 dic 2026 — cintas: los Avatares de la partida, que entran como fichas con rostro. */
+  entrants?: { realm: ParadeRealm; player: "P1" | "P2" }[];
   onDone: () => void;
 };
 
-export function AvatarParade({ entering, alreadyIn, onDone }: Props) {
+export function AvatarParade({ entering, alreadyIn, entrants, onDone }: Props) {
+  const enteringSet = new Set<ParadeRealm>(entrants?.length ? entrants.map((e) => e.realm) : entering ? [entering] : []);
+  const anyEntering = enteringSet.size > 0;
   const doneRef = useRef(false);
   const finish = () => {
     if (doneRef.current) return;
@@ -79,9 +106,9 @@ export function AvatarParade({ entering, alreadyIn, onDone }: Props) {
   };
 
   useEffect(() => {
-    const total = entering ? 1700 : 2500;
+    const total = anyEntering ? 2100 : 2500;
     const id = window.setTimeout(finish, total);
-    if (entering) {
+    if (anyEntering) {
       try {
         const a = new Audio(claritySound);
         a.volume = 0.6;
@@ -103,13 +130,13 @@ export function AvatarParade({ entering, alreadyIn, onDone }: Props) {
         <img className="sgParade-bg" src={sideralBg} alt="" draggable={false} />
         {visible.map((r, i) => {
           const s = SPOTS[r];
-          const isEntering = r === entering;
+          const isEntering = enteringSet.has(r);
           const style = {
             left: `${s.x}%`,
             top: `${s.y}%`,
             height: `${STATUE_H}%`,
             aspectRatio: String(s.ratio),
-            animationDelay: entering ? undefined : `${i * 0.12}s`,
+            animationDelay: anyEntering ? undefined : `${i * 0.12}s`,
             ["--x0" as string]: `${s.x}%`,
             ["--y0" as string]: `${s.y}%`,
             ["--h0" as string]: `${STATUE_H}%`,
@@ -124,13 +151,29 @@ export function AvatarParade({ entering, alreadyIn, onDone }: Props) {
               draggable={false}
               className={
                 "sgParade-statue " +
-                (entering ? (isEntering ? "is-entering" : "is-waiting") : "is-intro")
+                (anyEntering ? (isEntering ? "is-entering" : "is-waiting") : "is-intro")
               }
               style={style}
             />
           );
         })}
-        {entering && (
+        {entrants?.length
+          ? entrants.map((e, i) => {
+              // Dos fichas del mismo reino (Oriol contra Oriol): una a cada lado.
+              const twin = entrants.filter((x) => x.realm === e.realm).length > 1;
+              const dx = twin ? (e.player === "P1" ? -4.5 : 4.5) : 0;
+              return (
+                <img
+                  key={`${e.realm}-${e.player}-${i}`}
+                  className="sgParade-token sgParade-bust"
+                  src={BUSTS[e.realm][e.player]}
+                  alt=""
+                  draggable={false}
+                  style={{ left: `${SPOTS[e.realm].tx + dx}%`, top: `${SPOTS[e.realm].ty}%` }}
+                />
+              );
+            })
+          : entering && (
           <img
             className="sgParade-token"
             src={SPOTS[entering].tok}
@@ -159,6 +202,7 @@ const CSS = `
 .sgParade-statue.is-intro { opacity: 0; animation: sgParadeStatueIn .45s ease-out forwards; }
 .sgParade-statue.is-waiting { opacity: .92; }
 .sgParade-statue.is-entering { animation: sgParadeEnter 1.35s cubic-bezier(.55,0,.35,1) forwards; }
+.sgParade-bust { height: 15% !important; border-radius: 50%; }
 .sgParade-token { position: absolute; height: 11%; width: auto; transform: translate(-50%, -50%) scale(0);
   opacity: 0; pointer-events: none;
   filter: drop-shadow(0 0 14px rgba(255,225,140,.9));
