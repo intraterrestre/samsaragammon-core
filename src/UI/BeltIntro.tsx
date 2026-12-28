@@ -13,6 +13,7 @@ import type { MessageKey } from "../i18n";
 import type { GameState } from "../game/types";
 import { ruleVariantOf, beltOf, presenceProgress } from "../game/belts/belts";
 import { countNirvanaFormationProgress } from "../game/victory/nirvana";
+import { RealmWheel } from "./RealmWheel";
 import { REALM_PIECE_ORDER, type RealmPieceKind } from "../game/types";
 import { useNarration } from "./narrator";
 import { playThunder } from "./thunder";
@@ -249,6 +250,16 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
           <div className="biCard" onClick={(e) => e.stopPropagation()}>
             <div className="biKicker">{t(K("kicker"))}</div>
             <h2 className="biTitle">{t(K("title"))}</h2>
+            {/* 28 dic 2026 — la rueda con los colores y sus nombres: la meta brilla. */}
+            {me && (
+              <RealmWheel
+                goal={me.destination as "PRETA" | "NARAKA" | "HUMAN"}
+                starts={[
+                  { pos: state.realmPieces.P1.hungry_ghost?.pos ?? 0, light: true },
+                  { pos: state.realmPieces.P2.hungry_ghost?.pos ?? 0, light: false },
+                ]}
+              />
+            )}
             <p className="biYouAre">{t("belt.youAre", { name: t(K("name")) })}</p>
             <ul className="biList">
               <li>{t(K("win"))}</li>
@@ -377,6 +388,11 @@ const CSS = `
   background: radial-gradient(120% 90% at 50% 0%, #26262a 0%, #0a0a0c 70%); border: 1px solid rgba(239,230,210,.45);
   color: #efe6d2; padding: 20px 22px 18px; text-align: center; font-family: Georgia, 'Times New Roman', serif;
   box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+.realmWheel { display: block; width: min(280px, 66vw); height: auto; margin: 6px auto 4px; }
+.realmWheel .rwName { font: 800 12.5px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.realmWheel .rwSub { font: 700 9.5px/1 system-ui, sans-serif; opacity: .92; }
+.realmWheel .rwCenter { font: 700 9px/1 Cinzel, Georgia, serif; fill: rgba(239,230,210,.8); letter-spacing: .1em; }
+@media (max-height: 600px) { .realmWheel { width: min(170px, 40vw); } }
 .biKicker { font: 700 12px/1 Cinzel, Georgia, serif; letter-spacing: .3em; color: rgba(239,230,210,.75); }
 .biTitle { margin: 10px 0 12px; font: 800 clamp(20px, 3.4vw, 28px)/1.15 Cinzel, Georgia, serif; color: #fff; letter-spacing: .04em; }
 .biList { margin: 0 auto 14px; padding: 0; list-style: none; text-align: left; max-width: 460px;

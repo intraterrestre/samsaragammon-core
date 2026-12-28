@@ -787,8 +787,8 @@ export const en = {
   "variant.retro": "Step back with the smaller die",
   // 28 dic 2026 — cinta de Oriol (?cinta=oriol).
   "belt.oriol.kicker": "YELLOW BELT · ORIOL",
-  "belt.oriol.title": "TAKE YOUR SIX AVATARS TO HUMANS, EACH WITH ITS LOTUS",
-  "belt.oriol.win": "Win by having all six of your Avatars in Humans (cells 21 to 0) at the same time, each with its lotus.",
+  "belt.oriol.title": "TAKE YOUR SIX AVATARS TO THE BLUE, EACH WITH ITS LOTUS",
+  "belt.oriol.win": "Oriol no longer returns to his yellow: he exits through the blue, Humans (cells 21, 22, 23 and 0). Win by having all six Avatars there at once, each with its lotus.",
   "belt.oriol.capture": "Three pieces capture: your Bruno, your Margot and your Oriol. A captured piece goes to Mara and waits 6 rolls before returning.",
   "belt.oriol.venom": "All three Venoms move you: ignorance (Pig), anger (Snake) and desire (Rooster). From here the whole system works: impulses, Nidanas, 666 and 777.",
   "belt.oriol.how": "Each turn, two taps: first the Avatar, then the Venom that drives it. It starts from that Venom's cell.",
@@ -796,13 +796,29 @@ export const en = {
   "belt.oriol.go": "LET'S PLAY!",
   "belt.oriol.chip": "TO HUMANS",
   "belt.oriol.name": "Oriol",
-  "belt.chipOriol": "○ YOU (ORIOL) WITH LOTUS IN HUMANS {w}/6 · ● BUDDHA {b}/6",
+  "belt.chipOriol": "○ YOU (ORIOL) TO THE BLUE WITH LOTUS {w}/6 · ● BUDDHA {b}/6",
   "belt.step.venom3": "② Now tap the Venom that moves it: 🐷 Pig, 🐍 Snake or 🐓 Rooster.",
   // 28 dic 2026 — loto perdido (cintas con loto).
   "lotusLost.title": "{name} lost the lotus",
   "lotusLost.body": "It was captured before earning its lotus.\nIt will no longer bloom on reaching Humans.\nOnly the 666 (betting two Nidanas)\nor the 777 (sparing a capture) can win it back.",
   "lotusLost.ok": "GOT IT",
   "lotusLost.toast": "They ate your {name} without a lotus: it will no longer bloom on reaching Humans. Only the 666 or the 777 gives it back.",
+  // 28 dic 2026 — rueda de los reinos en el cartel de la cinta.
+  "wheel.aria": "Wheel of the six realms with their colours",
+  "wheel.center": "SAMSARA",
+  "wheel.goal": "★ YOUR GOAL ★",
+  "wheel.rojo": "Red",
+  "wheel.blanco": "White",
+  "wheel.negro": "Black",
+  "wheel.morado": "Purple",
+  "wheel.amarillo": "Yellow",
+  "wheel.azul": "Blue",
+  "wheel.rojo.who": "Rufus",
+  "wheel.blanco.who": "Whitman",
+  "wheel.negro.who": "Bruno",
+  "wheel.morado.who": "Margot",
+  "wheel.amarillo.who": "Oriol",
+  "wheel.azul.who": "Humans",
 } as const;
 
 export type MessageKey = keyof typeof en;
