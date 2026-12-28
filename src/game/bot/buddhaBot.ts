@@ -173,8 +173,11 @@ export function formationProgress(s: GameState, p: PlayerId): number {
 //   · Rival a 5/6: vigila las entradas de su destino y dobla el valor de
 //     amenazar sus Avatares.
 // El Flechazo sigue con «v2» (sin perfil de cinta), intacto.
-export type BotPolicy = "v2" | "tactico";
-export const BOT_POLICIES: BotPolicy[] = ["v2", "tactico"];
+// 28 dic 2026 — «tactico» incluye la valoración kármica (lotos, Nidanas,
+// 777) en las cintas con loto; «tactico-sk» es el táctico sin ella, solo
+// para comparar en simulación.
+export type BotPolicy = "v2" | "tactico" | "tactico-sk";
+export const BOT_POLICIES: BotPolicy[] = ["v2", "tactico", "tactico-sk"];
 export const defaultPolicy = (s: GameState): BotPolicy => (s.belts ? "tactico" : "v2");
 /** Pesos de la política táctica (exportados para poder afinarlos en simulación). */
 // Valores elegidos tras cinco rondas de simulación (25 dic 2026, 100
@@ -192,6 +195,8 @@ export const TACTIC = {
   block: 1, guard: 12, lookahead: 0, race: 2,
   // Modelo de renacer: perder un Avatar = perder su casilla y ganar la media de donde renace.
   rebirth: 1, tempo: 3, homeOnly: 0,
+  // 28 dic 2026 — economía de Oriol (cintas con loto): ver karmaScore.
+  karma: 1, lostLotus: 40, nid: 6, nidNeed: 14,
 };
 
 /** Probabilidad (sobre 36 tiradas) de que `attacker` pueda caer en cada casilla. */
@@ -382,12 +387,43 @@ function tacticalScore(s: GameState, p: PlayerId): number {
   return score;
 }
 
+// 28 dic 2026 — Federico: «el bot táctico, hecho para Bruno y Margot,
+// ¿valora bien las oportunidades kármicas?». No: jugaba como si la
+// economía de Oriol no existiera. Ahora, solo en cintas que ganan con loto:
+//   · Un Avatar ya capturado y sin loto no florecerá al llegar: solo el
+//     666 o el 777 se lo devuelven. Vale mucho menos (y comer a un Avatar
+//     rival intacto le quita ese camino: por eso ahora pesa).
+//   · Las Nidanas que lleva valen algo siempre, y las dos primeras valen
+//     mucho más si tiene un Avatar que necesita el 666.
+//   · El 777 se valora solo: el loto que da quita esa penalización.
+// No cambia reglas ni mira dados: solo el criterio del bot.
+function karmaScore(s: GameState, o: PlayerId): number {
+  if (!lotusBelt(s, o)) return 0;
+  let score = 0;
+  let needs = false;
+  for (const k of REALM_PIECE_ORDER) {
+    const a = s.realmPieces[o]?.[k];
+    if (!a || !a.unlocked) continue;
+    if (a.everCaptured && !s.consolidatedAvatars?.[o]?.[k]) {
+      score -= TACTIC.lostLotus;
+      needs = true;
+    }
+  }
+  if (usesNidanas(s, o)) {
+    const n = Object.values(s.avatarNidana?.[o] ?? {}).filter(Boolean).length;
+    score += n * TACTIC.nid + (needs ? Math.min(n, 2) * TACTIC.nidNeed : 0);
+  }
+  return score;
+}
+
 /** Puntuación del estado desde el punto de vista de `p` (más alto = mejor para p). */
 export function evaluate(s: GameState, p: PlayerId, policy: BotPolicy = "v2"): number {
   if (s.winner === p) return 100000;
   if (s.winner === other(p)) return -100000;
   const base = sideScore(s, p) - sideScore(s, other(p));
-  return policy === "tactico" ? base + tacticalScore(s, p) : base;
+  if (policy === "v2") return base;
+  const k = policy === "tactico" && TACTIC.karma ? karmaScore(s, p) - karmaScore(s, other(p)) : 0;
+  return base + tacticalScore(s, p) + k;
 }
 
 /**
@@ -535,7 +571,7 @@ export function chooseBotMove(
   // un Avatar colgado por sorteo.
   let normalSlip = false;
   if (level === "normal" && rand() < 0.12) {
-    if (policy !== "tactico") {
+    if (policy === "v2") {
       return { action: plainMoves[Math.floor(rand() * plainMoves.length)], score: 0 };
     }
     normalSlip = true;
@@ -558,7 +594,7 @@ export function chooseBotMove(
     return { action: pick.action, score: pick.score };
   }
 
-  if (level !== "hard" && !(policy === "tactico" && TACTIC.lookahead > 0)) {
+  if (level !== "hard" && !(policy !== "v2" && TACTIC.lookahead > 0)) {
     return { action: scored[0].action, score: scored[0].score };
   }
   const width = level === "hard" ? 4 : TACTIC.lookahead;
