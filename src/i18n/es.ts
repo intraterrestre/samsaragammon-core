@@ -777,7 +777,7 @@ export const es: Dictionary = {
   // 28 dic 2026 — cinta de Oriol (?cinta=oriol).
   "belt.oriol.kicker": "CINTA AMARILLA · ORIOL",
   "belt.oriol.title": "LLEVA TUS SEIS AVATARES AL AZUL, CADA UNO CON SU LOTO",
-  "belt.oriol.win": "Oriol ya no vuelve a su amarillo: sale por el azul, Humanos (casillas 21, 22, 23 y 0). Gana quien tenga allí sus seis Avatares a la vez, cada uno con su loto.",
+  "belt.oriol.win": "Oriol ya no vuelve a su reino animal amarillo: sale de la rueda del Samsara por el azul, Humanos (casillas 21, 22, 23 y 0). Gana quien tenga allí sus seis Avatares a la vez, cada uno con su loto.",
   "belt.oriol.capture": "Capturan tres fichas: tu Bruno, tu Margot y tu Oriol. La ficha capturada va a Mara y espera 6 lances antes de volver.",
   "belt.oriol.venom": "Te mueven los tres Venenos: la ignorancia (Cochino), la ira (Serpiente) y el deseo (Gallo). Desde aquí funciona todo el sistema: impulsos, Nidanas, 666 y 777.",
   "belt.oriol.how": "Cada turno, dos toques: primero el Avatar y después el Veneno que lo impulsa. Sale desde la casilla de ese Veneno.",

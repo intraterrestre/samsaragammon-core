@@ -788,7 +788,7 @@ export const en = {
   // 28 dic 2026 — cinta de Oriol (?cinta=oriol).
   "belt.oriol.kicker": "YELLOW BELT · ORIOL",
   "belt.oriol.title": "TAKE YOUR SIX AVATARS TO THE BLUE, EACH WITH ITS LOTUS",
-  "belt.oriol.win": "Oriol no longer returns to his yellow: he exits through the blue, Humans (cells 21, 22, 23 and 0). Win by having all six Avatars there at once, each with its lotus.",
+  "belt.oriol.win": "Oriol no longer returns to his yellow animal realm: he leaves the wheel of Samsara through the blue, Humans (cells 21, 22, 23 and 0). Win by having all six Avatars there at once, each with its lotus.",
   "belt.oriol.capture": "Three pieces capture: your Bruno, your Margot and your Oriol. A captured piece goes to Mara and waits 6 rolls before returning.",
   "belt.oriol.venom": "All three Venoms move you: ignorance (Pig), anger (Snake) and desire (Rooster). From here the whole system works: impulses, Nidanas, 666 and 777.",
   "belt.oriol.how": "Each turn, two taps: first the Avatar, then the Venom that drives it. It starts from that Venom's cell.",
