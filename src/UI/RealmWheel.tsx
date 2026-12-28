@@ -4,6 +4,7 @@
 // seis reinos con su color, su nombre y su Avatar, en la misma posición que
 // en la pintura (casilla 0 abajo, sube por la izquierda). El reino de la
 // meta brilla y dice META; la salida de cada jugador lleva un punto.
+import { useState } from "react";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 
@@ -27,16 +28,21 @@ function wedge(fromPos: number, toPos: number) {
   return `M${x1},${y1} A${R - 2},${R - 2} 0 0 1 ${x2},${y2} L${x3},${y3} A${R0},${R0} 0 0 0 ${x4},${y4} Z`;
 }
 
+// 28 dic 2026 — Federico: «la gente que no sabe de budismo es mucha». Al tocar
+// un color, una línea en palabras de calle dice qué es ese reino (borrador
+// para que Federico lo corrija jugando).
 export function RealmWheel({ goal, starts }: { goal: Zone; starts?: { pos: number; light: boolean }[] }) {
   const { t } = useI18n();
+  const [sel, setSel] = useState<string | null>(null);
   return (
-    <svg className="realmWheel" viewBox="-10 -10 220 220" role="img" aria-label={t("wheel.aria")}>
+    <div className="realmWheelWrap">
+    <svg className="realmWheel" viewBox="-18 -12 236 224" role="img" aria-label={t("wheel.aria")}>
       {ZONES.map(({ z, first, fill, ink, key }) => {
         const isGoal = z === goal;
         const mid = first + 1.5;
         const [lx, ly] = pt(mid, (R + R0) / 2);
         return (
-          <g key={z}>
+          <g key={z} className="rwSector" onClick={() => setSel(sel === key ? null : key)}>
             <path
               d={wedge(first - 0.5, first + 3.5)}
               fill={fill}
@@ -61,5 +67,7 @@ export function RealmWheel({ goal, starts }: { goal: Zone; starts?: { pos: numbe
         {t("wheel.center")}
       </text>
     </svg>
+    <div className="rwMeaning">{sel ? t(`wheel.${sel}.means` as MessageKey) : t("wheel.tapHint")}</div>
+    </div>
   );
 }

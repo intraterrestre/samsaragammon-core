@@ -6,7 +6,7 @@
 // partida de cinta sale un cartel con el objetivo (con voz si el jugador
 // eligió VOZ o AMBOS). Al cerrarlo queda una pastilla arriba con el
 // progreso de cada color, que vuelve a abrir el cartel. No toca reglas.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
@@ -261,6 +261,22 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               />
             )}
             <p className="biYouAre">{t("belt.youAre", { name: t(K("name")) })}</p>
+            {/* 28 dic 2026 — glosario en palabras de calle, a un toque. */}
+            <details className="biGloss">
+              <summary>{t("gloss.open")}</summary>
+              <dl>
+                {(oriol
+                  ? ["samsara", "avatar", "venenos", "mara", "loto", "nidanas", "666", "777"]
+                  : ["samsara", "avatar", "venenos", "mara"]
+                ).map((g) => (
+                  <Fragment key={g}>
+                    <dt>{t(`gloss.${g}` as MessageKey)}</dt>
+                    <dd>{t(`gloss.${g}.def` as MessageKey)}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </details>
+
             <ul className="biList">
               <li>{t(K("win"))}</li>
               {/* 23 dic 2026 — Federico: la clave estratégica, destacada, para que
@@ -388,6 +404,18 @@ const CSS = `
   background: radial-gradient(120% 90% at 50% 0%, #26262a 0%, #0a0a0c 70%); border: 1px solid rgba(239,230,210,.45);
   color: #efe6d2; padding: 20px 22px 18px; text-align: center; font-family: Georgia, 'Times New Roman', serif;
   box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+.realmWheelWrap { margin: 2px 0 6px; }
+.realmWheel .rwSector { cursor: pointer; }
+.rwMeaning { min-height: 2.6em; max-width: 440px; margin: 0 auto; text-align: center;
+  font: italic 14.5px/1.35 Georgia, serif; color: rgba(245,215,110,.95); }
+.biGloss { margin: 8px 0 4px; text-align: left; }
+.biGloss summary { cursor: pointer; text-align: center; font: 800 13px/1.2 system-ui, sans-serif;
+  color: #f5d76e; letter-spacing: .03em; list-style: none; padding: 6px 0; }
+.biGloss summary::-webkit-details-marker { display: none; }
+.biGloss dl { margin: 6px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px;
+  font: 14px/1.35 Georgia, serif; color: rgba(239,230,210,.92); }
+.biGloss dt { font-weight: 800; color: #fff; }
+.biGloss dd { margin: 0; }
 .realmWheel { display: block; width: min(280px, 66vw); height: auto; margin: 6px auto 4px; }
 .realmWheel .rwName { font: 800 12.5px/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 .realmWheel .rwSub { font: 700 9.5px/1 system-ui, sans-serif; opacity: .92; }
