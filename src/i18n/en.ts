@@ -845,6 +845,8 @@ export const en = {
   "gloss.777": "777",
   "gloss.777.def": "Sparing: you may choose not to capture a rival in reach. In return, one of your Avatars in the blue earns its lotus.",
   "lotusLost.tag": "no lotus",
+  // 28 dic 2026 — por qué no se juntó.
+  "mirror.survivor.why": "Today you did not pair up {n} times: {better} you made a move worth as much or more · {risk} you went to a ⚠️ cell while a safe pair was available · {other} you chose another cell with no danger warning.",
 } as const;
 
 export type MessageKey = keyof typeof en;

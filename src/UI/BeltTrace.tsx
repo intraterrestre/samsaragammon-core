@@ -252,6 +252,13 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
               <div><b>{sv.pairsOut}</b><span>{t("mirror.survivor.out", { color })}</span></div>
             </div>
           )}
+          {/* 28 dic 2026 — por qué no te juntaste: hechos, sin atribuir intenciones. */}
+          {(() => {
+            const notPaired = (fv.insight?.diary ?? []).filter((e) => e.why);
+            if (!notPaired.length) return null;
+            const c = (w: string) => notPaired.filter((e) => e.why === w).length;
+            return <p>{t("mirror.survivor.why", { n: notPaired.length, better: c("better"), risk: c("risk"), other: c("other") })}</p>;
+          })()}
           {todayVsBefore([{ label: t("mirror.tvb.joined"), r: sv.all }])}
           {tribeLine && <p className="btAsk">{tribeLine}</p>}
           {proof(sv.all.evidence)}

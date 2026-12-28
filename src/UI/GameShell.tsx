@@ -55,7 +55,7 @@ import type { MoveOption, PieceKind, PlayerId, RealmPieceKind, RealmPieceState }
 import { REALM_PIECE_ORDER } from "../game/types";
 import bigHeadWhite from "../assets/master/bighead-school/bighead-school-white.png";
 import bigHeadBlack from "../assets/master/bighead-school/bighead-school-black.png";
-import { exposedAvatars, chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
+import { exposedAvatars, evaluate, applyLegalMove, chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
   botProposeTrade, botWantsSnakeBet, type BotLevel } from "../game/bot/buddhaBot";
 import { AVATAR_ORDER } from "../game/historicalClock";
 import { ACTOR_PROFILES } from "../game/actors/actorProfiles";
@@ -145,7 +145,8 @@ import {
   type GameInsight,
 } from "../game/insight";
 import { isDestination, presenceProgress } from "../game/belts/belts";
-import { classifyChosen, snapshotOptions, type DiaryEntry } from "../game/decisionDiary";
+import { classifyChosen, classifyMove, snapshotOptions, type DiaryEntry } from "../game/decisionDiary";
+import { moveHints } from "../game/moveHints";
 import { useTimeKeeper } from "../game/time/useTimeKeeper";
 import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
@@ -2707,7 +2708,16 @@ const insightLastMoveRef = React.useRef(state.lastMove);
 const insightPresenceRef = React.useRef<{ P1: number; P2: number }>({ P1: 0, P2: 0 });
 const insightMaraRef = React.useRef<boolean[]>([]);
 // Diario de decisiones: la entrada del turno en curso, a la espera de la jugada.
-const diaryPendingRef = React.useRef<(Omit<DiaryEntry, "chose" | "intoDest" | "ms"> & { t0: number; turnIndex: number }) | null>(null);
+const diaryPendingRef = React.useRef<
+  (Omit<DiaryEntry, "chose" | "intoDest" | "ms"> & {
+    t0: number;
+    turnIndex: number;
+    // 28 dic 2026 — para «por qué no se juntó»: valor (según Buddha) y aviso de cada jugada.
+    pairBest?: number;
+    pairSafe?: boolean;
+    moveInfo?: Record<string, { v: number; danger: boolean }>;
+  }) | null
+>(null);
 if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
   insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
   insightRef.current.data.rivalBelt = state.belts[insightSide === "P1" ? "P2" : "P1"]?.belt;
@@ -2751,6 +2761,31 @@ React.useEffect(() => {
       t0: Date.now(),
       turnIndex: state.turnIndex,
     };
+    // 28 dic 2026 — si hay pareja posible, Buddha valora cada jugada y el
+    // juego anota si su destino lleva ⚠️ (las mismas señales que ve el jugador).
+    if (opts.pair > 0) {
+      try {
+        const hints = moveHints(state, me, legal.map((x) => x.option));
+        const info: Record<string, { v: number; danger: boolean }> = {};
+        let pairBest = -Infinity;
+        let pairSafe = false;
+        for (const x of legal) {
+          const v = evaluate(applyLegalMove(state, me, x), me, "tactico");
+          const danger = hints.get(x.option) === "danger";
+          const key = `${x.avatar ?? "pig"}|${x.venom ?? ""}|${x.option.toPos}`;
+          if (!info[key] || info[key].v < v) info[key] = { v, danger };
+          if (classifyMove(state, me, x) === "pair") {
+            pairBest = Math.max(pairBest, v);
+            if (!danger) pairSafe = true;
+          }
+        }
+        diaryPendingRef.current.pairBest = pairBest;
+        diaryPendingRef.current.pairSafe = pairSafe;
+        diaryPendingRef.current.moveInfo = info;
+      } catch {
+        /* sin valoración: la carta no clasifica esta decisión */
+      }
+    }
   }
   if (diaryPendingRef.current && budaConsultingPlayer === me) diaryPendingRef.current.asked = true;
   // Fichas propias que caen en Mara.
@@ -2785,6 +2820,14 @@ React.useEffect(() => {
           ven: m.venomUsed ?? undefined,
           vOpts: pend.vOpts,
           exp: pend.exp,
+          why: (() => {
+            if (!pend.moveInfo || pend.pairBest === undefined || classifyChosen(state, me) === "pair") return undefined;
+            const mi = pend.moveInfo[`${m.pieceKind}|${m.venomUsed ?? ""}|${m.toPos}`];
+            if (!mi) return undefined;
+            if (mi.v >= pend.pairBest - 2) return "better" as const;
+            if (mi.danger && pend.pairSafe) return "risk" as const;
+            return "other" as const;
+          })(),
           intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
           ms: Date.now() - pend.t0,
         });

@@ -834,4 +834,6 @@ export const es: Dictionary = {
   "gloss.777": "777",
   "gloss.777.def": "Perdonar: puedes no comer a un rival que tienes a tiro. A cambio, uno de tus Avatares del azul gana su loto.",
   "lotusLost.tag": "sin loto",
+  // 28 dic 2026 — por qué no se juntó.
+  "mirror.survivor.why": "Hoy no te juntaste {n} veces: {better} hiciste una jugada que valía tanto o más · {risk} fuiste a una casilla con ⚠️ teniendo una pareja segura · {other} elegiste otra casilla sin aviso de peligro.",
 };

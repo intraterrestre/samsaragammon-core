@@ -66,6 +66,13 @@ export type DiaryEntry = {
   vOpts?: number;
   /** tenía algún Avatar propio suelto al alcance del rival antes de jugar */
   exp?: boolean;
+  /**
+   * 28 dic 2026 — si pudo juntarse y no lo hizo, por qué (hechos, no intenciones):
+   * better = su jugada valía igual o más que la mejor pareja, según Buddha;
+   * risk = fue a una casilla con ⚠️ teniendo una pareja sin ⚠️;
+   * other = ninguna de las dos (sin aviso de peligro y valiendo menos).
+   */
+  why?: "better" | "risk" | "other";
 };
 
 export const DIARY_VERSION = 1;
