@@ -9,8 +9,13 @@ import { it, beforeAll, afterAll } from "vitest";
 import { reducer } from "../../game/state/reducer";
 import { initialState } from "../../game/state/state";
 import * as V2 from "../../game/bot/buddhaBot";
-import { BELTS, isDestination, presenceProgress, venomsOf, type BeltProfile } from "../../game/belts/belts";
+import { BELTS, isDestination, presenceProgress as presenceOnly, venomsOf, type BeltProfile } from "../../game/belts/belts";
+import { countNirvanaFormationProgress } from "../../game/victory/nirvana";
 import { REALM_PIECE_ORDER, type GameState, type PlayerId } from "../../game/types";
+// 28 dic 2026 — progreso según la cinta: presencia (Bruno, Margot) o Avatares
+// con loto en Humanos (Oriol en adelante). Para las cintas de presencia es lo mismo.
+const presenceProgress = (s: GameState, p: PlayerId) =>
+  s.belts?.[p]?.victory === "presence" ? presenceOnly(s, p) : countNirvanaFormationProgress(s, p);
 
 const { appendFileSync } = (globalThis as any).process.getBuiltinModule("fs") as { appendFileSync: (p: string, d: string) => void };
 const env = (globalThis as any).process.env as Record<string, string | undefined>;
@@ -30,7 +35,8 @@ const NO_BELTS = CONFIG === "flechazo";
 if (env.SIM_TACTIC) Object.assign(V2.TACTIC, JSON.parse(env.SIM_TACTIC));
 const other = (p: PlayerId): PlayerId => (p === "P1" ? "P2" : "P1");
 
-export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
+export const ORIOL_HB: BeltProfile = { ...BELTS.oriol, venomBackward: { pig: ["MIN"] }, backwardAvatars: ["hungry_ghost"] };
+const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
   "bruno-base": { P1: BELTS.bruno, P2: BELTS.bruno },
   "bruno-cochino": { P1: { ...BELTS.bruno, impulses: ["PIG"] }, P2: { ...BELTS.bruno, impulses: ["PIG"] } },
   // 20 dic 2026 — El Rayo de Bruno (experimental).
@@ -91,6 +97,10 @@ export const CONFIGS: Record<string, { P1: BeltProfile; P2: BeltProfile }> = {
     out["margotHB-vs-margotHB"] = { P1: MHB, P2: MHB };
     return out;
   })(),
+  // 28 dic 2026 — cinta de Oriol (sistema completo, destino Humanos con loto),
+  // con el Bruno interior que conserva el retroceso con el dado menor.
+  "oriol-vs-oriol": { P1: ORIOL_HB, P2: ORIOL_HB },
+  "oriol0-vs-oriol0": { P1: BELTS.oriol, P2: BELTS.oriol },
   "bruno-regreso": { P1: { ...BELTS.bruno, rebirthAvoidsDestination: true }, P2: { ...BELTS.bruno, rebirthAvoidsDestination: true } },
 };
 
@@ -158,8 +168,33 @@ function play(seed: number) {
   const VS: Record<PlayerId, ReturnType<typeof mk>> = { P1: mk(), P2: mk() };
   const bump = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
 
+  // 28 dic 2026 — herramientas kármicas (Oriol en adelante).
+  const KT = {
+    lotus: { P1: { llegada: 0, "666": 0, "777": 0 }, P2: { llegada: 0, "666": 0, "777": 0 } } as Record<PlayerId, Record<string, number>>,
+    bets: { P1: 0, P2: 0 } as Record<PlayerId, number>, betsAccepted: { P1: 0, P2: 0 } as Record<PlayerId, number>,
+    betsWon: { P1: 0, P2: 0 } as Record<PlayerId, number>, nidanaPick: { P1: 0, P2: 0 } as Record<PlayerId, number>,
+    lotusLost: { P1: 0, P2: 0 } as Record<PlayerId, number>,
+  };
+  const lotusN = (x: GameState, p: PlayerId) => Object.values(x.consolidatedAvatars?.[p] ?? {}).filter(Boolean).length;
+  const nidN = (x: GameState, p: PlayerId) => Object.values(x.avatarNidana?.[p] ?? {}).filter(Boolean).length;
+  let lastBet: Record<PlayerId, number> = { P1: -99, P2: -99 };
   while (!s.winner && plies < MAX_PLIES) {
     const pl = s.turn, opp = other(pl);
+    // El bot propone el 666 como en la app (cada 6 turnos como mucho).
+    if (!s.pendingSnakeBet && !s.snakeBet && s.turnIndex - lastBet[pl] >= 6) {
+      const bet = V2.botWantsSnakeBet({ ...s, phase: "idle" } as GameState, pl, LEVEL, botRand);
+      if (bet) {
+        lastBet[pl] = s.turnIndex;
+        const nx = reducer(s, { type: "REQUEST_SNAKE_BET", player: pl, targetAvatar: bet.targetAvatar, stake: bet.stake } as never);
+        if (nx.pendingSnakeBet) {
+          KT.bets[pl]++;
+          const acc = V2.botAnswersSnakeBet(nx, opp) === "accept";
+          s = reducer(nx, { type: acc ? "ACCEPT_SNAKE_BET" : "REFUSE_SNAKE_BET", by: opp } as never);
+          if (acc) KT.betsAccepted[pl]++;
+        }
+      }
+    }
+    const kBefore = { lotus: { P1: lotusN(s, "P1"), P2: lotusN(s, "P2") }, nid: nidN(s, pl), bet: s.snakeBet ? s.snakeBet.byPlayer : null };
     if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== pl) {
       s = reducer(s, { type: V2.botAnswersSnakeBet(s, pl) === "accept" ? "ACCEPT_SNAKE_BET" : "REFUSE_SNAKE_BET", by: pl } as never);
     }
@@ -206,6 +241,19 @@ function play(seed: number) {
       if (choice.action.kind === "move" && choice.action.move.avatar === null && s.belts) R.rayos++;
       s = V2.applyBotAction(s, pl, choice.action);
     }
+    {
+      // ¿De dónde salió cada loto nuevo? ¿Se perdió alguno?
+      for (const p of PLAYERS) {
+        const d = lotusN(s, p) - kBefore.lotus[p];
+        if (d > 0) {
+          const src = choice?.action.kind === "dharma777" && p === pl ? "777" : kBefore.bet === p && !s.snakeBet ? "666" : "llegada";
+          KT.lotus[p][src] += d;
+          if (src === "666") KT.betsWon[p]++;
+        } else if (d < 0) KT.lotusLost[p] += -d;
+      }
+      const dn = nidN(s, pl) - kBefore.nid;
+      if (dn > 0) KT.nidanaPick[pl] += dn;
+    }
     if (!pigOppBefore && s.pieces[opp]?.pig?.inLimbo) R.pigCaptured++;
     let event = false;
     if (inMara(s, opp) > before.maraOpp) { R.captures[pl] += inMara(s, opp) - before.maraOpp; event = true; }
@@ -238,6 +286,7 @@ function play(seed: number) {
     winnerEndgame: s.winner && firstAt5[s.winner as PlayerId] != null ? plies - firstAt5[s.winner as PlayerId]! : null,
     firstAt5,
     venomStats: VS,
+    karma: KT,
     backward: BK, first, won: !!s.winner, winner: s.winner ?? null,
     winnerWasFirst: s.winner ? s.winner === first : null,
     plies, rolls: s.globalRollCount, first5,
