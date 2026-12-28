@@ -774,4 +774,17 @@ export const es: Dictionary = {
   "belt.retro.bruno": "Retroceso: tu Cochino avanza con un dado o la suma, y también puede llevar HACIA ATRÁS con el dado menor. Bruno avanza a zancadas y retrocede con cautela. (Sin Rayo.)",
   "belt.retro.margot": "Retroceso: tu Bruno conserva lo aprendido. Movido con el Cochino, también puede ir HACIA ATRÁS con el dado menor. Los otros cinco, solo hacia delante.",
   "variant.retro": "Retroceso con el dado menor",
+  // 28 dic 2026 — cinta de Oriol (?cinta=oriol).
+  "belt.oriol.kicker": "CINTA AMARILLA · ORIOL",
+  "belt.oriol.title": "LLEVA TUS SEIS AVATARES A HUMANOS, CADA UNO CON SU LOTO",
+  "belt.oriol.win": "Gana quien tenga sus seis Avatares a la vez en Humanos (casillas 21 a 0), cada uno con su loto.",
+  "belt.oriol.capture": "Capturan tres fichas: tu Bruno, tu Margot y tu Oriol. La ficha capturada va a Mara y espera 6 lances antes de volver.",
+  "belt.oriol.venom": "Te mueven los tres Venenos: la ignorancia (Cochino), la ira (Serpiente) y el deseo (Gallo). Desde aquí funciona todo el sistema: impulsos, Nidanas, 666 y 777.",
+  "belt.oriol.how": "Cada turno, dos toques: primero el Avatar y después el Veneno que lo impulsa. Sale desde la casilla de ese Veneno.",
+  "belt.oriol.lotus": "El loto: un Avatar lo gana al llegar a Humanos sin haber sido capturado nunca. Si lo capturaron, solo lo recupera con el 666 (apuesta de dos Nidanas) o con el 777 (perdonar una captura).",
+  "belt.oriol.go": "¡A JUGAR!",
+  "belt.oriol.chip": "A HUMANOS",
+  "belt.oriol.name": "Oriol",
+  "belt.chipOriol": "○ TÚ (ORIOL) CON LOTO EN HUMANOS {w}/6 · ● BUDDHA {b}/6",
+  "belt.step.venom3": "② Ahora toca el Veneno que lo mueve: 🐷 Cochino, 🐍 Serpiente o 🐓 Gallo.",
 };

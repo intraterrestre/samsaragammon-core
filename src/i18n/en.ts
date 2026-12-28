@@ -785,6 +785,19 @@ export const en = {
   "belt.retro.bruno": "Step back: your Pig moves with one die or the sum, and can also go BACKWARD with the smaller die. Bruno strides forward and steps back with care. (No Lightning.)",
   "belt.retro.margot": "Step back: your Bruno keeps what he learned. Moved with the Pig, he can also go BACKWARD with the smaller die. The other five only move forward.",
   "variant.retro": "Step back with the smaller die",
+  // 28 dic 2026 — cinta de Oriol (?cinta=oriol).
+  "belt.oriol.kicker": "YELLOW BELT · ORIOL",
+  "belt.oriol.title": "TAKE YOUR SIX AVATARS TO HUMANS, EACH WITH ITS LOTUS",
+  "belt.oriol.win": "Win by having all six of your Avatars in Humans (cells 21 to 0) at the same time, each with its lotus.",
+  "belt.oriol.capture": "Three pieces capture: your Bruno, your Margot and your Oriol. A captured piece goes to Mara and waits 6 rolls before returning.",
+  "belt.oriol.venom": "All three Venoms move you: ignorance (Pig), anger (Snake) and desire (Rooster). From here the whole system works: impulses, Nidanas, 666 and 777.",
+  "belt.oriol.how": "Each turn, two taps: first the Avatar, then the Venom that drives it. It starts from that Venom's cell.",
+  "belt.oriol.lotus": "The lotus: an Avatar earns it by reaching Humans without ever having been captured. If it was captured, only the 666 (a bet of two Nidanas) or the 777 (sparing a capture) gets it back.",
+  "belt.oriol.go": "LET'S PLAY!",
+  "belt.oriol.chip": "TO HUMANS",
+  "belt.oriol.name": "Oriol",
+  "belt.chipOriol": "○ YOU (ORIOL) WITH LOTUS IN HUMANS {w}/6 · ● BUDDHA {b}/6",
+  "belt.step.venom3": "② Now tap the Venom that moves it: 🐷 Pig, 🐍 Snake or 🐓 Rooster.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import type { MessageKey } from "../i18n";
 import type { GameState } from "../game/types";
 import { ruleVariantOf, beltOf, presenceProgress } from "../game/belts/belts";
+import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 import { REALM_PIECE_ORDER, type RealmPieceKind } from "../game/types";
 import { useNarration } from "./narrator";
 import { playThunder } from "./thunder";
@@ -39,8 +40,10 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const [reopen, setReopen] = useState(false);
   const gid = state.gameId;
   // 23 dic 2026 — también la cinta de Margot (?cinta=margot-bruno).
-  const known = belt === "bruno" || belt === "margot";
-  const K = (k: string) => `belt.${belt === "margot" ? "margot" : "bruno"}.${k}` as MessageKey;
+  // 28 dic 2026 — y la de Oriol (?cinta=oriol): sistema completo, salida por Humanos con loto.
+  const known = belt === "bruno" || belt === "margot" || belt === "oriol";
+  const K = (k: string) => `belt.${belt === "margot" || belt === "oriol" ? belt : "bruno"}.${k}` as MessageKey;
+  const oriol = belt === "oriol";
   const open = known && ((!hold && closedFor !== gid) || reopen);
   const close = () => {
     setClosedFor(gid);
@@ -57,7 +60,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const dv = vparts.find((v) => v === "dados-cochino" || v === "dados-serpiente");
   const diceKey = dv ? (`belt.${dv}` as MessageKey) : null;
   // 27 dic 2026 — ?retro=1: retroceso con el dado menor.
-  const retroKey = vparts.includes("retro") ? ((belt === "margot" ? "belt.retro.margot" : "belt.retro.bruno") as MessageKey) : null;
+  const retroKey = vparts.includes("retro") ? ((belt === "margot" || belt === "oriol" ? "belt.retro.margot" : "belt.retro.bruno") as MessageKey) : null;
   const rivalMargot = belt === "bruno" && beltOf(state, "P2")?.belt === "margot";
   const mirrorMargot = belt === "margot" && beltOf(state, "P2")?.belt === "margot";
   const rivalBruno = belt === "margot" && beltOf(state, "P2")?.belt === "bruno";
@@ -78,6 +81,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
     t(K("capture")),
     t(K("venom")),
     ...(belt === "margot" ? [t("belt.margot.how")] : []),
+    ...(oriol ? [t("belt.oriol.how"), t("belt.oriol.lotus")] : []),
     ...(diceKey ? [t(diceKey)] : []),
     ...(retroKey ? [t(retroKey)] : []),
     ...(pigImpulse ? [t("belt.bruno.pig")] : []),
@@ -131,14 +135,14 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   const twoStep =
     me && me.venoms.length > 1 && state.turn === "P1" && state.phase === "rolled" && !pigForcedName
       ? avatarChosen && !state.selectedVenom.P1
-        ? t("belt.step.venom")
+        ? t(me.venoms.length > 2 ? "belt.step.venom3" : "belt.step.venom")
         : !avatarChosen
           ? t("belt.step.avatar")
           : null
       : null;
   const pig = pigImpulse;
-  const w = presenceProgress(state, "P1");
-  const b = presenceProgress(state, "P2");
+  const w = oriol ? countNirvanaFormationProgress(state, "P1") : presenceProgress(state, "P1");
+  const b = oriol ? countNirvanaFormationProgress(state, "P2") : presenceProgress(state, "P2");
 
   return createPortal(
     <>
@@ -151,7 +155,9 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
       {!open && !state.winner && (
         <button type="button" className="biChip" onClick={() => setReopen(true)}>
           <span className="biDot" />
-          {rivalMargot
+          {oriol
+            ? t("belt.chipOriol", { w, b })
+            : rivalMargot
             ? t("belt.chipVsMargot", { w, b })
             : rivalBruno
               ? t("belt.chipVsBruno", { w, b })
@@ -252,6 +258,8 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
               <li>{t(K("capture"))}</li>
               <li>{t(K("venom"))}</li>
               {belt === "margot" && <li>{t("belt.margot.how")}</li>}
+              {oriol && <li>{t("belt.oriol.how")}</li>}
+              {oriol && <li className="biKey">{t("belt.oriol.lotus")}</li>}
               {diceKey && <li>{t(diceKey)}</li>}
               {retroKey && <li className="biKey">{t(retroKey)}</li>}
               {pig && <li>{t("belt.bruno.pig")}</li>}

@@ -592,7 +592,7 @@ useEffect(() => {
       };
       // 20 dic 2026 — Federico: en la cinta negra el reloj sale siempre, 30 s
       // por decisión (?reloj=N lo cambia).
-      const turn = secs("reloj") ?? (q.get("cinta")?.startsWith("bruno") || q.get("cinta")?.startsWith("margot") ? 30_000 : null);
+      const turn = secs("reloj") ?? (q.get("cinta")?.startsWith("bruno") || q.get("cinta")?.startsWith("margot") || q.get("cinta") === "oriol" ? 30_000 : null);
       const bhs = secs("relojbhs");
       if (turn === null && bhs === null) return undefined;
       return {
@@ -631,6 +631,9 @@ useEffect(() => {
       if (v === "margot-bruno") return "margot-bruno";
       // 23 dic 2026 — ?cinta=margot: Margot contra Margot, sin cambiar reglas.
       if (v === "margot" || v === "margot-margot") return "margot";
+      // 28 dic 2026 — ?cinta=oriol: Oriol contra Oriol (tú contra Buddha), sistema
+      // completo, salida por Humanos con loto; su Bruno interior conserva el retroceso.
+      if (v === "oriol") return "oriol";
       return v && v.startsWith("bruno") ? "bruno" : null;
     } catch {
       return null;
@@ -667,8 +670,11 @@ useEffect(() => {
     }
     const rivalM = beltMode === "bruno-margot" ? margot : rival;
     void retroM;
+    const oriolHB = { ...BELTS.oriol, venomBackward: { pig: ["MIN" as const] }, backwardAvatars: ["hungry_ghost" as const] };
     const profiles =
-      beltMode === "margot-bruno"
+      beltMode === "oriol"
+        ? { P1: oriolHB, P2: oriolHB }
+        : beltMode === "margot-bruno"
         ? { P1: margot, P2: prof }
         : beltMode === "margot"
           ? { P1: margot, P2: margot }
