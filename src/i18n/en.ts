@@ -232,7 +232,7 @@ export const en = {
   "fan.betIncoming": "🐍 {color} CHALLENGES YOU!",
   "fan.accept": "ACCEPT",
   "fan.refuse": "REFUSE",
-  "sky.refuse": "REFUSE ⚡",
+  "sky.refuse": "DON'T BE A BULLY ⚡",
   "sky.hint": "Refuse with a sign from the sky (once per game)",
   "fan.laterBuddha": "Buddha will answer on his turn.",
   "fan.laterRival": "They will answer on their turn.",

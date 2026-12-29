@@ -224,7 +224,7 @@ export const es: Dictionary = {
   "fan.betIncoming": "🐍 ¡LAS {color} TE DESAFÍAN!",
   "fan.accept": "ACEPTAR",
   "fan.refuse": "RECHAZAR",
-  "sky.refuse": "RECHAZAR ⚡",
+  "sky.refuse": "NO SEAS ABUSADOR ⚡",
   "sky.hint": "Rechazar con señal del cielo (una vez por partida)",
   "fan.laterBuddha": "Buddha te contestará en su turno.",
   "fan.laterRival": "Te contestará en su turno.",
