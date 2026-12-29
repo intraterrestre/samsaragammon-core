@@ -49,7 +49,7 @@ export type DiaryEntry = {
   mara: number;
   /** Consultó al Buda Azul en este turno antes de jugar */
   asked: boolean;
-  /** Milisegundos entre ver los dados y jugar */
+  /** Milisegundos entre ver los dados y jugar, con la app a la vista (activeClock) */
   ms: number;
   /** 23 dic 2026 — para contarlo con nombres y colores, no con números: */
   /** pieza movida (Avatar o "pig" con el Rayo) */

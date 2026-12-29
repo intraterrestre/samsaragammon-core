@@ -16,6 +16,7 @@
 //     YOUR TRACE" en el cartel de cierre).
 import type { GameState, PlayerId } from "./types";
 import type { TimeTrace } from "./time/timeTrace";
+import { awayMsSince } from "./time/activeClock";
 import type { GameInsight } from "./insight";
 import { countNirvanaFormationProgress } from "./victory/nirvana";
 
@@ -128,7 +129,8 @@ export function buildFinalVestigium(
     nidanasActivated: state.nidanasActivated[playerId],
     maraVisits: state.maraVisits[playerId],
     avatarsInHumans: countNirvanaFormationProgress(state, playerId),
-    durationMs: Date.now() - state.gameStartedAt,
+    // 29 dic 2026 — sin las ausencias (app oculta, teléfono bloqueado).
+    durationMs: Math.max(0, Date.now() - state.gameStartedAt - awayMsSince(state.gameStartedAt)),
     completedAt: Date.now(),
   };
 }

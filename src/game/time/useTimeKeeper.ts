@@ -5,8 +5,12 @@
 // juego; este hook le pasa al TimeKeeper cada cambio de la partida.
 //
 // · Un TimeKeeper por partida (gameId). Se guarda en sessionStorage al
-//   cerrarse cada decisión: si la página se recarga a mitad de partida, la
-//   huella no se pierde.
+//   cerrarse cada decisión. 29 dic 2026 — aclaración: hoy solo sirve al
+//   volver a una partida a distancia. En local, recargar crea una partida
+//   con otro gameId y la huella no se recupera; se resolverá con el
+//   guardado de partidas locales.
+// · 29 dic 2026 — mide con el reloj de presencia (activeClock.ts): la app
+//   oculta, el teléfono bloqueado o el equipo dormido no cuentan.
 // · Solo late cada segundo si hay presupuestos que vigilar (para poder
 //   avisar al agotarse). Sin presupuestos no hay ningún temporizador: el
 //   reparto se hace en cada cambio.
@@ -16,6 +20,7 @@ import { countNirvanaFormationProgress } from "../victory/nirvana";
 import { IMPOSED_SOURCES, TIME_CONTEXTS, resolveTimeConfig, type ImposedSource, type TimeContextId } from "./timeConfig";
 import { TimeKeeper, type TimeEvent, type TimeKeeperSnapshot } from "./timeKeeper";
 import { buildTimeTrace, type TimeTrace } from "./timeTrace";
+import { activeNow } from "./activeClock";
 
 const STORE_PREFIX = "samsara_time_v1_";
 
@@ -65,7 +70,7 @@ export function useTimeKeeper({ state, players, online, running, imposed, contex
   // Un registrador por partida. config y jugadores iniciales; los cambios
   // posteriores llegan por setConfig/setPlayers (efectos de abajo).
   const keeper = useMemo(
-    () => new TimeKeeper(config, players, Date.now, loadSnapshot(state.gameId)),
+    () => new TimeKeeper(config, players, activeNow, loadSnapshot(state.gameId)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.gameId]
   );
