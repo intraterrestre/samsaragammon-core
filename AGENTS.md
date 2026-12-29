@@ -2,6 +2,7 @@
 
 Nota de traspaso para cualquier agente de código (Codex, Claude Code u otro) que trabaje en este repositorio.
 Escrita por Claude Code el 29 dic 2026, con el acuerdo de Federico García (dirección creativa y decisión final).
+Corregida el mismo día tras la auditoría de Codex (ver §13).
 
 **Antes de modificar ningún archivo:** lee esta nota entera, audita el repositorio y deja tus dudas por escrito. La primera tarea de un agente nuevo es entender, no cambiar.
 
@@ -34,7 +35,7 @@ Reglas:
 2. **Nunca dos agentes en la misma rama.**
 3. `ios-app` sale de `premortem` y se pone al día con ella a menudo: `git merge origin/premortem`. Nunca al revés sin revisión.
 4. **Ningún cambio de reglas sin autorización de Federico.** Esto incluye pesos del bot que cambien el equilibrio, dados, perfiles de cinta, 666, 777, lotos y Nidanas.
-5. **No manipular los dados ni introducir ventajas ocultas.** Los dados de la partida usan su propio generador aleatorio. El bot no ve tiradas futuras.
+5. **No manipular los dados ni introducir ventajas ocultas.** Los dados se tiran con `Math.random()` dentro del reducer (`rollDie`), igual para los dos jugadores; no hay un generador aparte ni con semilla. El bot no ve tiradas futuras. Consecuencia: repetir las mismas acciones **no** reproduce la misma partida. En línea viaja el estado resultante y el otro cliente nunca repite el sorteo; al guardar una partida hay que guardar el estado, no las acciones.
 6. **El Flechazo queda intacto.** Todo lo de las cintas está detrás de `beltMode` / `GameState.belts`. Sin esos campos, el juego se comporta como en `main`.
 7. Los agentes pueden revisar y cuestionar el trabajo del otro, pero no modificarlo unilateralmente.
 8. Las simulaciones y las pruebas mandan sobre las opiniones.
@@ -46,10 +47,10 @@ npm install
 npm run dev          # Vite; necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local
 npx tsc -b           # tipos (hoy hay 2 avisos TS6133 conocidos en GameShell.tsx, líneas ~1087 y ~1090)
 npm run build        # vite build → dist/
-npx vitest run --exclude 'src/dev/sim/**'   # pruebas unitarias (288 en verde al 29 dic 2026)
+npx vitest run --exclude 'src/dev/sim/**'   # pruebas unitarias (todas en verde)
 ```
 
-Sin Supabase real, el juego local funciona con valores de relleno:
+**Sin esas dos variables el juego no arranca**: `createClient("")` lanza un error al cargar el módulo. Sin Supabase real, el juego local funciona con valores de relleno:
 `VITE_SUPABASE_URL=https://example.supabase.co VITE_SUPABASE_ANON_KEY=x npm run dev`
 
 Despliegue: Vercel construye cada rama. La vista previa de premortem es
@@ -59,7 +60,7 @@ Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías
 
 ## 4. Mapa del código
 
-### Motor (puro, sin React — lo que debe compartirse entre web y app)
+### Motor (sin React — lo que debe compartirse entre web y app; usa `Math.random()` y `Date.now()`)
 
 | Ruta | Qué hace |
 |---|---|
@@ -71,6 +72,7 @@ Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías
 | `src/game/bot/buddhaBot.ts` | Buddha. Políticas `v2` (Flechazo), `tactico` y `tactico-sk` (cintas). Los pesos están en `TACTIC`. `evaluate(state, player, policy)`. |
 | `src/game/decisionDiary.ts` | Diario de decisiones: qué podía hacer el jugador, qué eligió y por qué no se juntó (`why`). |
 | `src/game/insight.ts`, `src/game/Vestigium.ts` | Huella de la partida y Vestigium final. |
+| `src/game/time/` | Reloj central del Vestigium. `activeClock.ts` es el reloj de presencia: se detiene con la app oculta, el teléfono bloqueado o el equipo dormido. **Para medir al jugador, usa siempre `activeNow()`, no `Date.now()`.** |
 | `src/game/moveHints.ts` | Avisos ⚠️ ⚔️ 🛡️ de cada jugada. |
 | `src/game/snakeBet.ts`, `src/game/dharma777.ts`, `src/game/nidanas.ts` | 666, 777, Nidanas. |
 
@@ -79,7 +81,7 @@ Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías
 | Ruta | Qué hace |
 |---|---|
 | `src/App.tsx` | Arranque, modos (local / en línea / cintas), parámetros de URL, perfiles de cinta. |
-| `src/UI/GameShell.tsx` | La partida: turnos, bot, dados automáticos, diario, avisos. Es grande (~3.000 líneas); edítalo con cuidado. |
+| `src/UI/GameShell.tsx` | La partida: turnos, bot, dados automáticos, diario, avisos. Es grande (~4.400 líneas); edítalo con cuidado. |
 | `src/game/Board.tsx` | El tablero: rueda, fichas, toques, insignias. |
 | `src/UI/MoveEmanations.tsx`, `src/UI/MoveOptionsPanel.tsx` | Líneas de jugada y burbujas de casilla. En pantallas bajas se agrandan (`SMALL`). |
 | `src/UI/BeltIntro.tsx`, `src/UI/BeltTrace.tsx`, `src/UI/RealmWheel.tsx` | Introducción de cinta, Espejo de la cinta y rueda de reinos con glosario. |
@@ -130,9 +132,17 @@ Sin `?cinta`, se juega el Flechazo.
   - Contadores de por vida.
   - Huella y diario de cintas.
   - Preferencias.
+  - Último informe de atasco (`samsara_stall`), con un solo informe anterior dentro.
   Todo acceso va dentro de `try/catch`.
-- **Supabase** (`src/lib/supabaseClient.ts`, `src/lib/gameService.ts`) solo se usa para el juego en línea: tablas `games` y `game_events` (ver `supabase_multiplayer*.sql`) e inicio de sesión (`LoginScreen.tsx`).
-- `public/sw.js` es el service worker (`samsaragammon-v3`). Solo atiende peticiones GET del mismo origen; Supabase va directo. Si cambias recursos precacheados, sube la versión.
+- **No hay guardado de la partida local.** Si la página se recarga o iOS cierra la app, la partida contra Buddha se pierde, y con ella su huella temporal. Pendiente.
+- **Principio del Vestigium y de Dharma Lab (Federico, 29 dic 2026):** no interpretar como comportamiento psicológico aquello que pueda explicarse por una circunstancia técnica o ambiental.
+- **Supabase** (`src/lib/supabaseClient.ts`, `src/lib/gameService.ts`) solo se usa para el juego en línea: tablas `games` y `game_events` (ver `supabase_multiplayer*.sql`), `profiles` (una fila por usuario, sin nombre) e inicio de sesión (`LoginScreen.tsx`, o anónimo al jugar en línea).
+  - Hasta el 29 dic 2026 el código también enviaba cada tirada a las tablas `runs` y `events` si había una sesión abierta, incluso contra Buddha. Eliminado en `premortem`. **`main` todavía lo hace**: su corrección necesita una autorización aparte de Federico. No se han consultado ni borrado los datos que pueda haber.
+  - `src/lib/__tests__/privacy.test.ts` falla si el código toca una tabla que no esté en la lista permitida.
+  - El SQL de `runs`, `events` y `profiles` no está en el repositorio.
+  - El servidor no valida las reglas: cada cliente envía el estado completo.
+  - Límites conocidos, sin corregir: `updateGameState` da por buena una escritura que no modificó ninguna fila; no se vuelve a pedir la partida al regresar a la app; una jugada que falla por falta de red no se reintenta.
+- `public/sw.js` es el service worker (`samsaragammon-v3`). Solo atiende peticiones GET del mismo origen; Supabase va directo. Solo guarda `/` e `/index.html`: **el juego no funciona sin conexión**. Si cambias recursos precacheados, sube la versión.
 
 **Datos de jugadores humanos (pendiente, diseño acordado por Federico):** la privacidad va desde el diseño.
 - Consentimiento explícito antes de registrar nada fuera del navegador.
@@ -171,7 +181,7 @@ Es una «cámara» que pasa de la perspectiva contemplativa (toda la rueda sobre
 
 - Cálculo puro en `src/UI/lupa.ts`: `computeLupaFrame(posiciones, trackSize, escalaDeEscena)` devuelve `{k, tx, ty}` o `null`. Las pruebas están en `src/UI/__tests__/lupa.test.ts`.
   - Encuadra la casilla de origen y **todos** los destinos legales, también los de cada Veneno en la vista previa de dos Venenos. Los coloca a la derecha de los dados (`LUPA_REGION`).
-  - El acercamiento es dinámico: el mayor que los encuadra a todos, hasta que una casilla mida unos 44 px en pantalla (×1,25 de holgura), con un tope de 3×.
+  - El acercamiento es dinámico: el mayor que los encuadra a todos, hasta que una casilla mida unos 44 px en pantalla (×1,25 de holgura), con un tope de 3×. Es un objetivo, no una garantía: con destinos muy separados o poca altura (Safari con barras) puede quedarse por debajo.
   - Si acercar no ayuda (destinos repartidos por media rueda), no acerca.
 - Integración en `src/game/Board.tsx` (busca «LUPA DE JUGADA»):
   - Se aplica como `transform` sobre `.ringWrap`. Los dados, las burbujas y los avisos de fuera del anillo no se mueven.
@@ -198,3 +208,22 @@ Es una «cámara» que pasa de la perspectiva contemplativa (toda la rueda sobre
 - Antes de cualquier cambio de reglas o de equilibrio: propuesta, simulación y luego decisión de Federico.
 - Confirma cada cambio con `tsc`, `vite build` y las pruebas antes de subirlo.
 - Federico prueba en vivo en su iPhone y en su ordenador, y responde con capturas y huellas de partida.
+
+## 13. Acuerdos del 29 dic 2026 (auditoría de Codex, revisión de Claude)
+
+Decisiones de Federico:
+
+- Primera beta de iPhone: el juego **contra Buddha**. El multijugador puede esperar.
+- El tiempo contra Buddha y el del Vestigium se congelan cuando la app no está a la vista.
+- El prototipo de Capacitor se adelanta. Es para medir (memoria, audio, arranque) antes de optimizar nada.
+- Supabase no se reactiva ni se borran datos históricos sin una decisión independiente.
+
+Tres vías en paralelo:
+
+| Vía | Quién | Qué |
+|---|---|---|
+| A | Claude | Cintas, Avatares, Buddha, simulaciones. |
+| B | Claude, con revisión de Codex | Base común: guardado de partidas, privacidad, estabilidad, sincronización. |
+| C | Codex | `ios-app`: Capacitor, memoria, audio, iPhone. |
+
+Las vías A y B van en commits separados. Toda cinta nueva guarda su estado de reglas en `GameState`, para que la partida se pueda recuperar.
