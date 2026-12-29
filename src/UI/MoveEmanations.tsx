@@ -101,6 +101,15 @@ function buildCurve(
   return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
 }
 
+// 29 dic 2026 — pantallas pequeñas (iPhone apaisado): el tablero se ve a ~la mitad.
+const SMALL = (() => {
+  try {
+    return Math.min(window.innerWidth, window.innerHeight) < 500;
+  } catch {
+    return false;
+  }
+})();
+
 export function MoveEmanations({
   options,
   player,
@@ -188,6 +197,10 @@ export function MoveEmanations({
           );
         })()}
         {filteredOptions.map((opt, i) => {
+          // 29 dic 2026 — Federico (iPhone 12): «las fichas y las líneas… es pura
+          // adivinanza». En pantallas pequeñas el tablero se dibuja a la mitad:
+          // líneas, zona de toque, avisos y destino más gruesos.
+          const S = SMALL ? 1.8 : 1;
           const from = piecePosition(opt.fromPos, trackSize);
           const to = piecePosition(opt.toPos, trackSize);
 
@@ -198,7 +211,7 @@ export function MoveEmanations({
 
           const color = colorOverride ?? (bold && !opt.meaning ? "rgba(120, 255, 170, 1)" : meaningColor(opt.meaning));
           const dash = choiceDash(opt.choice);
-          const width = choiceWidth(opt.choice) + (bold ? 2.5 : 0);
+          const width = (choiceWidth(opt.choice) + (bold ? 2.5 : 0)) * S;
 
           const d = buildCurve(
             x1,
@@ -214,7 +227,7 @@ export function MoveEmanations({
                 d={d}
                 fill="none"
                 stroke="rgba(255,255,255,0.001)"
-                strokeWidth={18}
+                strokeWidth={18 * S * 1.3}
                 strokeLinecap="round"
                 style={{ pointerEvents: "stroke", cursor: "pointer" }}
                 onMouseEnter={() => onHoverOption?.(opt)}
@@ -241,14 +254,14 @@ export function MoveEmanations({
 
               {hints?.get(opt) && (
                 <g style={{ pointerEvents: "none" }}>
-                  <circle cx={x2} cy={y2 - 26} r={17} fill="rgba(0,0,0,0.72)" stroke={color} strokeWidth={2} />
-                  <text x={x2} y={y2 - 17} textAnchor="middle" fontSize={22}>
+                  <circle cx={x2} cy={y2 - 26 * S} r={17 * S} fill="rgba(0,0,0,0.72)" stroke={color} strokeWidth={2 * S} />
+                  <text x={x2} y={y2 - 26 * S + 9 * S} textAnchor="middle" fontSize={22 * S}>
                     {HINT_ICON[hints.get(opt)!]}
                   </text>
                 </g>
               )}
               {tag && (
-                <text x={x2 + 14} y={y2 + 22} fontSize={18} style={{ pointerEvents: "none" }}>
+                <text x={x2 + 14 * S} y={y2 + 22 * S} fontSize={18 * S} style={{ pointerEvents: "none" }}>
                   {tag}
                 </text>
               )}

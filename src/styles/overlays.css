@@ -766,3 +766,14 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   cursor: pointer;
 }
+
+/* 29 dic 2026 — Federico (iPhone 12): en pantallas bajas, cada ficha tiene una
+   zona de toque invisible más grande que su dibujo. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .realmPieceToken::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+  }
+}
