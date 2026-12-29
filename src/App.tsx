@@ -428,7 +428,6 @@ useEffect(() => {
   >(null);
 
   const [, setProfile] = useState<any>(null);
-  const [runId, setRunId] = useState<string | null>(null);
 
   /** =========================
    *  Multiplayer state
@@ -789,7 +788,6 @@ useEffect(() => {
         setProfile(p ?? null);
       } else {
         setProfile(null);
-        setRunId(null);
       }
     };
 
@@ -810,32 +808,11 @@ useEffect(() => {
         setProfile(p ?? null);
       } else {
         setProfile(null);
-        setRunId(null);
       }
     });
 
     return () => sub.subscription.unsubscribe();
   }, []);
-
-  const ensureRun = useCallback(async (): Promise<string> => {
-    if (!session?.user) throw new Error("No session");
-    if (runId) return runId;
-
-    const { data, error } = await supabase
-      .from("runs")
-      .insert({
-        user_id: session.user.id,
-        level: state.level ?? 1,
-        total_rolls: 0,
-      })
-      .select("id")
-      .single();
-
-    if (error) throw error;
-
-    setRunId(data.id);
-    return data.id;
-  }, [session, runId, state.level]);
 
   /** =========================
    *  RunExport local
@@ -1280,10 +1257,15 @@ useEffect(() => {
   }, [showVestigium]);
 
   /** =========================
-   *  Roll log to Supabase
+   *  Karma ingest: roll (solo en memoria)
+   *  =========================
+   *  29 dic 2026 — Bloque 0, privacidad (hallazgo de Codex, decisión de
+   *  Federico). Aquí se enviaba CADA tirada a Supabase (tablas runs y
+   *  events) con el usuario y la hora exacta, también contra Buddha y sin
+   *  consentimiento. Eliminado: ninguna jugada contra Buddha sale del
+   *  navegador (ver src/lib/__tests__/privacy.test.ts). Lo que queda es la
+   *  parte local que ya había.
    *  ========================= */
-  const lastLoggedRollRef = useRef<string | null>(null);
-
   useEffect(() => {
     if (!session?.user) return;
     if (state.phase !== "rolled") return;
@@ -1309,38 +1291,6 @@ useEffect(() => {
     } catch (e) {
       console.warn("KARMA ROLL INGEST FAILED:", e);
     }
-
-    const key = `${state.turnIndex ?? 0}-${state.turn}-${ra}-${rb}`;
-    if (lastLoggedRollRef.current === key) return;
-    lastLoggedRollRef.current = key;
-
-    (async () => {
-      try {
-        const id = await ensureRun();
-
-        const { error } = await supabase.from("events").insert({
-          run_id: id,
-          user_id: session.user.id,
-          type: "roll",
-          payload: {
-            at: Date.now(),
-            a: ra,
-            b: rb,
-            sum: ra + rb,
-            turn: state.turn,
-            turnIndex: state.turnIndex,
-            cycleIndex: state.cycleIndex,
-            level: state.level,
-            pos: { P1: selectedPos("P1"), P2: selectedPos("P2") },
-            captures: { P1: state.captures.P1, P2: state.captures.P2 },
-          },
-        });
-
-        if (error) throw error;
-      } catch (e) {
-        console.warn("ROLL LOG FAILED (non-blocking):", e);
-      }
-    })();
   }, [
     session?.user,
     state.phase,
@@ -1350,7 +1300,6 @@ useEffect(() => {
     state.cycleIndex,
     state.level,
     state.captures,
-    ensureRun,
     selectedPos,
   ]);
     const {
@@ -1403,12 +1352,10 @@ useEffect(() => {
   setRollsCount(0);
   setShowVestigium(false);
   prevPhaseRef.current = "idle";
-  setRunId(null);
   resetRunExport();
 
   karmaRef.current = new KarmaEngine(["P1", "P2"]);
   setKarmaSnap(karmaRef.current.snapshot(0));
-  lastLoggedRollRef.current = null;
 }
 
       if (action?.type !== "SET_NIDANA_EFFECT") diagPush("dispatch", String(action?.type));
@@ -1956,7 +1903,6 @@ nidanaCoinSide={nidanaSide}
       // debugPrintRunExport sigue definida por si se recablean después.
       onLogout={async () => {
         await supabase.auth.signOut();
-        setRunId(null);
         setProfile(null);
       }}
 onRoll={() => {
