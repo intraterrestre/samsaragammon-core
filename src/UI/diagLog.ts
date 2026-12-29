@@ -12,6 +12,24 @@ export function diagPush(kind: string, msg: string): void {
 export function diagEntries(): Entry[] {
   return log.slice();
 }
+/**
+ * 29 dic 2026 — Bloque 0: el informe anterior, SIN el que él llevaba dentro.
+ * Antes cada atasco guardaba el anterior entero, y ese el suyo: el dato
+ * crecía sin límite y podía llenar el almacenamiento del navegador, con lo
+ * que el Vestigium dejaba de guardarse sin avisar.
+ */
+export function previousStall(raw?: string | null): Record<string, unknown> | null {
+  try {
+    const text = raw === undefined ? localStorage.getItem("samsara_stall") : raw;
+    const last: unknown = JSON.parse(text ?? "null");
+    if (!last || typeof last !== "object" || Array.isArray(last)) return null;
+    const { prev: _older, ...own } = last as Record<string, unknown>;
+    void _older;
+    return own;
+  } catch {
+    return null;
+  }
+}
 if (typeof window !== "undefined") {
   window.addEventListener("error", (e) => diagPush("error", `${e.message} @${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => diagPush("reject", String((e as PromiseRejectionEvent).reason)));

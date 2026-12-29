@@ -25,7 +25,7 @@ import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
 import { ruleVariantOf, lightningAvailable, usesNidanas } from "../game/belts/belts";
 import { mustMoveDueToPig } from "../game/rules/venomImpulse";
-import { diagEntries, diagPush } from "./diagLog";
+import { diagEntries, diagPush, previousStall } from "./diagLog";
 import CavemanGrunt from "./CavemanGrunt";
 import { REALM_AVATAR_NAME } from "../game/realmAvatarNames";
 import type { NidanaId } from "../game/nidanas";
@@ -136,6 +136,7 @@ import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 // reducer ni ninguna regla — solo lee game/Vestigium.ts, que ya es la
 // única fuente de verdad para esto (ver ese archivo).
 import { buildFinalVestigium, saveFinalVestigium } from "../game/Vestigium";
+import { activeNow } from "../game/time/activeClock";
 import {
   beltWinsBefore,
   emptyInsight,
@@ -1483,7 +1484,7 @@ const buildDiag = (reason: string): string => {
     v: "diag2",
     reason,
     covering: coveringElements(),
-    prev: (() => { try { return JSON.parse(localStorage.getItem("samsara_stall") ?? "null"); } catch { return null; } })(),
+    prev: previousStall(),
     turn: state.turn,
     bot: botPlayer,
     phase: state.phase,
@@ -2736,7 +2737,7 @@ React.useEffect(() => {
   const pending = diaryPendingRef.current;
   // Un turno propio que terminó sin jugada (pase): se cierra la entrada.
   if (pending && (state.turnIndex !== pending.turnIndex || state.turn !== me) && (!state.lastMove || state.lastMove === insightLastMoveRef.current || state.lastMove.player !== me)) {
-    diary.push({ ...pending, chose: "pass", intoDest: false, ms: Date.now() - pending.t0 });
+    diary.push({ ...pending, chose: "pass", intoDest: false, ms: activeNow() - pending.t0 });
     diaryPendingRef.current = null;
   }
   // Ocasiones de comer y lo que podía hacer: una vez por turno propio con los dados tirados.
@@ -2758,7 +2759,7 @@ React.useEffect(() => {
       // ¿tenía Avatares expuestos?
       vOpts: new Set(legal.filter((x) => x.avatar && x.venom).map((x) => x.venom)).size,
       exp: exposedAvatars(state, me) > 0,
-      t0: Date.now(),
+      t0: activeNow(), // reloj de presencia: el teléfono bloqueado no es pensar
       turnIndex: state.turnIndex,
     };
     // 28 dic 2026 — si hay pareja posible, Buddha valora cada jugada y el
@@ -2829,7 +2830,7 @@ React.useEffect(() => {
             return "other" as const;
           })(),
           intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
-          ms: Date.now() - pend.t0,
+          ms: activeNow() - pend.t0,
         });
         diaryPendingRef.current = null;
       }
