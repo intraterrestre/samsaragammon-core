@@ -1,0 +1,182 @@
+# AGENTS.md — Samsaragammon
+
+Nota de traspaso para cualquier agente de código (Codex, Claude Code u otro) que trabaje en este repositorio.
+Escrita por Claude Code el 29 dic 2026, con el acuerdo de Federico García (dirección creativa y decisión final).
+
+**Antes de modificar ningún archivo:** lee esta nota entera, audita el repositorio y deja tus dudas por escrito. La primera tarea de un agente nuevo es entender, no cambiar.
+
+---
+
+## 1. Qué es Samsaragammon
+
+Juego de tablero original de Federico García, construido sobre su pintura (*Curvism instead Cubism*). Es una rueda de 24 casillas, que son los seis reinos del Samsara. Cada jugador tiene seis Avatares y tres Venenos: Cochino, Serpiente y Gallo. Se juega con dos dados. Se juega contra Buddha (el bot) o en línea.
+
+Partes del juego que cualquier cambio debe respetar:
+
+- **El Flechazo**: el juego original completo, la experiencia de la rama `main`. Usa el bot `v2`.
+- **Samsara Matrix**: las seis «cintas», niveles de aprendizaje con perfiles de reglas propios. Hoy se juegan Bruno, Margot y Oriol. Solo existen en `premortem` y se abren por URL (ver §6).
+- **Mara**: la pintura de Mara ocupa la mitad izquierda de la pantalla y es parte de la experiencia artística. No se quita; como mucho se reduce durante la partida.
+- **Nidanas, 666 (apuesta de la Serpiente), 777 (perdón), lotos, Fandango (intercambios), Rayo, Vestigium (la huella del jugador) y el Espejo (lecturas de la huella).**
+
+## 2. Ramas y protocolo
+
+| Rama | Quién | Qué |
+|---|---|---|
+| `main` | **nadie** sin autorización expresa de Federico | Producción. El Flechazo. |
+| `premortem` | Claude Code | Motor, reglas, cintas, bot, simulaciones, **y toda la adaptación visual** (pantallas pequeñas incluidas). |
+| `ios-app` | Codex | Solo lo nativo: Capacitor, carpeta `ios/`, permisos, vibración, audio en segundo plano, reposo, iconos y pantalla de inicio, compilación y firma. |
+
+Las demás ramas remotas (`play-with-buddha/*`, `recovery-30-june`, `stack-engine-test`) son históricas. No se tocan.
+
+Reglas:
+
+1. **Un solo motor de juego.** Reglas, interfaz y diseño adaptable pertenecen al código común (`premortem`). Si `ios-app` necesita un cambio de pantalla o de reglas, se pide en `premortem`; no se hace en `ios-app`.
+2. **Nunca dos agentes en la misma rama.**
+3. `ios-app` sale de `premortem` y se pone al día con ella a menudo: `git merge origin/premortem`. Nunca al revés sin revisión.
+4. **Ningún cambio de reglas sin autorización de Federico.** Esto incluye pesos del bot que cambien el equilibrio, dados, perfiles de cinta, 666, 777, lotos y Nidanas.
+5. **No manipular los dados ni introducir ventajas ocultas.** Los dados de la partida usan su propio generador aleatorio. El bot no ve tiradas futuras.
+6. **El Flechazo queda intacto.** Todo lo de las cintas está detrás de `beltMode` / `GameState.belts`. Sin esos campos, el juego se comporta como en `main`.
+7. Los agentes pueden revisar y cuestionar el trabajo del otro, pero no modificarlo unilateralmente.
+8. Las simulaciones y las pruebas mandan sobre las opiniones.
+
+## 3. Cómo ponerlo en marcha
+
+```bash
+npm install
+npm run dev          # Vite; necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local
+npx tsc -b           # tipos (hoy hay 2 avisos TS6133 conocidos en GameShell.tsx, líneas ~1087 y ~1090)
+npm run build        # vite build → dist/
+npx vitest run --exclude 'src/dev/sim/**'   # pruebas unitarias (288 en verde al 29 dic 2026)
+```
+
+Sin Supabase real, el juego local funciona con valores de relleno:
+`VITE_SUPABASE_URL=https://example.supabase.co VITE_SUPABASE_ANON_KEY=x npm run dev`
+
+Despliegue: Vercel construye cada rama. La vista previa de premortem es
+`https://samsaragammon-core-git-premortem-samsaragammon.vercel.app/`.
+
+Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías de estado ni de interfaz: estilos en línea y CSS propio.
+
+## 4. Mapa del código
+
+### Motor (puro, sin React — lo que debe compartirse entre web y app)
+
+| Ruta | Qué hace |
+|---|---|
+| `src/game/types.ts` | Tipos centrales: `GameState`, `MoveOption`, `PlayerId`… |
+| `src/game/state/state.ts` | Estado inicial. |
+| `src/game/state/reducer.ts` | **Todas las transiciones del juego.** Acciones como `ROLL`, `MOVE`, `PROPOSE_SNAKE_BET`, `REFUSE_SNAKE_BET`, `REFUSE_TRADE_OFFER` (con `skySign`, la «señal del cielo»)… |
+| `src/game/rules/` | Movimientos legales (`legalMoves.ts`, `getMoveOptionsForPlayer.ts`), vista previa e impulso de Veneno. |
+| `src/game/belts/belts.ts` | Perfiles de las cintas (`BeltProfile`, `BELTS`), dados por Veneno (`MARGOT_DICE`), retroceso, escudo del Rayo. |
+| `src/game/bot/buddhaBot.ts` | Buddha. Políticas `v2` (Flechazo), `tactico` y `tactico-sk` (cintas). Los pesos están en `TACTIC`. `evaluate(state, player, policy)`. |
+| `src/game/decisionDiary.ts` | Diario de decisiones: qué podía hacer el jugador, qué eligió y por qué no se juntó (`why`). |
+| `src/game/insight.ts`, `src/game/Vestigium.ts` | Huella de la partida y Vestigium final. |
+| `src/game/moveHints.ts` | Avisos ⚠️ ⚔️ 🛡️ de cada jugada. |
+| `src/game/snakeBet.ts`, `src/game/dharma777.ts`, `src/game/nidanas.ts` | 666, 777, Nidanas. |
+
+### Interfaz
+
+| Ruta | Qué hace |
+|---|---|
+| `src/App.tsx` | Arranque, modos (local / en línea / cintas), parámetros de URL, perfiles de cinta. |
+| `src/UI/GameShell.tsx` | La partida: turnos, bot, dados automáticos, diario, avisos. Es grande (~3.000 líneas); edítalo con cuidado. |
+| `src/game/Board.tsx` | El tablero: rueda, fichas, toques, insignias. |
+| `src/UI/MoveEmanations.tsx`, `src/UI/MoveOptionsPanel.tsx` | Líneas de jugada y burbujas de casilla. En pantallas bajas se agrandan (`SMALL`). |
+| `src/UI/BeltIntro.tsx`, `src/UI/BeltTrace.tsx`, `src/UI/RealmWheel.tsx` | Introducción de cinta, Espejo de la cinta y rueda de reinos con glosario. |
+| `src/fandango/FandangoWindow.tsx` | Ofertas: 666, intercambios y botón «NO SEAS ABUSADOR ⚡». |
+| `src/mara/` | Capa y pintura de Mara. |
+| `src/i18n/es.ts`, `src/i18n/en.ts` | **Todos los textos.** El español manda; cada clave nueva va en los dos archivos. |
+
+### Archivos que NO se usan
+
+`*.stash.*`, `Board.before-clean.tsx`, `Board.old-before-recovery.tsx`, `Board.recovered.tsx`, `index.stash.html`, `vite.config.stash.ts` y `recovery_diffs/` son restos de una recuperación de julio de 2026. No los edites ni los borres sin preguntar a Federico.
+
+## 5. Reglas que deben preservarse (resumen)
+
+- Tablero: 1–4 Asuras (rojo), 5–8 Devas (blanco), 9–12 Pretas (negro), 13–16 Infiernos (morado), 17–20 Animales (amarillo), 21–23 y 0 Humanos (azul).
+- Un Avatar capturado renace en una casilla libre al azar fuera de Humanos.
+- Cintas: Bruno = ignorancia (Cochino), Margot = miedo y dolor (Serpiente), Oriol = codicia y control.
+  - Desde Oriol, el destino es **Humanos** con los seis Avatares, cada uno con su loto.
+  - El loto por llegada limpia exige no haber sido capturado nunca. Si no, solo vuelve con el 666 o el 777.
+- Principio de canon: cada cinta conserva las herramientas de las anteriores. Por ejemplo, el «Bruno interior» de Margot y Oriol conserva el retroceso.
+- El documento de diseño vivo es «Samsara Matrix: laboratorio de las seis cintas», en Claude Docs. Además están las notas de `docs/` (`PREMORTEM_PENDIENTES.md`, `PENDIENTES_DISENO.md`, `VESTIGIUM_INVENTARIO.md`…).
+
+## 6. Enlaces de prueba (premortem)
+
+- `?cinta=oriol`: Oriol contra Buddha-Oriol.
+- `?cinta=bruno-margot&retro=1`: tú eres Bruno contra Buddha-Margot, con retroceso.
+- `?cinta=margot-bruno&retro=1`: tú eres Margot contra Buddha-Bruno.
+- `?cinta=margot`, `?cinta=bruno`: espejos.
+- `?dados=cochino|serpiente`: variantes de dados por Veneno.
+
+Sin `?cinta`, se juega el Flechazo.
+
+## 7. Pruebas y simulaciones
+
+- Unitarias: `src/**/__tests__/*.test.ts`. Todas deben seguir en verde.
+- Simulaciones bot contra bot: `src/dev/sim/belts.sim.test.ts`, con las mismas semillas para comparar variantes. Ejemplo:
+  ```bash
+  SIM_BELTS=oriol SIM_N=400 SIM_POLICY=tactico:tactico SIM_OUT=src/dev/sim/results/<fecha>-<nombre> \
+    npx vitest run src/dev/sim/belts.sim.test.ts
+  ```
+  Métricas: % de victorias, capturas, cambios de líder, remontadas, caídas desde 5/6, Avatares del perdedor, duración, Venenos, karma (lotos, 666, 777, Nidanas).
+  Resúmenes: `src/dev/sim/summarizePolicies.py` y `summarizeVenoms.py`. Resultados en `src/dev/sim/results/`.
+  Las simulaciones fallan al escribir en `/dev/stdout` en algunos entornos; es un fallo conocido y no afecta a los resultados.
+
+## 8. Vestigium, Supabase y datos de jugadores
+
+- **Hoy todo lo personal vive en el navegador** (`localStorage`):
+  - Vestigium final: últimas 12 partidas.
+  - Contadores de por vida.
+  - Huella y diario de cintas.
+  - Preferencias.
+  Todo acceso va dentro de `try/catch`.
+- **Supabase** (`src/lib/supabaseClient.ts`, `src/lib/gameService.ts`) solo se usa para el juego en línea: tablas `games` y `game_events` (ver `supabase_multiplayer*.sql`) e inicio de sesión (`LoginScreen.tsx`).
+- `public/sw.js` es el service worker (`samsaragammon-v3`). Solo atiende peticiones GET del mismo origen; Supabase va directo. Si cambias recursos precacheados, sube la versión.
+
+**Datos de jugadores humanos (pendiente, diseño acordado por Federico):** la privacidad va desde el diseño.
+- Consentimiento explícito antes de registrar nada fuera del navegador.
+- Protección de datos del Reino Unido (UK GDPR).
+- Un identificador aleatorio no basta para el anonimato. Los datos tienen que ser mínimos:
+  - sin texto libre;
+  - sin marcas de tiempo exactas, solo duraciones;
+  - sin datos del dispositivo más allá de lo imprescindible.
+- Borrado a petición del jugador.
+- Nada de esto se implementa sin una propuesta escrita aprobada por Federico.
+
+## 9. Imágenes, animación, música y voces
+
+- Imágenes en `src/assets/`: `avatars`, `busts` (fichas con cara, `*_P1/P2.webp`), `pieces`, `nidanas`, `samsara`, `cinematics`, `video`, `intro`, `genesis`, `master`, `parade`…
+  - Formato preferido: `.webp`.
+  - Las imágenes son obra de Federico. No se generan ni se sustituyen sin su permiso.
+- Sonidos en `src/assets/sounds/` (32 archivos, mayoría `.mp3`). Créditos en `docs/CREDITOS_SONIDOS.md`.
+  - Gritos de Avatar: `bruno_grito`, `margot_grito`, `oriol_quejido`…
+  - Dados, capturas, trueno del Rayo, 777, Fandango…
+- Reproducción: con `new Audio(...)` en `Board.tsx`, `AvatarParade.tsx`, `ChampionParty.tsx` y `thunder.ts`.
+- `src/UI/audioUnlock.ts` desbloquea el audio en iOS tras el primer toque.
+  - En la app nativa, el audio en reposo y la vibración son tarea de `ios-app`, a través de los plugins de Capacitor.
+  - La lógica de cuándo suena cada cosa no cambia.
+- Animaciones en CSS (`src/styles/`, `src/UI/*.css`) y en estilos en línea. Respetan `prefers-reduced-motion` donde ya está previsto.
+
+## 10. Pantalla y móvil
+
+- `index.html` ya declara `viewport-fit=cover` y está preparado para «Añadir a pantalla de inicio». `public/manifest.webmanifest`: `standalone`, `landscape`.
+- La partida se diseña en apaisado. El objetivo prioritario es el **iPhone 12 apaisado**: 844×390 px CSS, y menos alto en Safari con barras.
+- Las adaptaciones a pantallas pequeñas van en el código común, con `@media (orientation: landscape) and (max-height: 500px)` o la constante `SMALL`. Así sirven para la web y para la app.
+- En Capacitor, las zonas seguras (notch, barra inferior) se manejan con `env(safe-area-inset-*)` en el CSS común.
+
+## 11. Para Codex: primera tarea sugerida (`ios-app`)
+
+1. Auditoría de solo lectura: lee esta nota, `docs/` y el código del §4. Comprueba que `npm run build` y las pruebas pasan. Escribe tus hallazgos y dudas en `docs/CODEX_AUDITORIA.md`.
+2. Crea `ios-app` desde `premortem`.
+3. Añade Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`) con `webDir: "dist"`. Sin tocar `src/`, salvo puntos de enganche mínimos y aislados, acordados antes.
+4. La compilación y la firma de iOS exigen Xcode en macOS: en el Mac de Federico o en un servicio de compilación en macOS. TestFlight exige la cuenta del Apple Developer Program.
+5. Las primeras pruebas con personas se hacen por la web. TestFlight viene después.
+
+## 12. Estilo de trabajo con Federico
+
+- Escribe en español, en lenguaje llano y con precisión técnica.
+- Comentarios de código fechados, con el porqué. Ejemplo: `// 29 dic 2026 — Federico (iPhone 12): …`
+- Antes de cualquier cambio de reglas o de equilibrio: propuesta, simulación y luego decisión de Federico.
+- Confirma cada cambio con `tsc`, `vite build` y las pruebas antes de subirlo.
+- Federico prueba en vivo en su iPhone y en su ordenador, y responde con capturas y huellas de partida.
