@@ -836,4 +836,10 @@ export const es: Dictionary = {
   "lotusLost.tag": "sin loto",
   // 28 dic 2026 — por qué no se juntó.
   "mirror.survivor.why": "Hoy no te juntaste {n} veces: {better} hiciste una jugada que valía tanto o más · {risk} fuiste a una casilla con ⚠️ teniendo una pareja segura · {other} elegiste otra casilla sin aviso de peligro.",
+  // 29 dic 2026 — lupa de jugada.
+  "lupa.on": "🔍 sí",
+  "lupa.off": "🔍 no",
+  "lupa.hint": "Lupa de jugada: al elegir un Avatar, la rueda se acerca a sus destinos",
+  "lupa.wholeHint": "Ver toda la rueda (sin jugar)",
+  "lupa.closeHint": "Acercar otra vez",
 };

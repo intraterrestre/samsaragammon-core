@@ -847,6 +847,12 @@ export const en = {
   "lotusLost.tag": "no lotus",
   // 28 dic 2026 — por qué no se juntó.
   "mirror.survivor.why": "Today you did not pair up {n} times: {better} you made a move worth as much or more · {risk} you went to a ⚠️ cell while a safe pair was available · {other} you chose another cell with no danger warning.",
+  // 29 dic 2026 — lupa de jugada.
+  "lupa.on": "🔍 on",
+  "lupa.off": "🔍 off",
+  "lupa.hint": "Move magnifier: when you pick an Avatar, the wheel zooms to its destinations",
+  "lupa.wholeHint": "See the whole wheel (no move)",
+  "lupa.closeHint": "Zoom in again",
 } as const;
 
 export type MessageKey = keyof typeof en;

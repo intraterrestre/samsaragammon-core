@@ -23,6 +23,8 @@ type Props = {
   /** 25 dic 2026 — vista previa por Veneno: color fijo y emoji junto al destino. */
   colorOverride?: string;
   tag?: string;
+  /** 29 dic 2026 — la lupa de jugada ya acerca la rueda. */
+  zoomed?: boolean;
 };
 
 const HINT_ICON: Record<Exclude<MoveHint, null>, string> = { capture: "⚔️", pair: "🛡️", danger: "⚠️" };
@@ -122,6 +124,7 @@ export function MoveEmanations({
   hints,
   colorOverride,
   tag,
+  zoomed = false,
 }: Props) {
   const filteredOptions = options.filter(
     (opt) => opt.pieceKind === selectedPiece
@@ -200,7 +203,8 @@ export function MoveEmanations({
           // 29 dic 2026 — Federico (iPhone 12): «las fichas y las líneas… es pura
           // adivinanza». En pantallas pequeñas el tablero se dibuja a la mitad:
           // líneas, zona de toque, avisos y destino más gruesos.
-          const S = SMALL ? 1.8 : 1;
+          // Con la lupa puesta la rueda ya está acercada: no se agranda dos veces.
+          const S = SMALL && !zoomed ? 1.8 : 1;
           const from = piecePosition(opt.fromPos, trackSize);
           const to = piecePosition(opt.toPos, trackSize);
 

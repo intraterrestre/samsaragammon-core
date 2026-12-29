@@ -165,6 +165,24 @@ Sin `?cinta`, se juega el Flechazo.
 - Las adaptaciones a pantallas pequeñas van en el código común, con `@media (orientation: landscape) and (max-height: 500px)` o la constante `SMALL`. Así sirven para la web y para la app.
 - En Capacitor, las zonas seguras (notch, barra inferior) se manejan con `env(safe-area-inset-*)` en el CSS común.
 
+### Lupa de jugada (29 dic 2026)
+
+Es una «cámara» que pasa de la perspectiva contemplativa (toda la rueda sobre la pintura de Mara) a la de acción (el Avatar elegido y sus destinos). **Solo presentación**: no toca el motor ni el estado. Solo funciona en las cintas; el Flechazo no la tiene.
+
+- Cálculo puro en `src/UI/lupa.ts`: `computeLupaFrame(posiciones, trackSize, escalaDeEscena)` devuelve `{k, tx, ty}` o `null`. Las pruebas están en `src/UI/__tests__/lupa.test.ts`.
+  - Encuadra la casilla de origen y **todos** los destinos legales, también los de cada Veneno en la vista previa de dos Venenos. Los coloca a la derecha de los dados (`LUPA_REGION`).
+  - El acercamiento es dinámico: el mayor que los encuadra a todos, hasta que una casilla mida unos 44 px en pantalla (×1,25 de holgura), con un tope de 3×.
+  - Si acercar no ayuda (destinos repartidos por media rueda), no acerca.
+- Integración en `src/game/Board.tsx` (busca «LUPA DE JUGADA»):
+  - Se aplica como `transform` sobre `.ringWrap`. Los dados, las burbujas y los avisos de fuera del anillo no se mueven.
+  - Se activa cuando es tu turno real, la fase es `rolled`, hay un Avatar elegido con jugadas y no hay un 666 ni un intercambio pendiente.
+  - `chooseMove` envuelve `onChooseMove`: si la lupa está puesta, primero vuelve a la vista completa (320 ms) y después juega. Así se ve el viaje del Avatar. Las tres formas de elegir pasan por ahí: línea, burbuja de casilla y tocar una ficha en el destino.
+  - Botón `⤢`: vuelve a ver toda la rueda sin jugar. Botón `🔍`: acerca otra vez.
+  - Interruptor `🔍 sí/no`, guardado en `localStorage` (`samsara.lupa`). Viene encendido por defecto si la pantalla mide menos de 500 px por el lado corto.
+  - Con `prefers-reduced-motion` no hay animación y la jugada es inmediata.
+  - `MoveEmanations` recibe `zoomed` para no agrandar dos veces los avisos ⚠️ ⚔️ 🛡️ en móviles.
+- **Codex: no dupliques nada de esto en `ios-app`.** La app recibe la lupa al traer los cambios de `premortem`.
+
 ## 11. Para Codex: primera tarea sugerida (`ios-app`)
 
 1. Auditoría de solo lectura: lee esta nota, `docs/` y el código del §4. Comprueba que `npm run build` y las pruebas pasan. Escribe tus hallazgos y dudas en `docs/CODEX_AUDITORIA.md`.

@@ -3,6 +3,7 @@ import { moveHints } from "./moveHints";
 import type { GameState, MoveOption, PieceKind, BasePieceKind, PlayerId, RealmPieceKind, RealmPieceState } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
 import {  cellStyle as ringCellStyle, RING_SIZE,  piecePosition,} from "../UI/geometry";
+import { computeLupaFrame, currentSceneScale, prefersReducedMotion, readLupaPref, writeLupaPref } from "../UI/lupa";
 import { realmFromPos, REALM_LABEL, pickLine } from "../UI/realm";
 import { ExplainModal } from "../UI/ExplainModal";
 import { MoveEmanations } from "../UI/MoveEmanations";
@@ -581,6 +582,52 @@ const wheelCenter = {
   };
   const { t } = useI18n();
 
+  // 29 dic 2026 — LUPA DE JUGADA (src/UI/lupa.ts; Federico, iPhone 12).
+  // Perspectiva contemplativa → de acción: con un Avatar elegido, la rueda
+  // encuadra la ficha y todos sus destinos legales; al elegir destino vuelve
+  // a la vista completa ANTES de que la ficha se mueva. Solo presentación y
+  // solo en las cintas (el Flechazo queda igual). Reversible: interruptor 🔍.
+  const [lupaOn, setLupaOn] = useState<boolean>(() => readLupaPref());
+  const [lupaCancelKey, setLupaCancelKey] = useState<string | null>(null);
+  // Clave de la decisión que ya se está jugando (vuelta a la vista completa en curso).
+  const [lupaLeavingKey, setLupaLeavingKey] = useState<string | null>(null);
+  const lupaHuman = !(realBotTurn ?? botTurn);
+  const lupaPositions = useMemo(() => {
+    if (!state.belts || !genesisComplete || state.winner || !lupaHuman) return [] as number[];
+    if (state.phase !== "rolled" || budaConsultationActive || state.pendingSnakeBet || state.pendingTrade) return [] as number[];
+    if (!state.selectedPiece[state.turn]) return [] as number[];
+    const opts = [...moveOptions, ...venomPreviews.flatMap((v) => v.opts)];
+    const set = new Set<number>();
+    for (const o of opts) {
+      set.add(o.fromPos);
+      set.add(o.toPos);
+    }
+    return [...set].sort((a, b) => a - b);
+  }, [state, genesisComplete, lupaHuman, budaConsultationActive, moveOptions, venomPreviews]);
+  const lupaKey = `${state.turnIndex}|${state.turn}|${String(state.selectedPiece[state.turn])}|${String(state.selectedVenom[state.turn] ?? "")}|${lupaPositions.join(",")}`;
+  const lupaFrame = useMemo(
+    () => (lupaOn && lupaPositions.length ? computeLupaFrame(lupaPositions, size, currentSceneScale()) : null),
+    [lupaOn, lupaPositions, size]
+  );
+  const lupaLeaving = lupaLeavingKey === lupaKey;
+  const lupaActive = !!lupaFrame && lupaCancelKey !== lupaKey && !lupaLeaving;
+  const lupaReduced = prefersReducedMotion();
+  // Elegir destino: si la lupa está puesta, primero se vuelve a la vista
+  // completa y luego se juega, para ver el viaje del Avatar sobre la pintura.
+  const chooseMove = (opt: MoveOption, all: MoveOption[]) => {
+    if (!onChooseMove || lupaLeaving) return;
+    if (lupaActive && !lupaReduced) {
+      setLupaLeavingKey(lupaKey);
+      window.setTimeout(() => {
+        onChooseMove(opt, all);
+        // Si la jugada no se aplicó (la clave no cambió), se puede volver a elegir.
+        window.setTimeout(() => setLupaLeavingKey(null), 900);
+      }, 340);
+      return;
+    }
+    onChooseMove(opt, all);
+  };
+
   const piecesByPos: Record<number, { player: PlayerId; kind: PieceKind }[]> =
     {};
 
@@ -915,8 +962,11 @@ top: stackedPosition.top,
     // durante todas las fases, no solo cuando genesisComplete.
     zIndex: 5000,
 
-    transform: "scale(1.12)",
+    transform: lupaActive && lupaFrame
+      ? `translate(${lupaFrame.tx}px, ${lupaFrame.ty}px) scale(${lupaFrame.k})`
+      : "scale(1.12)",
     transformOrigin: "center center",
+    transition: lupaReduced ? "none" : "transform 320ms cubic-bezier(.3,.7,.3,1)",
   }}
 >
   <img
@@ -1169,6 +1219,7 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
           hints={vp.hints}
           colorOverride={VENOM_PREVIEW_COLOR[vp.venom]}
           tag={VENOM_EMOJI[vp.venom]}
+          zoomed={lupaActive}
         />
       ))}
       {genesisComplete && moveOptions.length > 0 && onChooseMove && (
@@ -1177,13 +1228,14 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
             player={state.turn}
             trackSize={size}
             selectedPiece={state.selectedPiece[state.turn]}
-            onChoose={onChooseMove}
+            onChoose={chooseMove}
             onHoverOption={onHoverOption}
             avatarPos={
               state.realmPieces[state.turn]?.[state.selectedPiece[state.turn] as keyof (typeof state.realmPieces)["P1"]]?.pos ?? null
             }
             bold={!!state.belts}
             hints={beltHints}
+            zoomed={lupaActive}
           />
         )}
       {/* v32 (12 agosto 2026) — panel de botones grandes, alternativa
@@ -1196,7 +1248,7 @@ animation: "nidanaReveal 2.6s cubic-bezier(.16,1.25,.32,1) both",
         moveOptions.length > 0 &&
         onChooseMove &&
         state.realmProgress[state.turn].currentRealmStep >= 3 && (
-          <MoveOptionsPanel options={moveOptions} onChoose={onChooseMove} />
+          <MoveOptionsPanel options={moveOptions} onChoose={chooseMove} />
         )}
 {genesisComplete && (["P1", "P2"] as PlayerId[]).flatMap((player) => {
  const realmOrder = [
@@ -1280,7 +1332,7 @@ const carriedNidana = state.avatarNidana[player][piece.kind];
           // vez de mover. Ahora tocar una ficha en una casilla de destino
           // ejecuta ese movimiento.
           if (destHit) {
-            onChooseMove?.(destHit, moveOptions);
+            chooseMove(destHit, moveOptions);
             return;
           }
           if (player === state.turn) {
@@ -1526,6 +1578,43 @@ style={{
             ahora cubre y centra sobre la escena COMPLETA (1100x620),
             tal cual pidió Federico ("full pantalla... el jugador que
             está viendo eso no puede jugar en ese momento"). */}
+        {/* 29 dic 2026 — controles de la lupa (fuera del anillo, no se mueven con él). */}
+        {state.belts && genesisComplete && lupaHuman && !state.winner && (
+          <div style={{ position: "absolute", left: 1010, top: 78, zIndex: 6000, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
+            <button
+              type="button"
+              aria-pressed={lupaOn}
+              title={t("lupa.hint")}
+              onClick={() => {
+                const v = !lupaOn;
+                setLupaOn(v);
+                writeLupaPref(v);
+                setLupaCancelKey(null);
+              }}
+              style={{
+                minWidth: 84, height: 60, borderRadius: 30, padding: "0 12px",
+                border: `2px solid ${lupaOn ? "rgba(120,255,170,0.85)" : "rgba(255,255,255,0.35)"}`,
+                background: "rgba(0,0,0,0.62)", color: "#fff", fontSize: 22, fontWeight: 800, cursor: "pointer",
+              }}
+            >
+              {lupaOn ? t("lupa.on") : t("lupa.off")}
+            </button>
+            {lupaFrame && !lupaLeaving && (
+              <button
+                type="button"
+                title={lupaActive ? t("lupa.wholeHint") : t("lupa.closeHint")}
+                onClick={() => setLupaCancelKey(lupaActive ? lupaKey : null)}
+                style={{
+                  minWidth: 84, height: 84, borderRadius: 42, padding: "0 10px",
+                  border: "2px solid rgba(255,255,255,0.7)", background: "rgba(0,0,0,0.7)",
+                  color: "#fff", fontSize: 34, fontWeight: 800, cursor: "pointer",
+                }}
+              >
+                {lupaActive ? "⤢" : "🔍"}
+              </button>
+            )}
+          </div>
+        )}
         {enlargedNidana && (
           <div
             onClick={() => setEnlargedNidana(null)}
