@@ -101,3 +101,16 @@ if (typeof document !== "undefined" && typeof window !== "undefined") {
 export const activeNow = (): number => clock.now();
 /** Ausencia acumulada desde un Date.now() anterior. */
 export const awayMsSince = (since: number): number => clock.awaySince(since);
+/**
+ * 30 dic 2026 — comienzo que corresponde a un tiempo ya jugado, al recuperar
+ * una partida. Las ausencias anteriores de esta misma página no lo acortan.
+ */
+export function startedAtFor(activeMs: number, now = Date.now(), away: (t: number) => number = awayMsSince): number {
+  let start = now - activeMs;
+  for (let i = 0; i < 50; i++) {
+    const next = now - activeMs - away(start);
+    if (next === start) break;
+    start = next;
+  }
+  return start;
+}

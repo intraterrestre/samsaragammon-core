@@ -141,8 +141,8 @@ export function buildFinalVestigium(
   };
 }
 
-const FINAL_KEY = "samsara_final_vestigia_v1";
-const FINAL_LIMIT = 12;
+export const FINAL_KEY = "samsara_final_vestigia_v1";
+export const FINAL_LIMIT = 12;
 
 // v68 — mismo criterio de "no un archivo/imagen por partida" que pidió
 // Federico: guarda solo el objeto de datos (pocos KB), no una imagen

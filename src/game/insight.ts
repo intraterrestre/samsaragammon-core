@@ -72,8 +72,8 @@ export function pickDecisive(cur: DecisiveMoment, next: DecisiveMoment): Decisiv
 
 /* ---------------- contadores de por vida (este navegador) ---------------- */
 
-const GAMES_KEY = "samsara_games_completed_v1";
-const BELT_WINS_KEY = "samsara_belt_wins_v1";
+export const GAMES_KEY = "samsara_games_completed_v1";
+export const BELT_WINS_KEY = "samsara_belt_wins_v1";
 
 function readNum(key: string): number {
   try {

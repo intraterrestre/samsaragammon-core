@@ -5,10 +5,8 @@
 // juego; este hook le pasa al TimeKeeper cada cambio de la partida.
 //
 // · Un TimeKeeper por partida (gameId). Se guarda en sessionStorage al
-//   cerrarse cada decisión. 29 dic 2026 — aclaración: hoy solo sirve al
-//   volver a una partida a distancia. En local, recargar crea una partida
-//   con otro gameId y la huella no se recupera; se resolverá con el
-//   guardado de partidas locales.
+//   cerrarse cada decisión, para las partidas a distancia. Contra Buddha va
+//   dentro del camino guardado (30 dic 2026, `restored`).
 // · 29 dic 2026 — mide con el reloj de presencia (activeClock.ts): la app
 //   oculta, el teléfono bloqueado o el equipo dormido no cuentan.
 // · Solo late cada segundo si hay presupuestos que vigilar (para poder
@@ -57,9 +55,11 @@ export type TimeKeeperInputs = {
   /** Contexto voluntario abierto → jugador que lo usa (null = cerrado). */
   contexts: Partial<Record<TimeContextId, PlayerId | null>>;
   onEvent?: (e: TimeEvent) => void;
+  /** Huella temporal de una partida recuperada (persistence/paths.ts). */
+  restored?: TimeKeeperSnapshot | null;
 };
 
-export function useTimeKeeper({ state, players, online, running, imposed, contexts, onEvent }: TimeKeeperInputs) {
+export function useTimeKeeper({ state, players, online, running, imposed, contexts, onEvent, restored }: TimeKeeperInputs) {
   const config = useMemo(
     () => resolveTimeConfig(state, { online }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +70,7 @@ export function useTimeKeeper({ state, players, online, running, imposed, contex
   // Un registrador por partida. config y jugadores iniciales; los cambios
   // posteriores llegan por setConfig/setPlayers (efectos de abajo).
   const keeper = useMemo(
-    () => new TimeKeeper(config, players, activeNow, loadSnapshot(state.gameId)),
+    () => new TimeKeeper(config, players, activeNow, restored ?? loadSnapshot(state.gameId)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.gameId]
   );
