@@ -55,6 +55,7 @@ import type { NidanaId } from "./nidanas";
 import { STONE_GRADIENT, STONE_RING, STONE_SHADOW } from "./dice/stoneDiceStyle";
 
 // 🔥 FICHAS
+import { createPortal } from "react-dom";
 import pigWhite from "../assets/pieces/pig_white.webp";
 import pigBlack from "../assets/pieces/pig_black.webp";
 import roosterWhite from "../assets/pieces/rooster_white.webp";
@@ -196,6 +197,9 @@ type Props = {
   // PLAY WITH BUDDHA (30 sept 2026): modo principiante. Solo cambia lo
   // que se ilumina en pantalla; nunca qué es legal.
   beginnerMode?: boolean;
+  // 30 dic 2026 — mesa de móvil: la escena está desplazada, así que lo que se
+  // abre a pantalla completa sale de ella (ver UI/tableLayout.ts).
+  phoneTable?: boolean;
   // 6 oct 2026 — Avatar que pulsa en dorado (el que falta en la
   // ceremonia del Buddha DJ). Mientras hay uno, no pulsa nada más.
   highlightAvatar?: { player: "P1" | "P2"; kind: RealmPieceKind } | null;
@@ -267,6 +271,13 @@ export const REALM_TOKEN_MAP = {
 // moneda: tú Margot ves a tu Margot con su cara, Buddha-Bruno a su Bruno.
 // Así se sabe de un vistazo quién juega contra quién. El resto de Avatares
 // siguen con su moneda. Aro claro = Blancas, aro oscuro = Negras.
+// 30 dic 2026 — las mismas fichas de Veneno, para el panel de la mesa de móvil.
+export const VENOM_TOKEN_MAP: Record<BasePieceKind, Record<PlayerId, string>> = {
+  pig: { P1: pigWhite, P2: pigBlack },
+  snake: { P1: cobraWhite, P2: cobraBlack },
+  rooster: { P1: roosterWhite, P2: roosterBlack },
+};
+
 const BUST_TOKEN_MAP = {
   hungry_ghost: { P1: bust_bruno_P1, P2: bust_bruno_P2 },
   hell: { P1: bust_margot_P1, P2: bust_margot_P2 },
@@ -288,6 +299,18 @@ function avatarTokenImg(state: GameState, player: PlayerId, kind: string): strin
   const belt = state.belts?.[player]?.belt;
   if (belt && BELT_AVATAR[belt] === k) return BUST_TOKEN_MAP[k][player];
   return REALM_TOKEN_MAP[k]?.[player];
+}
+
+/** En la mesa de móvil, a la pantalla entera y a la misma escala que tendría la escena completa. */
+function outOfScene(on: boolean, node: React.ReactNode) {
+  if (!on) return node;
+  const k = Math.min(window.innerWidth / 1100, window.innerHeight / 620);
+  return createPortal(
+    <div className="mesaModal">
+      <div className="mesaModalScene" style={{ transform: `translate(-50%, -50%) scale(${k})` }}>{node}</div>
+    </div>,
+    document.body
+  );
 }
 
 function pieceSortKey(player: PlayerId, kind: PieceKind) {
@@ -339,6 +362,7 @@ export function Board({
   onConsultBuda,
   budaConsultationActive = false,
   beginnerMode = false,
+  phoneTable = false,
   highlightAvatar = null,
   highlightAvatars = [],
   pulseBuddha = false,
@@ -1623,7 +1647,7 @@ style={{
             )}
           </div>
         )}
-        {enlargedNidana && (
+        {enlargedNidana && outOfScene(phoneTable,
           <div
             onClick={() => setEnlargedNidana(null)}
             style={{
@@ -1811,7 +1835,7 @@ style={{
           </div>
         )}
 
-        {enlargedLotus && (
+        {enlargedLotus && outOfScene(phoneTable,
           <div
             onClick={() => setEnlargedLotus(null)}
             style={{
@@ -1910,7 +1934,7 @@ style={{
           </div>
         )}
 
-      {lostLotus && (
+      {lostLotus && outOfScene(phoneTable,
         <div className="lotusLostModal" onClick={() => setLostLotus(null)} role="presentation">
           <div className="lotusLostCard" onClick={(e) => e.stopPropagation()}>
             <img src={lotusSeal} alt="" className="lotusLostCardImg" />

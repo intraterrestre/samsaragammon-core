@@ -21,6 +21,16 @@ type Geo = {
   target: { x: number; y: number; r: number } | null;
 };
 
+/**
+ * 30 dic 2026 — Federico (iPhone): «Margot llegó pero no la veo, es posible que
+ * el cartel la esté tapando». En las casillas 5-9 la ficha queda junto a Mara.
+ * El cartel se estrecha hasta dejarla libre.
+ */
+export function clearOfTarget(left: number, width: number, target: { x: number; r: number } | null): number {
+  if (!target || target.x - target.r > left + width + 12) return width;
+  return Math.max(120, target.x - target.r - 12 - left);
+}
+
 function measure(player: PlayerId, kind: RealmPieceKind): Geo {
   // La cara de Mara ocupa el tercio izquierdo de la pintura; encima de los
   // ojos queda la zona clara del papel: ahí va el cartel.
@@ -34,10 +44,8 @@ function measure(player: PlayerId, kind: RealmPieceKind): Geo {
     `.realmPieceToken.realmPiece-${kind}.realmPiece${player}`
   ) as HTMLElement | null;
   const t = token?.getBoundingClientRect();
-  return {
-    box: { left, top, width },
-    target: t && t.width > 0 ? { x: t.left + t.width / 2, y: t.top + t.height / 2, r: Math.max(t.width, t.height) / 2 + 8 } : null,
-  };
+  const target = t && t.width > 0 ? { x: t.left + t.width / 2, y: t.top + t.height / 2, r: Math.max(t.width, t.height) / 2 + 8 } : null;
+  return { box: { left, top, width: clearOfTarget(left, width, target) }, target };
 }
 
 export function RebornHint({ player, kind, text }: Props) {

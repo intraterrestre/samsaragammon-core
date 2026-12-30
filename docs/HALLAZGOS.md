@@ -60,6 +60,16 @@ Otras observaciones de esa auditoría:
 | La huella temporal se perdía al recargar | Resuelto contra Buddha. Abierto con dos personas en un aparato |
 | La compilación pesa 124 MB | Abierto a propósito: Codex mide primero el original |
 
+## Primera partida en iPhone 12 (Federico, Safari, 30 dic 2026, sobre `5c1fb38`)
+
+| ID | Hallazgo | Estado | Evidencia |
+|---|---|---|---|
+| I-01 | «Casi no distingo una cosa de otra»: fichas de 26 px en Safari (33 a pantalla completa); un dedo necesita unos 44 | Propuesta en prueba | Mesa de móvil (`AGENTS.md` §16). Decide Federico tras verla en su teléfono. |
+| I-02 | El cartel de renacimiento tapaba la ficha que había que mover (casillas 5–9) | Resuelto | `clearOfTarget`, prueba en `phoneTable.test.ts`. |
+| I-03 | Con un Avatar obligado, tocar cualquier otra cosa no hacía nada | Resuelto | Se elige solo, como ya pasaba en las cintas. No cambia la regla. |
+| I-04 | Safari seleccionaba el tablero como texto | Corregido, sin probar en Safari | `user-select: none` en la partida. |
+| I-05 | **Buddha podía quedarse en «Buddha piensa…» para siempre** | Resuelto | Si guardar tardaba más que sus pausas, jugaba antes de ver elegidos Avatar y Veneno, el motor rechazaba la jugada y nadie la repetía. En navegador, con los tiempos ocho veces más rápidos: 2 atascos en 8 partidas sin el arreglo y 0 en 11 con él. A velocidad normal exige un guardado de más de medio segundo. Recargar lo desbloqueaba. |
+
 ## Pendiente de iPhone
 
-Nada de lo anterior se ha probado en Safari ni en WKWebView. En particular: que una escritura `strict` sobreviva a cerrar la app deslizando, la latencia real, la presión de memoria y F2-11.
+Salvo la partida de Federico, nada de lo anterior se ha probado en Safari ni en WKWebView. En particular: que una escritura `strict` sobreviva a cerrar la app deslizando, la latencia real, la presión de memoria y F2-11.

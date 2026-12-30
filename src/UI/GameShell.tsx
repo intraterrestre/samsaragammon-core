@@ -150,6 +150,8 @@ import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
 import { EvolutionClockIndicator } from "./EvolutionClockIndicator";
 import { VenomBanner } from "./VenomBanner";
+import { PhoneTable } from "./PhoneTable";
+import { usePhoneTable } from "./tableLayout";
 import { getAllLegalMoves, hasAnyLegalMove } from "../game/rules/legalMoves";
 import { getBuddhaHelp, type HelpTopic } from "../game/tutorial/help";
 import { useI18n, translate } from "../i18n";
@@ -1565,8 +1567,11 @@ React.useEffect(() => {
 // Mara está obligado a jugar primero, el juego lo elige solo para quien juega
 // en esta pantalla. Federico se quedó bloqueado con un doble 4 tocando otras
 // fichas que no mostraban ninguna línea.
+// 30 dic 2026 — también en la partida normal: a Federico le volvió a pasar en
+// el iPhone («no pasa nada meta el dedo donde sea»). Si solo puede moverse uno,
+// no hay nada que elegir. No cambia la regla: es la misma selección.
 const pigForced: RealmPieceKind | null =
-  state.belts && state.phase === "rolled" && !state.winner && state.turn !== botPlayer
+  state.phase === "rolled" && !state.winner && state.turn !== botPlayer
     ? (getAllLegalMoves(state, state.turn).find((m) => m.avatar && mustMoveDueToPig(state, state.turn, m.avatar))
         ?.avatar ?? null)
     : null;
@@ -1621,6 +1626,7 @@ const botLater = (ms: number, fn: () => void) => {
   botTimersRef.current.push(window.setTimeout(() => onBotAct?.(fn), ms));
 };
 const isBotTurn = !!botPlayer && state.turn === botPlayer && !state.winner;
+const table = usePhoneTable(genesisComplete && !state.belts && !state.winner);
 // 20 nov 2026 — negociación de Buddha: cuándo propuso por última vez y qué
 // tratos suyos rechazaste (para no insistir).
 const botSide = resumed ? side!.restored!.bot : null;
@@ -1789,17 +1795,32 @@ React.useEffect(() => {
       // 20 dic 2026 — El Rayo de Bruno: si ya había un Avatar con el
       // Cochino elegido, el segundo toque deja al Cochino solo.
       if (!m.avatar && m.option.pieceKind === "pig") onSelectPiece("pig");
+      const phase2 = s.realmProgress[me].currentRealmStep >= 3;
+      let retries = 0;
       const finish = () => {
         const now = botStateRef.current;
         if (now.turn !== me || now.phase !== "rolled") return;
+        // 30 dic 2026 — «Buddha piensa…» para siempre. Cada toque se guarda
+        // antes de verse. Si el guardado tarda más que estas pausas, Buddha
+        // jugaba antes de tener elegidos el Avatar y el Veneno, la jugada se
+        // rechazaba y nadie volvía a intentarlo. Ahora espera a ver los dos.
+        // La jugada decidida es la misma.
+        if (phase2 && m.avatar && m.venom && (now.selectedPiece[me] !== m.avatar || now.selectedVenom[me] !== m.venom)) {
+          if (retries++ > 200) return;
+          if (isSettled?.() ?? true) onSelectPiece(now.selectedPiece[me] !== m.avatar ? m.avatar : m.venom);
+          botLater(300, finish);
+          return;
+        }
         const allOptions = getMoveOptionsForPlayer(now, me);
         if (action.kind === "dharma777") {
           onDeclareDharma777(me, m.option, allOptions, action.target);
         } else {
           onConsciousMove(m.option, allOptions);
         }
+        // Si la jugada no llegó a aplicarse, se repite LA MISMA. Una vez aplicada
+        // el turno ya es otro y la cola rechaza cualquier repetición.
+        if (retries++ < 200) botLater(2000, () => (isSettled?.() ?? true) && finish());
       };
-      const phase2 = s.realmProgress[me].currentRealmStep >= 3;
       if (phase2 && m.avatar && m.venom) {
         botLater(600, () => {
           // 20 dic 2026 — si el Veneno ya quedó elegido con el Avatar (cintas
@@ -3026,6 +3047,72 @@ const lessonNidanas = (() => {
 const isDharmaBig = transientDharma?.big ?? false;
 const isDharmaFading = transientDharma?.fading ?? false;
 const showDjBuddha = !!djFlash;
+
+// ===================================================================
+// 30 dic 2026 — MESA DE MÓVIL (tableLayout.ts, PhoneTable.tsx). En el teléfono
+// apaisado la rueda ocupa todo el alto y las decisiones salen a la izquierda.
+// Las cintas conservan su lupa; al ganar vuelve la pintura entera.
+// ===================================================================
+const outOfScene = (node: React.ReactNode) => (table ? createPortal(node, document.body) : node);
+const askBuddha = () => {
+            // 16 nov 2026 — el Buda Azul responde a quien juega ahora:
+            // en el turno del bot Buddha no hace nada, y en una partida a
+            // distancia solo en tu turno (consulta para TU color, antes
+            // gastaba la consulta de quien tuviera el turno).
+            if (botPlayer && state.turn === botPlayer) return;
+            if (onlineRole && state.turn !== onlineRole) {
+              showOnlineToast(t("online.buddhaOnlyYourTurn"), 2500);
+              return;
+            }
+            // 7 dic 2026 — playtest: «pedí ayuda y me dio una reflexión
+            // del espejo». Fuera de las partidas a distancia, tocar al Buda
+            // Azul abre SIEMPRE la ayuda (el espejo es un botón dentro).
+            // Si estás atascado por los lotos, abre directo en «¿Por qué
+            // no he ganado?».
+            if (beginnerMode || !onlineRole) {
+              setBuddhaHelpTopic(finalAttachmentInfo(state, state.turn) ? "win" : "now");
+              setBuddhaHelpOpen(true);
+            } else handleConsultBuda(onlineRole ?? state.turn);
+          };
+const quickControls = (
+        <div className="quickCtl">
+          {humanSide && (
+            <button
+              type="button"
+              className={"quickBtn" + (autoRoll ? " on" : "")}
+              onClick={toggleAutoRoll}
+              title={t(autoRoll ? "quick.autoOn" : "quick.autoOff")}
+              aria-pressed={autoRoll}
+            >
+              🎲 {t("quick.auto")}
+            </button>
+          )}
+          {narrator.available && (
+            <button
+              type="button"
+              className={"quickBtn round" + (narrator.mode === "text" ? "" : " on")}
+              onClick={() => {
+                if (narrator.mode === "text") {
+                  narrator.setMode(lastVoiceModeRef.current);
+                } else {
+                  lastVoiceModeRef.current = narrator.mode;
+                  stopNarration();
+                  narrator.setMode("text");
+                }
+              }}
+              title={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
+              aria-label={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
+            >
+              {narrator.mode === "text" ? "🔇" : "📢"}
+            </button>
+          )}
+        </div>
+);
+const tableCanAct =
+  !isBotTurn && !(onlineRole && state.turn !== onlineRole) && !budaConsultationActive && !state.winner;
+// Mientras algo ocupa la pantalla (un vídeo, una ceremonia), el panel espera.
+const tableHidden =
+  avatarVideoPlaying || !!djCeremony || bigHeadIntro || !!budaSpeech || showDjBuddha;
   
 return (
 
@@ -3280,7 +3367,7 @@ return (
           este turno; se oculta apenas ese sea el Avatar seleccionado. */}
       {/* 8 dic 2026 — el cartel tapaba la ficha que había que mover: ahora
           va encima de Mara, más grande, con una flecha a la ficha (RebornHint). */}
-      {showPigForcedHint && pigForcedAvatarKind && (
+      {!table && pigForcedAvatarKind && (showPigForcedHint || (!isBotTurn && !state.belts && !state.selectedVenom[state.turn])) && (
         <RebornHint
           player={state.turn}
           kind={pigForcedAvatarKind}
@@ -3292,7 +3379,7 @@ return (
         />
       )}
 
-      {noLegalMove && onPass && (
+      {!table && noLegalMove && onPass && (
         <div
           style={{
             position: "fixed",
@@ -3372,7 +3459,7 @@ return (
       )}
 
       {genesisComplete && <MaraPanel state={state} />}
-      {genesisComplete && !state.belts && (
+      {!table && genesisComplete && !state.belts && (
         <EvolutionClockIndicator
           state={state}
           highlight={lessonOnScreen && lessonShowingRef.current?.id === "evoClock"}
@@ -3433,40 +3520,7 @@ return (
       {/* 11 dic 2026 — indicador del sistema temporal: solo con presupuestos. */}
       {/* 22 dic 2026 — controles rápidos: tirada automática y silenciar al
           narrador (la «corneta»). Abajo a la derecha, fuera de la pintura. */}
-      {genesisComplete && (
-        <div className="quickCtl">
-          {humanSide && (
-            <button
-              type="button"
-              className={"quickBtn" + (autoRoll ? " on" : "")}
-              onClick={toggleAutoRoll}
-              title={t(autoRoll ? "quick.autoOn" : "quick.autoOff")}
-              aria-pressed={autoRoll}
-            >
-              🎲 {t("quick.auto")}
-            </button>
-          )}
-          {narrator.available && (
-            <button
-              type="button"
-              className={"quickBtn round" + (narrator.mode === "text" ? "" : " on")}
-              onClick={() => {
-                if (narrator.mode === "text") {
-                  narrator.setMode(lastVoiceModeRef.current);
-                } else {
-                  lastVoiceModeRef.current = narrator.mode;
-                  stopNarration();
-                  narrator.setMode("text");
-                }
-              }}
-              title={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
-              aria-label={t(narrator.mode === "text" ? "quick.unmute" : "quick.mute")}
-            >
-              {narrator.mode === "text" ? "🔇" : "📢"}
-            </button>
-          )}
-        </div>
-      )}
+      {!table && genesisComplete && quickControls}
       <style>{`
         .quickCtl { position: fixed; right: 12px; bottom: 58px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
         .quickBtn { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35);
@@ -3612,7 +3666,7 @@ return (
           cursor: "pointer",
         });
         const explain: React.CSSProperties = { fontSize: 13, lineHeight: 1.35, opacity: 0.9 };
-        return (
+        return outOfScene(
           <div
             style={{
               position: "fixed",
@@ -3743,6 +3797,38 @@ return (
           document.body
         );
       })()}
+      {table && !tableHidden && (
+        <PhoneTable
+          state={state}
+          canAct={tableCanAct}
+          botTurn={isBotTurn}
+          rolling={diceRolling}
+          a={a}
+          b={b}
+          avatarName={(k) => REALM_AVATAR_NAME[k]}
+          forced={isBotTurn ? null : pigForcedAvatarKind}
+          noLegalMove={noLegalMove}
+          message={buddhaMessage}
+          onRoll={handleRollWithPopup}
+          onSelectPiece={onSelectPiece}
+          onChoose={handleMove}
+          onPass={onPass}
+          onBuddha={askBuddha}
+          onFandango={oriolEntered && usesNidanas(state, "P1") && usesNidanas(state, "P2") ? () => setFandangoOpen(true) : undefined}
+          fandangoCalls={fandangoHasNotification || fandangoRinging}
+          mirrorSrc={nidanaCoinSrc ?? null}
+          onMirror={showMirrorExplanation}
+          onReplay={showReplayButton ? () => replayLesson(lessonHistory[lessonHistIdx] ?? lastLesson) : undefined}
+          clock={
+            <EvolutionClockIndicator
+              state={state}
+              highlight={lessonOnScreen && lessonShowingRef.current?.id === "evoClock"}
+            />
+          }
+          controls={quickControls}
+          reading={lessonOnScreen}
+        />
+      )}
       {isOnline && onlineToast &&
         createPortal(<div className="onlineToast" role="status">{onlineToast}</div>, document.body)}
       {fandangoToast &&
@@ -3858,7 +3944,7 @@ return (
           document.body
         )}
 
-      {buddhaHelpOpen && (
+      {buddhaHelpOpen && outOfScene(
         <div
           onClick={() => setBuddhaHelpOpen(false)}
           style={{
@@ -3872,6 +3958,7 @@ return (
           }}
         >
           <div
+            className="buddhaHelpCard"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "min(520px, 92vw)",
@@ -3892,7 +3979,7 @@ return (
             <div style={{ fontSize: 13, letterSpacing: 4, opacity: 0.7, marginBottom: 14 }}>
               {t("ask.title")}
             </div>
-            <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            <div className="buddhaHelpSwitches" style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
               <LanguageSwitch />
               <NarratorSwitch />
             </div>
@@ -4089,7 +4176,7 @@ return (
           foto de la Big Head School con el peón de quien consulta (si
           consultan las blancas, el peón blanco aprendiendo). Así se queda
           en pantalla mientras dura la oferta y da tiempo a digerirla. */}
-      {budaFreeLookOfferVisible && state.budaFreeLookOffer && (
+      {budaFreeLookOfferVisible && state.budaFreeLookOffer && outOfScene(
         <div
           style={{
             position: "fixed",
@@ -4227,7 +4314,7 @@ return (
      )}
 
       {/* Dados ocultos durante video intro del Genesis */}
-      {(genesisComplete || genesisPhase !== "VIDEO") && (
+      {!table && (genesisComplete || genesisPhase !== "VIDEO") && (
         <DicePopup
           visible={dicePopupVisible}
           rollA={genesisComplete ? a : genesisDiceA}
@@ -4284,27 +4371,9 @@ return (
           // PLAY WITH BUDDHA: en modo principiante, tocar a Buddha abre
           // primero la ayuda gratuita; el Mirror de pago es un botón
           // aparte dentro de ella (ver buddhaHelpOpen).
-          onConsultBuda={() => {
-            // 16 nov 2026 — el Buda Azul responde a quien juega ahora:
-            // en el turno del bot Buddha no hace nada, y en una partida a
-            // distancia solo en tu turno (consulta para TU color, antes
-            // gastaba la consulta de quien tuviera el turno).
-            if (botPlayer && state.turn === botPlayer) return;
-            if (onlineRole && state.turn !== onlineRole) {
-              showOnlineToast(t("online.buddhaOnlyYourTurn"), 2500);
-              return;
-            }
-            // 7 dic 2026 — playtest: «pedí ayuda y me dio una reflexión
-            // del espejo». Fuera de las partidas a distancia, tocar al Buda
-            // Azul abre SIEMPRE la ayuda (el espejo es un botón dentro).
-            // Si estás atascado por los lotos, abre directo en «¿Por qué
-            // no he ganado?».
-            if (beginnerMode || !onlineRole) {
-              setBuddhaHelpTopic(finalAttachmentInfo(state, state.turn) ? "win" : "now");
-              setBuddhaHelpOpen(true);
-            } else handleConsultBuda(onlineRole ?? state.turn);
-          }}
+          onConsultBuda={askBuddha}
           beginnerMode={beginnerMode}
+          phoneTable={!!table}
           // Sin pulsos de ayuda en el turno del bot o con las ayudas apagadas.
           botTurn={isBotTurn || helpsOff}
           realBotTurn={isBotTurn}

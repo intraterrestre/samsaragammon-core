@@ -24,7 +24,7 @@ const WEATHER_PITS: [number, number, number][] = [
   [0.68, 0.80, 0.05],
 ];
 
-function CubicDie({ value, rolling, color, size = 76, skin, stone = true }: {
+export function CubicDie({ value, rolling, color, size = 76, skin, stone = true }: {
   value: number | null;
   rolling: boolean;
   color: "white" | "black";

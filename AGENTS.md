@@ -316,3 +316,13 @@ Reglas al programar:
 Un cambio de motor que no suba `RULES_VERSION` se aplica también a las partidas ya empezadas. Antes de publicarlo, comprueba con una partida guardada de la versión anterior si es compatible, si necesita conversión o si hay que preguntar a Federico. No se guardan motores antiguos completos.
 
 **Confirmaciones ambiguas (iOS).** Si el almacenamiento falla sin decir si llegó a guardar, `paths.ts` y `trace.ts` consultan el registro antes de darlo por perdido. Falta probarlo en WKWebView.
+
+## 16. Mesa de móvil (30 dic 2026, en prueba)
+
+«Decidir a la izquierda, mirar a la derecha». En un teléfono apaisado (menos de 500 px de alto), durante la partida normal, la rueda ocupa todo el alto y las decisiones salen a la izquierda, una cada vez: Avatar → Veneno → destino. Mara queda de fondo, atenuada; la pintura entera vuelve en la bienvenida, los nacimientos y el final. Federico pidió verla antes de decidir: **no es definitiva**.
+
+- **Solo presentación.** `src/UI/tableLayout.ts` calcula la distribución, `tableStep.ts` ordena las jugadas legales en pasos y `PhoneTable.tsx` las dibuja. Llama a las mismas funciones que los toques en la rueda, que sigue respondiendo.
+- `?mesa=no` vuelve a la pantalla anterior y `?mesa=si` la recupera. Se recuerda en el aparato.
+- No se activa en tabletas, ordenador ni cintas, que conservan su lupa.
+- La escena está desplazada: lo que se abra a pantalla completa debe salir de ella con `outOfScene`.
+- Los estilos cuelgan de `html.mesaMovil`. Codex: no la dupliques en `ios-app`.

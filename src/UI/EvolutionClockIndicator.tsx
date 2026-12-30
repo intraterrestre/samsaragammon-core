@@ -108,6 +108,7 @@ export function EvolutionClockIndicator({ state, highlight = false }: Props) {
 
   return (
     <div
+      className="evoClockRoot"
       style={{
         // v85 (5 septiembre 2026) — esquina superior derecha, a la altura
         // de las casillas 13-14, P1 encima de P2.

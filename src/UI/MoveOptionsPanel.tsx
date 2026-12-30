@@ -24,7 +24,7 @@ type Props = {
 };
 
 // 4 oct 2026 — multilingüe (antes fijo en inglés).
-function meaningKey(meaning: MoveOption["meaning"]): MessageKey | null {
+export function meaningKey(meaning: MoveOption["meaning"]): MessageKey | null {
   switch (meaning) {
     case "IMPACT":
       return "moveopt.capture";
@@ -39,7 +39,7 @@ function meaningKey(meaning: MoveOption["meaning"]): MessageKey | null {
   }
 }
 
-function meaningColor(meaning: MoveOption["meaning"]): string {
+export function meaningColor(meaning: MoveOption["meaning"]): string {
   switch (meaning) {
     case "IMPACT":
       return "rgba(255, 70, 70, 1)";

@@ -1,0 +1,376 @@
+/* 30 dic 2026 — MESA DE MÓVIL (ver tableLayout.ts). Todo cuelga de
+   html.mesaMovil: sin esa clase, la pantalla de siempre no cambia. */
+
+/* Safari seleccionaba el tablero como si fuera texto al dejar el dedo apoyado
+   (captura de Federico, iPhone 12) y se comía los toques. En toda la partida. */
+.gameViewport,
+.phoneTable,
+.rebornHintRoot,
+.bwbLessonCard,
+.bwbReplayLesson,
+.quickCtl {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gameViewport textarea,
+.gameViewport input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.gameViewport img,
+.phoneTable img {
+  -webkit-user-drag: none;
+}
+
+.mesaMovil .samsaraScene {
+  transform: translateX(var(--mesa-dx)) scale(var(--mesa-scale)) !important;
+}
+.mesaMovil .realmPieceTokenImg {
+  scale: 1.12;
+}
+.mesaMovil .budaKarmaImg,
+.mesaMovil .samsaraDicePortalButton,
+.mesaMovil .gameViewport .nidanaCoinImage,
+.mesaMovil .fandangoRoot,
+.mesaMovil .bwbReplayLesson,
+.mesaMovil .botThinking,
+.mesaMovil .moveOptionsPanel {
+  display: none !important;
+}
+
+.phoneTable {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--mesa-panel) + 34px);
+  z-index: 8000;
+  box-sizing: border-box;
+  padding: 8px 44px 8px max(14px, calc(env(safe-area-inset-left) + 4px));
+  padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 6px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #fff3cf;
+  font-family: Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(5, 5, 9, 0.9) 0%, rgba(5, 5, 9, 0.84) 78%, rgba(5, 5, 9, 0) 100%);
+}
+.phoneTable button {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+.ptClock {
+  pointer-events: auto;
+  min-height: 22px;
+}
+.phoneTable .evoClockRoot {
+  position: static !important;
+  align-items: flex-start !important;
+}
+.phoneTable .evoClockRoot > div {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+}
+.phoneTable .evoClockRoot .evoClockHelpBtn {
+  position: static;
+  transform: none;
+  order: 9;
+  flex: none;
+}
+.phoneTable .evoClockRoot .evoPathLotus {
+  width: 24px;
+  height: 24px;
+}
+.phoneTable .evoClockRoot .evoClockTip {
+  position: fixed;
+  left: 14px;
+  top: 44px;
+  right: auto;
+  width: calc(var(--mesa-panel) - 20px);
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  z-index: 5;
+}
+.ptMain {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.ptMain[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+.ptMain[hidden] * {
+  pointer-events: none;
+}
+.ptHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ptHead h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+.ptPiece {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(255, 215, 106, 0.9));
+}
+.ptDice {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.ptMessage {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  white-space: pre-line;
+}
+.ptRow {
+  display: flex;
+  gap: 8px;
+}
+.ptMany {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.ptPick,
+.ptTarget {
+  flex: 1 1 0;
+  max-width: 118px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 8px 4px;
+  border-radius: 52px;
+  border: 2px solid #7fc4ff;
+  background: rgba(11, 18, 32, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ptPick img {
+  height: 60px;
+  max-width: 76px;
+  object-fit: contain;
+}
+.ptMany .ptPick,
+.ptMany .ptTarget {
+  max-width: none;
+  min-height: 76px;
+  border-radius: 38px;
+  padding: 4px;
+  gap: 0;
+  font-size: 14px;
+}
+.ptMany .ptPick img {
+  height: 44px;
+}
+.ptPick:active,
+.ptTarget:active,
+.ptRoll:active {
+  transform: scale(0.96);
+  background: rgba(60, 110, 170, 0.9);
+}
+.ptTarget {
+  position: relative;
+  border-width: 3px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.ptTarget b {
+  font-size: 26px;
+  line-height: 1;
+  min-width: 46px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  text-shadow: none;
+}
+.ptMany .ptTarget b {
+  font-size: 21px;
+  padding: 2px 6px;
+}
+.ptTarget em {
+  font-style: normal;
+  font-weight: 800;
+}
+.ptTarget img {
+  position: absolute;
+  right: 0;
+  top: -4px;
+  height: 34px;
+}
+/* El color pintado de cada reino, para encontrar la casilla en la rueda. */
+.ptZone-ASURA b { background: #c8202c; color: #fff; }
+.ptZone-DEVA b { background: #f3f1ea; color: #111; }
+.ptZone-PRETA b { background: #17181c; color: #fff; box-shadow: 0 0 0 1px #888; }
+.ptZone-NARAKA b { background: #7a2a86; color: #fff; }
+.ptZone-ANIMAL b { background: #f2d21c; color: #111; }
+.ptZone-HUMAN b { background: #1c49a8; color: #fff; }
+
+.ptRoll {
+  align-self: flex-start;
+  min-height: 76px;
+  padding: 0 34px;
+  border-radius: 999px;
+  border: 2px solid #ffd76a;
+  background: rgba(60, 42, 8, 0.92);
+  font-size: 24px;
+  font-weight: 800;
+  box-shadow: 0 0 18px rgba(255, 215, 106, 0.45);
+}
+.ptBack {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 15px;
+}
+.ptFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ptRound {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 10, 14, 0.75);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ptRound img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ptIcon {
+  font-size: 24px;
+}
+.ptCalls {
+  animation: ptCall 1s ease-in-out infinite;
+}
+@keyframes ptCall {
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 16px 4px rgba(255, 215, 106, 0.85);
+  }
+}
+.mesaMovil .phoneTable .quickCtl {
+  position: static;
+  flex-direction: row;
+  gap: 8px;
+}
+.mesaMovil .phoneTable .quickBtn {
+  height: 46px;
+}
+.mesaMovil .phoneTable .quickBtn.round {
+  width: 46px;
+}
+
+/* Las lecciones de Buddha ocupan el panel: primero se leen, luego se decide. */
+.mesaMovil .bwbLessonCard.bwbLessonSide {
+  left: max(14px, calc(env(safe-area-inset-left) + 4px)) !important;
+  top: 34px !important;
+  width: calc(var(--mesa-panel) - max(14px, calc(env(safe-area-inset-left) + 4px)) - 14px) !important;
+  max-height: calc(100dvh - 96px) !important;
+  overflow-y: auto;
+  font-size: 19px !important;
+  line-height: 1.3;
+}
+
+/* Un botón para el dedo en lugar de la ✕ de la esquina. */
+.mesaMovil .bwbLessonSide .bwbLessonCardClose {
+  position: static;
+  order: 9;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  margin: 8px 0 0;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 2px solid #7fc4ff;
+  background: rgba(11, 18, 32, 0.92);
+  color: #fff3cf;
+  font: 700 0/1 Georgia, "Times New Roman", serif;
+}
+.mesaMovil .bwbLessonSide .bwbLessonCardClose::after {
+  content: attr(aria-label);
+  font-size: 18px;
+}
+
+/* La ayuda del Buda Azul: primero la respuesta; idioma y voz, al final. */
+.mesaMovil .buddhaHelpCard {
+  display: flex;
+  flex-direction: column;
+  width: min(700px, 90vw) !important;
+  max-height: calc(100dvh - 16px) !important;
+  box-sizing: border-box;
+  padding: 14px 26px !important;
+  border-radius: 40px !important;
+  background: rgba(15, 23, 48, 0.94) !important;
+}
+.mesaMovil .buddhaHelpSwitches {
+  order: 9;
+  margin: 14px 0 0 !important;
+}
+.mesaModalScene div[style*="italic"] {
+  font-size: 26px !important;
+  max-width: 760px !important;
+}
+/* La imagen lleva mucho margen: se encuadra el medallón. */
+.ptRound img.ptFandango {
+  transform: scale(2.4) translate(15%, 3%);
+}
+
+/* Lo que se abre a pantalla completa sale de la escena, que está desplazada. */
+.mesaModal {
+  position: fixed;
+  inset: 0;
+  z-index: 999980;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptCalls {
+    animation: none;
+    box-shadow: 0 0 16px 4px rgba(255, 215, 106, 0.85);
+  }
+}
+.mesaModalScene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1100px;
+  height: 620px;
+}
+.mesaModal {
+  background: rgba(5, 7, 13, 0.82);
+}
