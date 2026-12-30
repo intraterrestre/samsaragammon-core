@@ -59,7 +59,8 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   // 30 dic 2026 — una oportunidad desaprovechada no es una renuncia consciente
   // (quizá no la vio): se pregunta por el momento, no por el motivo.
   const missedAsk = (n: number) => t(n === 1 ? "mirror.missed.askOne" : "mirror.missed.ask");
-  const missedFull = (n: number) => `${t(n === 1 ? "mirror.missed.lineOne" : "mirror.missed.line")} ${missedAsk(n)}`;
+  // Bruno: solo el hecho, sin pregunta reflexiva (Federico, 23 y 30 dic).
+  const missedFull = (n: number) => t(n === 1 ? "mirror.missed.lineOne" : "mirror.missed.line") + (survival ? "" : ` ${missedAsk(n)}`);
   // El perdón se nombra aparte para que no se lea como ocasión desaprovechada.
   const forgave = (es: DiaryEntry[]) => {
     const n = es.filter((e) => e.chose === "forgive" && e.opts.cap > 0).length;
@@ -71,7 +72,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
     const missed = ops - ins.capturesMade - apart;
     reveal = {
       line: t("trace.rev.ops", { o: ops, m: ins.capturesMade }) + forgave(ins.diary ?? []),
-      ask: missed > 0 ? (forgave(ins.diary ?? []) ? missedFull(missed) : missedAsk(missed)) : ins.capturesMade >= ops ? t(askKey("hunger")) : null,
+      ask: missed > 0 ? (survival || forgave(ins.diary ?? []) ? missedFull(missed) : missedAsk(missed)) : ins.capturesMade >= ops ? t(askKey("hunger")) : null,
     };
   } else if (ins.timesCaptured >= 4) {
     reveal = { line: t("trace.rev.mara", { n: ins.timesCaptured }), ask: t(askKey("brave")) };
