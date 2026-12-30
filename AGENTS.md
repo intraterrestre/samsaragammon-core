@@ -136,6 +136,16 @@ Sin `?cinta`, se juega el Flechazo.
   Todo acceso va dentro de `try/catch`.
 - **No hay guardado de la partida local.** Si la página se recarga o iOS cierra la app, la partida contra Buddha se pierde, y con ella su huella temporal. Pendiente.
 - **Principio del Vestigium y de Dharma Lab (Federico, 29 dic 2026):** no interpretar como comportamiento psicológico aquello que pueda explicarse por una circunstancia técnica o ambiental.
+- **Vestigium distingue lo que observa de lo que interpreta (30 dic 2026):**
+
+  | Tiempo | Qué es | ¿Se mide? |
+  |---|---|---|
+  | Cronológico | Todo lo transcurrido | Sí, `Date.now()` |
+  | Activo | Con la app a la vista | Sí, `activeNow()` |
+  | De decisión | Tiempo activo entre poder elegir y elegir | Sí, `TimeKeeper` y diario |
+  | De reflexión real | Lo que ocurre en la mente del jugador | **No se puede medir** |
+
+  Una pantalla encendida no demuestra que alguien esté pensando. Los textos describen el ritmo y, como mucho, preguntan; nunca afirman una intención.
 - **Supabase** (`src/lib/supabaseClient.ts`, `src/lib/gameService.ts`) solo se usa para el juego en línea: tablas `games` y `game_events` (ver `supabase_multiplayer*.sql`), `profiles` (una fila por usuario, sin nombre) e inicio de sesión (`LoginScreen.tsx`, o anónimo al jugar en línea).
   - Hasta el 29 dic 2026 el código también enviaba cada tirada a las tablas `runs` y `events` si había una sesión abierta, incluso contra Buddha. Eliminado en `premortem`. **`main` todavía lo hace**: su corrección necesita una autorización aparte de Federico. No se han consultado ni borrado los datos que pueda haber.
   - `src/lib/__tests__/privacy.test.ts` falla si el código toca una tabla que no esté en la lista permitida.
@@ -193,13 +203,23 @@ Es una «cámara» que pasa de la perspectiva contemplativa (toda la rueda sobre
   - `MoveEmanations` recibe `zoomed` para no agrandar dos veces los avisos ⚠️ ⚔️ 🛡️ en móviles.
 - **Codex: no dupliques nada de esto en `ios-app`.** La app recibe la lupa al traer los cambios de `premortem`.
 
-## 11. Para Codex: primera tarea sugerida (`ios-app`)
+## 11. Para Codex: tareas pendientes (30 dic 2026)
 
-1. Auditoría de solo lectura: lee esta nota, `docs/` y el código del §4. Comprueba que `npm run build` y las pruebas pasan. Escribe tus hallazgos y dudas en `docs/CODEX_AUDITORIA.md`.
-2. Crea `ios-app` desde `premortem`.
-3. Añade Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`) con `webDir: "dist"`. Sin tocar `src/`, salvo puntos de enganche mínimos y aislados, acordados antes.
-4. La compilación y la firma de iOS exigen Xcode en macOS: en el Mac de Federico o en un servicio de compilación en macOS. TestFlight exige la cuenta del Apple Developer Program.
-5. Las primeras pruebas con personas se hacen por la web. TestFlight viene después.
+**Estado:** la auditoría inicial (sobre `797b23a`) está hecha y el Bloque 0 está en `premortem`. Trabaja siempre sobre el último commit de `origin/premortem`, no sobre `797b23a`.
+
+**Ahora, solo lectura.** No modifiques `main` ni `premortem`, y **no crees `ios-app` hasta que Federico lo autorice**:
+
+- Contrasta las correcciones del Bloque 0 e intenta refutar los cinco hallazgos de Claude: reloj con el teléfono bloqueado, crecimiento de `samsara_stall`, regreso a una partida en línea, huella temporal perdida al recargar y peso de la compilación.
+- Examina `src/game/time/activeClock.ts` dentro de WKWebView: ¿llegan `visibilitychange` y `pagehide` al bloquear la pantalla?
+- Evalúa el guardado de partidas con dos copias versionadas.
+- Presenta el plan del prototipo: cómo se medirán memoria, audio, arranque y tamaño. **No optimices los recursos audiovisuales todavía**: hace falta la medida original.
+
+**Después, con la autorización de Federico:**
+
+1. Crea `ios-app` desde el último `premortem`.
+2. Añade Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`) con `webDir: "dist"`. Sin tocar `src/`, salvo puntos de enganche mínimos y aislados, acordados antes.
+3. La compilación y la firma de iOS exigen Xcode en macOS: en el Mac de Federico o en un servicio de compilación en macOS. TestFlight exige la cuenta del Apple Developer Program.
+4. Las primeras pruebas con personas se hacen por la web. TestFlight viene después.
 
 ## 12. Estilo de trabajo con Federico
 
