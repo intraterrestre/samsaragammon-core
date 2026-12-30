@@ -406,6 +406,12 @@ export const en = {
   "mirror.chose.alone": "you left an Avatar alone",
   "mirror.chose.rayo": "you called the Lightning",
   "mirror.chose.pass": "you passed",
+  // 30 dic 2026 — forgiving is not passing.
+  "mirror.chose.forgive": "you forgave",
+  "mirror.chose.unclear": "you didn't move a piece",
+  "mirror.did.forgive": "{who} forgave {whom} in the {color}; {lotus} received its lotus",
+  "mirror.forgive.line": "You could have captured. You chose to forgive.",
+  "mirror.forgive.ask": "What weighed most in your decision?",
   "survive.mercy": "You chose to advance rather than chase.",
   "survive.hunger": "Ghost hunger: when you could eat, you ate.",
   "survive.calc": "You ate only sometimes: run to eat or be eaten.",

@@ -9,7 +9,7 @@
 // distinto que las capturas), así que esta huella se mide aparte, desde la
 // pantalla, solo para quien mira (el humano). No toca reglas ni el reducer.
 
-import type { DiaryEntry } from "./decisionDiary";
+import { DIARY_VERSION, type DiaryEntry } from "./decisionDiary";
 import { traceView } from "./persistence/traceCache";
 
 export type DecisiveMoment =
@@ -53,7 +53,7 @@ export function emptyInsight(belt: string): GameInsight {
     rayos: 0,
     venoms: {},
     decisive: { kind: "none" },
-    diaryVersion: 1,
+    diaryVersion: DIARY_VERSION,
     diary: [],
   };
 }

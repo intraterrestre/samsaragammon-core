@@ -13,7 +13,7 @@ import type { MessageKey } from "../i18n";
 import type { FinalVestigium } from "../game/Vestigium";
 import { UNLOCK_DECISIVE_GAME, type GameInsight } from "../game/insight";
 import { loadFinalVestigia } from "../game/Vestigium";
-import type { DiaryEntry } from "../game/decisionDiary";
+import { unclearPass, type DiaryEntry } from "../game/decisionDiary";
 import { computeReadings, MIN_SAMPLE, stageOf, type Evidence, type Rate } from "../game/mirrorReadings";
 
 // 28 dic 2026 — Oriol sale por Humanos (azul).
@@ -85,7 +85,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   const R = computeReadings(sources.map((x) => x.d), BELT_COLOR[ins.belt]?.replace("realmColor.", ""));
   const currentIdx = sources.length; // índice (1-based) de esta partida en las pruebas
   const where = (ev: Evidence) => (ev.game === currentIdx ? t("mirror.here") : t("mirror.before"));
-  const choseWord = (e: DiaryEntry) => t(`mirror.chose.${e.chose}` as MessageKey);
+  const choseWord = (e: DiaryEntry) => t(unclearPass(e) ? "mirror.chose.unclear" : (`mirror.chose.${e.chose}` as MessageKey));
   const nm = (k?: string) => (k === "pig" ? t("mirror.pig") : (k && REALM_AVATAR_NAME[k as RealmPieceKind]) || "");
   const evRow = (ev: Evidence) => {
     const e = ev.e;
@@ -101,6 +101,8 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
           ? t("mirror.did.ate", { who: nm(e.av), whom: nm(e.ate), color: t(`realmColor.${e.to}` as MessageKey) })
           : e.chose === "pair" && e.mate
             ? t("mirror.did.pair", { who: nm(e.av), mate: nm(e.mate), color: t(`realmColor.${e.to}` as MessageKey) })
+            : e.chose === "forgive" && e.spared && e.lotus
+              ? t("mirror.did.forgive", { who: nm(e.av), whom: nm(e.spared), color: t(`realmColor.${e.to}` as MessageKey), lotus: nm(e.lotus) })
             : t("mirror.did.go", { who: nm(e.av), color: t(`realmColor.${e.to}` as MessageKey), what: choseWord(e) });
       return t("mirror.rowNamed", { where: where(ev), me: e.me, rival: e.rival, could, did });
     }
@@ -202,7 +204,37 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   const depPct = vAll.n ? Math.max(vAll.pctSnake, 100 - vAll.pctSnake) : 0;
   const showVenoms = allEntries.some((e) => e.vOpts !== undefined) && ins.belt === "margot";
 
+  // 30 dic 2026 — el perdón 777 de HOY. Sin puntuación, sin elogio y sin
+  // motivo: Vestigium observa, el Espejo devuelve, el jugador interpreta. Si no
+  // hubo perdón no aparece: anunciarla sería sugerir lo que «hay que» hacer.
+  const mercies: Evidence[] = (ins.diary ?? [])
+    .filter((e) => e.chose === "forgive" && e.opts.cap > 0)
+    .map((e) => ({ game: currentIdx, e }));
+
   const cards: { key: string; title: string; open: boolean; cond: string; body: ReactNode }[] = [
+    ...(mercies.length
+      ? [
+          {
+            key: "forgive",
+            title: "DHARMA 777",
+            open: true,
+            cond: "",
+            body: (
+              <>
+                <p>{t("mirror.forgive.line")}</p>
+                <p className="btAsk">{t("mirror.forgive.ask")}</p>
+                <div className="btProof">
+                  <ul>
+                    {mercies.map((ev) => (
+                      <li key={ev.e.r}>{evRow(ev)}</li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            ),
+          },
+        ]
+      : []),
     ...(showVenoms
       ? [
           {

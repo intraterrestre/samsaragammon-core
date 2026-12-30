@@ -76,12 +76,23 @@ export function observe(mem: Observer, state: GameState, me: PlayerId, { asking,
   const pending = mem.pending;
   // Un turno propio que terminó sin jugada (pase): se cierra la entrada.
   if (pending && (state.turnIndex !== pending.turnIndex || state.turn !== me) && (!state.lastMove || moveKeyOf(state.lastMove) === mem.lastMove || state.lastMove.player !== me)) {
+    // El turno se cerró sin mover: o no podía, o perdonó (30 dic 2026).
+    const mercy = state.lastDharma777;
+    const forgave = !!mercy && mercy.player === me && mercy.turnIndex === pending.turnIndex;
     // Solo los campos del diario: `...pending` arrastraba el instante t0 (C01).
     diary.push({
       r: pending.r, dice: pending.dice, opts: pending.opts, forced: pending.forced,
       me: pending.me, rival: pending.rival, mara: pending.mara, asked: pending.asked,
       vOpts: pending.vOpts, exp: pending.exp,
-      chose: "pass", intoDest: false, ms: now0 - pending.t0,
+      chose: forgave ? "forgive" : "pass", intoDest: false, ms: now0 - pending.t0,
+      ...(forgave
+        ? {
+            av: mercy.by,
+            to: mercy.pos === undefined ? undefined : canonicalRealmFromPos(mercy.pos),
+            spared: mercy.spared,
+            lotus: mercy.avatar,
+          }
+        : {}),
     });
     mem.pending = null;
   }

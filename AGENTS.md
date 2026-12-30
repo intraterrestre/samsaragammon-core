@@ -25,7 +25,7 @@ Obligatorios para cualquier agente y cualquier plataforma. Una propuesta que inc
 
 1. **El karma informático.** El jugador puede interrumpir su camino, pero no reescribir su pasado. *Todo resultado se guarda y se confirma antes de mostrarse.*
 2. **El derecho al silencio.** El Samsara recuerda dónde lo dejaste, pero no te pregunta dónde estuviste. *No se guardan horas, ni ausencias, ni sus motivos.*
-3. **La neutralidad del Espejo.** Vestigium observa, el Espejo devuelve la observación y el jugador interpreta.
+3. **La neutralidad del Espejo.** Vestigium observa, el Espejo devuelve la observación y el jugador interpreta. Un perdón 777 no es un pase: se anota como `forgive`, sin puntuarlo ni atribuirle motivo. Los registros antiguos que los confunden no se reinterpretan.
 4. **La simplicidad tecnológica.** Utilicemos la solución más sencilla que haya demostrado ser suficientemente fiable para proteger el camino del jugador.
 
 ## 2. Ramas y protocolo

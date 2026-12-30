@@ -399,6 +399,12 @@ export const es: Dictionary = {
   "mirror.chose.alone": "dejaste un Avatar solo",
   "mirror.chose.rayo": "invocaste el Rayo",
   "mirror.chose.pass": "pasaste",
+  // 30 dic 2026 — un perdón no es un pase (texto de Federico y ChatGPT).
+  "mirror.chose.forgive": "perdonaste",
+  "mirror.chose.unclear": "no moviste ficha",
+  "mirror.did.forgive": "{who} perdonó a {whom} en el {color}; {lotus} recibió su loto",
+  "mirror.forgive.line": "Pudiste capturar. Elegiste perdonar.",
+  "mirror.forgive.ask": "¿Qué pesó más en tu decisión?",
   "survive.mercy": "Elegiste avanzar antes que perseguir.",
   "survive.hunger": "Hambre de Fantasma: cuando pudiste comer, comiste.",
   "survive.calc": "Comiste solo a veces: correr para comer o ser comido.",

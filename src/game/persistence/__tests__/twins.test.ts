@@ -40,7 +40,7 @@ const CONFIGS = {
   oriol: { P1: oriol, P2: oriol },
 };
 type Mode = "continua" | "cada paso" | "cada paso, avisando";
-const tally = { games: 0, closes: 0, bets: 0, liveBet: 0, refused: 0, trades: 0, forgiven: 0, passes: 0, rayoWins: 0 };
+const tally = { games: 0, closes: 0, bets: 0, liveBet: 0, refused: 0, trades: 0, forgiven: 0, myForgiven: 0, passes: 0, rayoWins: 0 };
 
 async function play(name: keyof typeof CONFIGS, seed: number, mode: Mode) {
   Math.random = mulberry(seed);
@@ -60,6 +60,8 @@ async function play(name: keyof typeof CONFIGS, seed: number, mode: Mode) {
   let refused = new Set<string>();
   let proposal = -99, bet = -99;
   let rev = 0, lease = "L0", n = 0, closes = 0;
+  // Lo que el jugador hizo DE VERDAD al no mover: tirada a tirada.
+  const truth: string[] = [];
 
   const effects = () => {
     const r = refusedOffer(trade, s, BUDDHA);
@@ -152,15 +154,29 @@ async function play(name: keyof typeof CONFIGS, seed: number, mode: Mode) {
     await think(300 + Math.floor(human() * 45_000));
     const c = chooseBotMove(s, p, "normal", rand);
     if (!c) {
+      if (p === ME) truth.push(`${s.globalRollCount} pass`);
       if (mode === "continua" && p === ME) tally.passes++;
       await act({ type: "PASS_NO_MOVES", player: p });
     } else {
-      if (mode === "continua" && c.action.kind === "dharma777") tally.forgiven++;
+      if (c.action.kind === "dharma777") {
+        if (p === ME) truth.push(`${s.globalRollCount} forgive`);
+        if (mode === "continua") tally.forgiven++;
+        if (mode === "continua" && p === ME && s.belts) tally.myForgiven++;
+      }
       await set(applyBotAction(s, p, c.action));
     }
   }
   const o = obs as Observer | null;
   const insight = o ? finalInsight(o, s, ME) : null;
+  // 30 dic 2026 — el perdón se recuerda como perdón y el pase como pase.
+  if (insight) {
+    const still = insight.diary!.filter((e) => e.chose === "pass" || e.chose === "forgive");
+    expect(still.map((e) => `${e.r} ${e.chose}`), `${name} ${seed} ${mode}`).toEqual(truth);
+    for (const e of still) {
+      if (e.chose === "forgive") expect(e.spared && e.lotus && e.av && e.to && e.opts.cap > 0).toBeTruthy();
+      else expect(e.forced).toBe("pass");
+    }
+  }
   const v = {
     ...buildFinalVestigium(s, ME, null, insight ? { insight, gameNumber: 1, beltWins: 0 } : null),
     durationMs: 0, time: keeper.playerData(ME) as never,
@@ -186,7 +202,7 @@ describe("partidas gemelas", () => {
     vi.stubGlobal("localStorage", new FakeStorage());
     try {
       for (const name of Object.keys(CONFIGS) as (keyof typeof CONFIGS)[]) {
-        for (let seed = 1; seed <= (name === "flechazo" || name === "oriol" ? 10 : 4); seed++) {
+        for (let seed = 1; seed <= (name === "oriol" ? 18 : name === "flechazo" ? 10 : 4); seed++) {
           const a = await play(name, seed, "continua");
           for (const mode of ["cada paso", "cada paso, avisando"] as const) {
             const b = await play(name, seed, mode);
@@ -204,7 +220,8 @@ describe("partidas gemelas", () => {
     expect(tally.refused).toBeGreaterThan(5);
     expect(tally.passes).toBeGreaterThan(0);
     expect(tally.forgiven).toBeGreaterThan(5);
-  }, 400_000);
+    expect(tally.myForgiven).toBeGreaterThan(5);
+  }, 900_000);
 
   it("F2-05: rechazar a Buddha y cerrar en ese instante no se olvida", () => {
     const offer: PendingTrade = { fromPlayer: "P2", offer: "FEELING" as never, want: "CONTACT" as never };

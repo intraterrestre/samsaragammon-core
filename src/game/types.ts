@@ -463,7 +463,20 @@ export type GameState = {
   // 8 dic 2026 — último Round Dharma 777 (solo para efectos: el pez de
   // madera «功德 +1»). Va en el estado para que lo vean las dos pantallas
   // y también cuando perdona Buddha. No interviene en ninguna regla.
-  lastDharma777?: { player: PlayerId; avatar: RealmPieceKind; turnIndex: number } | null;
+  lastDharma777?: {
+    player: PlayerId;
+    /** Avatar propio que recibió el loto. */
+    avatar: RealmPieceKind;
+    turnIndex: number;
+    /**
+     * 30 dic 2026 — el encuentro, para que Vestigium lo recuerde: a quién se
+     * perdonó, quién lo habría capturado y dónde. Solo describe: ninguna regla
+     * ni Buddha lo leen.
+     */
+    spared?: RealmPieceKind;
+    by?: MoveOption["pieceKind"];
+    pos?: number;
+  } | null;
 
   lastKarma: KarmaBreakdown | null;
 

@@ -23,6 +23,10 @@ export type ChoiceKind =
   | "pair" // terminó junto a otro Avatar propio
   | "alone" // dejó al Avatar movido solo
   | "rayo" // movió al Cochino solo (El Rayo de Bruno)
+  // 30 dic 2026 (Federico) — un perdón NO es un pase. Pase: no podía actuar.
+  // Perdón: podía capturar y renunció. Vestigium anota la renuncia; el motivo
+  // no se deduce ni se nombra.
+  | "forgive" // Dharma 777: perdonó en vez de capturar
   | "pass"; // no había jugada
 
 export type Forced =
@@ -60,6 +64,9 @@ export type DiaryEntry = {
   mate?: string;
   /** Avatar rival que se comió */
   ate?: string;
+  /** 30 dic 2026 — perdón 777: Avatar rival perdonado, y Avatar propio que recibió el loto. */
+  spared?: string;
+  lotus?: string;
   /** 25 dic 2026 — Veneno con el que movió (pig / snake…) */
   ven?: string;
   /** cuántos Venenos distintos daban alguna jugada este turno */
@@ -75,7 +82,17 @@ export type DiaryEntry = {
   why?: "better" | "risk" | "other";
 };
 
-export const DIARY_VERSION = 1;
+/**
+ * 2 = 30 dic 2026: distingue el perdón del pase. En los diarios 1 un perdón
+ * quedó escrito como "pass" y NO se corrige: el registro no dice que lo fuera.
+ */
+export const DIARY_VERSION = 2;
+
+/**
+ * Un «pase» que no pudo serlo: había jugadas. Solo ocurre en diarios antiguos.
+ * Sabemos que no fue falta de opciones; no sabemos, por el registro, qué fue.
+ */
+export const unclearPass = (e: DiaryEntry) => e.chose === "pass" && e.forced !== "pass";
 
 function ownAvatarsAt(state: GameState, p: PlayerId, pos: number, except?: RealmPieceKind | null): number {
   let n = 0;
