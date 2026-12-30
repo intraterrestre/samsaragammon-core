@@ -14,7 +14,7 @@ import { getAllLegalMoves } from "../rules/legalMoves";
 import { getMoveOptionsForPlayer } from "../rules/getMoveOptionsForPlayer";
 import { getDharma777EligibleTargets, getDharma777Opportunity } from "../dharma777";
 import { unclearPass, type DiaryEntry } from "../decisionDiary";
-import { huntChoice } from "../mirrorReadings";
+import { huntChoice, missedCapture } from "../mirrorReadings";
 import { es } from "../../i18n/es";
 import { en } from "../../i18n/en";
 import { reducer } from "../state/reducer";
@@ -191,6 +191,21 @@ describe("el Espejo", () => {
   });
   it("perdonar es una ocasión de comer en la que no se comió; nada más", () => {
     expect(huntChoice(E({ chose: "forgive" }))).toBe(true);
+  });
+  it("una oportunidad desaprovechada no es una renuncia: ni perdón, ni dato dudoso", () => {
+    expect(missedCapture(E({ chose: "alone" }))).toBe(true);
+    expect(missedCapture(E({ chose: "pair" }))).toBe(true);
+    expect(missedCapture(E({ chose: "capture" }))).toBe(false);
+    expect(missedCapture(E({ chose: "forgive" }))).toBe(false); // elección explícita: tiene su propia pregunta
+    expect(missedCapture(E({ chose: "pass", forced: "free" }))).toBe(false); // antiguo: no se sabe
+    expect(missedCapture(E({ chose: "alone", opts: { n: 2, cap: 0, pair: 0, alone: 2, rayo: 0 } }))).toBe(false);
+  });
+  it("no afirma que el jugador viera la captura ni que se contuviera", () => {
+    expect(`${es["mirror.missed.line"]} ${es["mirror.missed.ask"]}`).toBe("Hubo oportunidades de captura que no aprovechaste. ¿Qué ocurría en esos momentos?");
+    for (const m of [es, en] as Record<string, string>[]) {
+      const all = Object.keys(m).filter((k) => (k.startsWith("mirror.missed.") && !k.endsWith("forgave")) || k.startsWith("mirror.why.FEELING.")).map((k) => m[k]).join(" ");
+      expect(all).not.toMatch(/elegiste|decidiste|evita|renunci|viste|chose|decided|avoid|compas|miedo|fear/i);
+    }
   });
   it("devuelve la observación sin juzgar ni poner motivos", () => {
     expect(`${es["mirror.forgive.line"]} ${es["mirror.forgive.ask"]}`).toBe("Pudiste capturar. Elegiste perdonar. ¿Qué pesó más en tu decisión?");

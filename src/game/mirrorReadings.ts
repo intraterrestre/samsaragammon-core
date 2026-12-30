@@ -13,7 +13,7 @@
 //    enseña las jugadas que la sostienen para que el jugador lo compruebe.
 //  · Se observan decisiones; no se diagnostica a la persona.
 
-import type { DiaryEntry } from "./decisionDiary";
+import { unclearPass, type DiaryEntry } from "./decisionDiary";
 
 export const MIN_SAMPLE = 3;
 
@@ -29,6 +29,16 @@ export function realChoice(e: DiaryEntry): boolean {
 /** Podía comer y también hacer otra cosa. */
 export function huntChoice(e: DiaryEntry): boolean {
   return realChoice(e) && e.opts.cap > 0 && e.opts.cap < e.opts.n;
+}
+/**
+ * 30 dic 2026 (Federico) — «muchas veces no capturo simplemente porque no vi la
+ * oportunidad». Había captura y no se aprovechó: es TODO lo que se sabe.
+ * Vestigium no sabe si el jugador la vio, así que esto nunca es una renuncia.
+ * Fuera quedan el perdón 777 (ahí sí hubo elección explícita) y los registros
+ * antiguos que no permiten distinguirlo.
+ */
+export function missedCapture(e: DiaryEntry): boolean {
+  return e.opts.cap > 0 && e.chose !== "capture" && e.chose !== "forgive" && !unclearPass(e);
 }
 /** Podía formar pareja y también dejar un Avatar solo / otra cosa. */
 export function shieldChoice(e: DiaryEntry): boolean {

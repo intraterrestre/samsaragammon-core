@@ -46,6 +46,7 @@ Otras observaciones de esa auditoría:
 | N-02 | La migración marcaba igual los Vestigia medidos con el reloj antiguo y con el nuevo | Resuelto para los nuevos | Campo `clock`, aparte de `version`. Los anteriores quedan como «desconocido»; no se puede recuperar el dato. |
 | N-03 | Con una jugada ya comprometida, un segundo toque podía abrir un 777 | Resuelto | `isSettled` en `handleMove`. Detectado y comprobado en navegador. |
 | P-01 | **Un perdón 777 se anotaba en el diario como «pase»** | Resuelto (autorizado por Federico, 30 dic) | Nuevo tipo `forgive`, con a quién se perdonó, quién lo habría capturado, dónde y qué Avatar recibió el loto. Pruebas: `forgive.test.ts` (incluye cierre con el 777 abierto y Vestigium final) y las gemelas, que comparan cada perdón y cada pase con lo ocurrido. Motor y Buddha idénticos a `db186fd` en 125 partidas (18.552 jugadas, 44 perdones). Los registros anteriores no se corrigen: el Espejo dice «no moviste ficha». |
+| P-03 | El Espejo trataba como elección no haber capturado («¿Compasión… o miedo?», «Elegiste avanzar…», «Has evitado capturar…») | Resuelto (Federico, 30 dic) | El jugador pudo no ver la ocasión. `missedCapture` separa oportunidad no aprovechada, perdón explícito y registro dudoso; pruebas en `forgive.test.ts`. |
 | P-02 | En línea, una partida terminada que se vuelve a abrir por su código tras otras doce podría contar otra vez | Abierto | Por inspección, sin reproducir. El multijugador queda fuera de la primera beta. |
 
 ## Hallazgos del 29 dic 2026 (Claude, sobre `797b23a`)

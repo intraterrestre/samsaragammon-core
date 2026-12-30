@@ -14,7 +14,7 @@ import type { FinalVestigium } from "../game/Vestigium";
 import { UNLOCK_DECISIVE_GAME, type GameInsight } from "../game/insight";
 import { loadFinalVestigia } from "../game/Vestigium";
 import { unclearPass, type DiaryEntry } from "../game/decisionDiary";
-import { computeReadings, MIN_SAMPLE, stageOf, type Evidence, type Rate } from "../game/mirrorReadings";
+import { computeReadings, missedCapture, MIN_SAMPLE, stageOf, type Evidence, type Rate } from "../game/mirrorReadings";
 
 // 28 dic 2026 — Oriol sale por Humanos (azul).
 const BELT_COLOR: Record<string, string> = { bruno: "realmColor.hungry_ghost", margot: "realmColor.hell", oriol: "realmColor.humans" };
@@ -55,12 +55,23 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
   const survival = ins.belt === "bruno";
   const askKey = (k: string) => (survival ? `survive.${k}` : `trace.ask.${k}`) as MessageKey;
   // ---- La revelación (siempre abierta): la observación más llamativa y verdadera.
-  let reveal: { line: string; ask: string };
+  let reveal: { line: string; ask: string | null };
+  // 30 dic 2026 — una oportunidad desaprovechada no es una renuncia consciente
+  // (quizá no la vio): se pregunta por el momento, no por el motivo.
+  const missedAsk = (n: number) => t(n === 1 ? "mirror.missed.askOne" : "mirror.missed.ask");
+  const missedFull = (n: number) => `${t(n === 1 ? "mirror.missed.lineOne" : "mirror.missed.line")} ${missedAsk(n)}`;
+  // El perdón se nombra aparte para que no se lea como ocasión desaprovechada.
+  const forgave = (es: DiaryEntry[]) => {
+    const n = es.filter((e) => e.chose === "forgive" && e.opts.cap > 0).length;
+    return n ? ` ${t("mirror.missed.forgave", { n })}` : "";
+  };
   if (ops >= 2) {
-    const r = ins.capturesMade / ops;
+    // Turnos con captura que no fueron ni captura ni «no aprovechada»: perdones y registros dudosos.
+    const apart = (ins.diary ?? []).filter((e) => e.opts.cap > 0 && e.chose !== "capture" && !missedCapture(e)).length;
+    const missed = ops - ins.capturesMade - apart;
     reveal = {
-      line: t("trace.rev.ops", { o: ops, m: ins.capturesMade }),
-      ask: t(askKey(r < 0.4 ? "mercy" : r >= 0.75 ? "hunger" : "calc")),
+      line: t("trace.rev.ops", { o: ops, m: ins.capturesMade }) + forgave(ins.diary ?? []),
+      ask: missed > 0 ? (forgave(ins.diary ?? []) ? missedFull(missed) : missedAsk(missed)) : ins.capturesMade >= ops ? t(askKey("hunger")) : null,
     };
   } else if (ins.timesCaptured >= 4) {
     reveal = { line: t("trace.rev.mara", { n: ins.timesCaptured }), ask: t(askKey("brave")) };
@@ -167,7 +178,11 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
     );
   };
   const sv = R.survivor;
-  const huntAsk = (r: Rate) => t(askKey(r.pct < 35 ? "mercy" : r.pct > 70 ? "hunger" : "calc"));
+  const huntAsk = (r: Rate) => {
+    const missed = r.evidence.filter((x) => missedCapture(x.e)).length;
+    if (missed > 0) return missedFull(missed);
+    return r.of > 0 && r.taken === r.of ? t(askKey("hunger")) : null;
+  };
   // Síntesis de supervivencia (solo con lo de HOY): ganaste, casi sin comer
   // pudiendo, y juntándote siempre que pudiste.
   const hT = split(R.hunter);
@@ -262,9 +277,12 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       body: (
         <>
           {stage(R.hunter)}
-          <p>{t("mirror.hunter.line", { taken: R.hunter.taken, of: R.hunter.of, pct: R.hunter.pct })}</p>
+          <p>
+            {t("mirror.hunter.line", { taken: R.hunter.taken, of: R.hunter.of, pct: R.hunter.pct })}
+            {forgave(R.hunter.evidence.map((x) => x.e))}
+          </p>
           {todayVsBefore([{ label: t("mirror.tvb.ate"), r: R.hunter }])}
-          <p className="btAsk">{huntAsk(R.hunter)}</p>
+          {huntAsk(R.hunter) && <p className="btAsk">{huntAsk(R.hunter)}</p>}
           {proof(R.hunter.evidence)}
         </>
       ),
@@ -384,7 +402,7 @@ export function BeltTrace({ fv, insight: ins, duration, timeSection }: Props) {
       <div className="btReveal">
         <div className="btRevealKicker">✦ {t("trace.mirrorSaw")}</div>
         <p>{reveal.line}</p>
-        <p className="btAsk">{reveal.ask}</p>
+        {reveal.ask && <p className="btAsk">{reveal.ask}</p>}
       </div>
 
       <div className="btCards">
