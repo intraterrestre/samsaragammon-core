@@ -81,6 +81,7 @@ Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías
 | `src/game/bot/buddhaBot.ts` | Buddha. Políticas `v2` (Flechazo), `tactico` y `tactico-sk` (cintas). Los pesos están en `TACTIC`. `evaluate(state, player, policy)`. |
 | `src/game/decisionDiary.ts` | Diario de decisiones: qué podía hacer el jugador, qué eligió y por qué no se juntó (`why`). |
 | `src/game/insight.ts`, `src/game/Vestigium.ts` | Huella de la partida y Vestigium final. |
+| `src/game/persistence/` | Guardado de partidas contra Buddha (§15). |
 | `src/game/time/` | Reloj central del Vestigium. `activeClock.ts` es el reloj de presencia: se detiene con la app oculta, el teléfono bloqueado o el equipo dormido. **Para medir al jugador, usa siempre `activeNow()`, no `Date.now()`.** |
 | `src/game/moveHints.ts` | Avisos ⚠️ ⚔️ 🛡️ de cada jugada. |
 | `src/game/snakeBet.ts`, `src/game/dharma777.ts`, `src/game/nidanas.ts` | 666, 777, Nidanas. |
@@ -143,8 +144,8 @@ Sin `?cinta`, se juega el Flechazo.
   - Preferencias.
   - Último informe de atasco (`samsara_stall`), con un solo informe anterior dentro.
   Todo acceso va dentro de `try/catch`.
-- **No hay guardado de la partida local.** Si la página se recarga o iOS cierra la app, la partida contra Buddha se pierde, y con ella su huella temporal. Pendiente.
-- **Nada guardado lleva la hora (30 dic 2026).** Vestigium v2 no tiene fecha de finalización, `makeGameId()` da un identificador opaco y el diagnóstico cuenta segundos desde que se abrió la página. `src/game/vestigiumMigration.ts` limpia lo antiguo al arrancar. `GameState` todavía lleva horas en memoria (`gameStartedAt`, `lastMove.at`…): **no se deben guardar tal cual** cuando llegue la recuperación de partidas.
+- **La partida contra Buddha se guarda** en IndexedDB (§15). Dos personas en un aparato: no se guarda, como antes.
+- **Nada guardado lleva la hora (30 dic 2026).** Vestigium v2 no tiene fecha de finalización, `makeGameId()` da un identificador opaco y el diagnóstico cuenta segundos desde que se abrió la página. `src/game/vestigiumMigration.ts` limpia lo antiguo al arrancar. `GameState` todavía lleva horas en memoria (`gameStartedAt`, `lastMove.at`…); `withoutTimes()` las retira al guardar. En una partida en línea sí viajan a Supabase: pendiente.
 - **Principio del Vestigium y de Dharma Lab (Federico, 29 dic 2026):** no interpretar como comportamiento psicológico aquello que pueda explicarse por una circunstancia técnica o ambiental.
 - **Vestigium distingue lo que observa de lo que interpreta (30 dic 2026):**
 
@@ -260,7 +261,7 @@ Las vías A y B van en commits separados. Toda cinta nueva guarda su estado de r
 
 ## 14. Contrato de continuidad (30 dic 2026)
 
-Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa en `premortem` por fases separadas: **1 privacidad (hecha)**, 2 persistencia, 3 continuidad, 4 validación.
+Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa en `premortem` por fases separadas: **1 privacidad (hecha)**, **2 persistencia (hecha)**, 3 continuidad, 4 validación.
 
 - IndexedDB con durabilidad estricta. Si no supera las pruebas en iPhone, un archivo nativo único con escritura atómica; SQLite solo si se demuestra necesario.
 - Un camino recuperable por cinta (la del jugador humano) y otro para el Flechazo. Dentro van el perfil del rival y las variantes. Antes de sustituir un camino ocupado, se avisa.
@@ -270,5 +271,26 @@ Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa
 - Sin espacio: el resultado pendiente sigue oculto. Seguir sin guardar exige confirmar antes que el guardado de ese camino se ha borrado.
 - Desde 30 minutos fuera, o en caso de duda, nueva sesión, sin mensajes. Desde 24 horas, recepción de Buddha. Sin caducidad. No se guarda la duración de la ausencia.
 - Un Vestigium por partida terminada; ninguno por partida abandonada, que tampoco se cuenta. El Espejo no compara ritmos entre sesiones.
-- Pendiente de Federico: si tocar un destino ya compromete la jugada durante la salida de la lupa.
+- Tocar un destino legal compromete la jugada (Federico, 30 dic 2026). Se guarda en el acto; la lupa se aleja después y entonces se ve el movimiento.
 - iPhone: cien cierres forzados tras ver los dados, con cero tiradas distintas. El 666 aceptado y en curso se prueba aparte.
+
+## 15. Cómo funciona el guardado (Fase 2)
+
+Todo está en `src/game/persistence/`. Base IndexedDB `samsaragammon`, almacén `kv`, claves `path:<cinta>` y `trace`.
+
+| Archivo | Qué hace |
+|---|---|
+| `vault.ts` | Interfaz `Vault` (contrato para iOS) e implementación con IndexedDB `strict`. El éxito es el de la transacción completa. |
+| `transitions.ts` | La cola: calcular una vez → guardar → confirmar → mostrar. |
+| `paths.ts` | Un registro por camino: abrir, guardar, retirar, validar. |
+| `trace.ts` | Vestigia terminados y contadores. La bóveda es la verdad; `localStorage`, una copia de lectura. |
+| `side.ts` | Lo necesario fuera de `GameState`: huella, diario, tiempo y memoria de negociación de Buddha. |
+
+Reglas al programar:
+
+- **Toda acción pasa por `dispatch` / `dispatchBase` de `App.tsx`.** No crees otra vía hacia el estado: se saltaría el guardado.
+- El estado guardado se recupera con las reglas con las que empezó. Los efectos que aplican `?cinta`, `?perdon`, `?reloj`… se saltan si `resumedRef` está activo.
+- Si añades algo a `GameState`, debe poder clonarse (sin funciones). Si añades memoria fuera de él que afecte a la partida, va en `side.ts`.
+- Sube `RULES_VERSION` solo si un cambio impide continuar partidas ya empezadas. Es decisión de Federico: esas partidas dejan de poder abrirse.
+- El guardado empieza con el primer lance.
+- `side` se guarda con un paso de retraso a propósito: es la huella anterior a la última acción, y al recuperar se anota esa acción una sola vez.
