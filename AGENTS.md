@@ -79,6 +79,7 @@ Stack: React 19, TypeScript 5.9, Vite 7, Vitest 4, Supabase JS 2. Sin librerías
 | `src/game/rules/` | Movimientos legales (`legalMoves.ts`, `getMoveOptionsForPlayer.ts`), vista previa e impulso de Veneno. |
 | `src/game/belts/belts.ts` | Perfiles de las cintas (`BeltProfile`, `BELTS`), dados por Veneno (`MARGOT_DICE`), retroceso, escudo del Rayo. |
 | `src/game/bot/buddhaBot.ts` | Buddha. Políticas `v2` (Flechazo), `tactico` y `tactico-sk` (cintas). Los pesos están en `TACTIC`. `evaluate(state, player, policy)`. |
+| `src/game/observer.ts` | Lo que Vestigium anota en las cintas, sin React. |
 | `src/game/decisionDiary.ts` | Diario de decisiones: qué podía hacer el jugador, qué eligió y por qué no se juntó (`why`). |
 | `src/game/insight.ts`, `src/game/Vestigium.ts` | Huella de la partida y Vestigium final. |
 | `src/game/persistence/` | Guardado de partidas contra Buddha (§15). |
@@ -145,7 +146,8 @@ Sin `?cinta`, se juega el Flechazo.
   - Último informe de atasco (`samsara_stall`), con un solo informe anterior dentro.
   Todo acceso va dentro de `try/catch`.
 - **La partida contra Buddha se guarda** en IndexedDB (§15). Dos personas en un aparato: no se guarda, como antes.
-- **Nada guardado lleva la hora (30 dic 2026).** Vestigium v2 no tiene fecha de finalización, `makeGameId()` da un identificador opaco y el diagnóstico cuenta segundos desde que se abrió la página. `src/game/vestigiumMigration.ts` limpia lo antiguo al arrancar. `GameState` todavía lleva horas en memoria (`gameStartedAt`, `lastMove.at`…); `withoutTimes()` las retira al guardar. En una partida en línea sí viajan a Supabase: pendiente.
+- **Lo que guarda Vestigium y el camino no lleva horas** (Fases 1 y 2.1). `makeGameId()` da un identificador opaco; `timelessState()` y `cleanFinal()` retiran las horas campo a campo. Si añades una marca de tiempo a `GameState`, quítala en `timelessState`: hay una prueba que falla si no. En una partida en línea, el estado sí viaja con horas a Supabase: pendiente.
+- `FinalVestigium.clock` dice con qué reloj se midió. Si falta, no se sabe, y **su ritmo no se compara** con el de otras partidas.
 - **Principio del Vestigium y de Dharma Lab (Federico, 29 dic 2026):** no interpretar como comportamiento psicológico aquello que pueda explicarse por una circunstancia técnica o ambiental.
 - **Vestigium distingue lo que observa de lo que interpreta (30 dic 2026):**
 
@@ -261,7 +263,7 @@ Las vías A y B van en commits separados. Toda cinta nueva guarda su estado de r
 
 ## 14. Contrato de continuidad (30 dic 2026)
 
-Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa en `premortem` por fases separadas: **1 privacidad (hecha)**, **2 persistencia (hecha)**, 3 continuidad, 4 validación.
+Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa en `premortem` por fases separadas: **1 privacidad (hecha)**, **2 y 2.1 persistencia (hechas)**, 3 continuidad, 4 validación.
 
 - IndexedDB con durabilidad estricta. Si no supera las pruebas en iPhone, un archivo nativo único con escritura atómica; SQLite solo si se demuestra necesario.
 - Un camino recuperable por cinta (la del jugador humano) y otro para el Flechazo. Dentro van el perfil del rival y las variantes. Antes de sustituir un camino ocupado, se avisa.
@@ -274,23 +276,43 @@ Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa
 - Tocar un destino legal compromete la jugada (Federico, 30 dic 2026). Se guarda en el acto; la lupa se aleja después y entonces se ve el movimiento.
 - iPhone: cien cierres forzados tras ver los dados, con cero tiradas distintas. El 666 aceptado y en curso se prueba aparte.
 
-## 15. Cómo funciona el guardado (Fase 2)
+## 15. Cómo funciona el guardado (Fases 2 y 2.1)
 
-Todo está en `src/game/persistence/`. Base IndexedDB `samsaragammon`, almacén `kv`, claves `path:<cinta>` y `trace`.
+Todo está en `src/game/persistence/`. Base IndexedDB `samsaragammon`, almacén `kv`, claves `path:<cinta>` y `trace`. Los hallazgos y sus pruebas, en `docs/HALLAZGOS.md`.
+
+> **Cada camino tiene un único pasado válido.** Ninguna ventana, interrupción, recuperación o actualización puede sustituirlo por otro que ya haya quedado atrás. (Codex)
 
 | Archivo | Qué hace |
 |---|---|
 | `vault.ts` | Interfaz `Vault` (contrato para iOS) e implementación con IndexedDB `strict`. El éxito es el de la transacción completa. |
 | `transitions.ts` | La cola: calcular una vez → guardar → confirmar → mostrar. |
-| `paths.ts` | Un registro por camino: abrir, guardar, retirar, validar. |
-| `trace.ts` | Vestigia terminados y contadores. La bóveda es la verdad; `localStorage`, una copia de lectura. |
-| `side.ts` | Lo necesario fuera de `GameState`: huella, diario, tiempo y memoria de negociación de Buddha. |
+| `paths.ts` | Una casilla por camino: `{ lease, game }`. Abrir, guardar, retirar, validar. |
+| `trace.ts` | Vestigia terminados y contadores. |
+| `side.ts` | Lo necesario fuera de `GameState`: huella, tiempo, memoria de Buddha y elección del 777. |
+| `../observer.ts` | Lo que Vestigium anota en las cintas. Sin React. |
+
+**La vigencia (`lease`).** Identificador opaco que cambia al abrir, retirar o terminar un camino. Solo quien tiene la actual puede escribir, retirar o terminar. La casilla nunca se borra: queda vacía con otra vigencia. Por eso una ventana antigua no puede hacer nada, sin recordar qué partidas se abandonaron.
+
+**El historial.** Vive solo en la bóveda. `localStorage` es un buzón: lo que dejaron versiones anteriores se recoge, se confirma y se retira. Nunca se sustituye una colección por otra. «Ilegible» no es «vacío».
 
 Reglas al programar:
 
-- **Toda acción pasa por `dispatch` / `dispatchBase` de `App.tsx`.** No crees otra vía hacia el estado: se saltaría el guardado.
-- El estado guardado se recupera con las reglas con las que empezó. Los efectos que aplican `?cinta`, `?perdon`, `?reloj`… se saltan si `resumedRef` está activo.
-- Si añades algo a `GameState`, debe poder clonarse (sin funciones). Si añades memoria fuera de él que afecte a la partida, va en `side.ts`.
-- Sube `RULES_VERSION` solo si un cambio impide continuar partidas ya empezadas. Es decisión de Federico: esas partidas dejan de poder abrirse.
-- El guardado empieza con el primer lance.
-- `side` se guarda con un paso de retraso a propósito: es la huella anterior a la última acción, y al recuperar se anota esa acción una sola vez.
+- **Toda acción pasa por `dispatch` / `dispatchBase` de `App.tsx`.** Otra vía hacia el estado se saltaría el guardado.
+- El estado se recupera con las reglas con las que empezó. Los efectos que aplican `?cinta`, `?perdon`, `?reloj`… se saltan si `resumedRef` está activo.
+- Si añades algo a `GameState`, debe poder clonarse. Si añades memoria fuera de él que afecte a la partida, va en `side.ts`.
+- `side` se guarda junto a cada acción, pero describe el paso **anterior**. Es seguro solo si lleva lo necesario para deducir lo que ocurrió en el último. Si añades algo que no se pueda deducir, guarda también su «antes», como `trade`.
+- Lo que se elige sin cambiar el estado (el 777) se guarda con `onKeepSide()` antes de mostrarse.
+- **La prueba de las gemelas (`twins.test.ts`) es permanente.** Compara una partida continua con otra que se cierra en cada paso. Si añades memoria nueva a la partida, añádela también ahí.
+- La función que recibe `Vault.write` no puede esperar red, temporizadores ni nada que no sea la propia transacción.
+
+**Tres versiones distintas:**
+
+| Versión | Qué dice | Al cambiar |
+|---|---|---|
+| `SAVE_FORMAT` | Forma del registro | Escribe la conversión en `upgrade()` y su prueba. |
+| `RULES_VERSION` | Contrato de reglas | Solo si una partida empezada ya no puede continuar. Dejaría de poder abrirse: decide Federico. |
+| `BUDDHA_VERSION` | Política de Buddha | Informativa. No impide abrir. |
+
+Un cambio de motor que no suba `RULES_VERSION` se aplica también a las partidas ya empezadas. Antes de publicarlo, comprueba con una partida guardada de la versión anterior si es compatible, si necesita conversión o si hay que preguntar a Federico. No se guardan motores antiguos completos.
+
+**Confirmaciones ambiguas (iOS).** Si el almacenamiento falla sin decir si llegó a guardar, `paths.ts` y `trace.ts` consultan el registro antes de darlo por perdido. Falta probarlo en WKWebView.
