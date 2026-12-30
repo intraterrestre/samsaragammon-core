@@ -23,7 +23,7 @@ import {
 } from "../fandango/nidanaLinks";
 import { DevNidanaTool } from "../dev/DevNidanaTool";
 import { getDharma777Opportunity, getDharma777EligibleTargets } from "../game/dharma777";
-import { ruleVariantOf, lightningAvailable, usesNidanas } from "../game/belts/belts";
+import { lightningAvailable, usesNidanas } from "../game/belts/belts";
 import { mustMoveDueToPig } from "../game/rules/venomImpulse";
 import { diagEntries, diagPush, previousStall } from "./diagLog";
 import CavemanGrunt from "./CavemanGrunt";
@@ -55,7 +55,7 @@ import type { MoveOption, PieceKind, PlayerId, RealmPieceKind, RealmPieceState }
 import { REALM_PIECE_ORDER } from "../game/types";
 import bigHeadWhite from "../assets/master/bighead-school/bighead-school-white.png";
 import bigHeadBlack from "../assets/master/bighead-school/bighead-school-black.png";
-import { exposedAvatars, evaluate, applyLegalMove, chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
+import { chooseBotMove, botAnswersSnakeBet, botAnswersTrade,
   botProposeTrade, botWantsSnakeBet, type BotLevel } from "../game/bot/buddhaBot";
 import { AVATAR_ORDER } from "../game/historicalClock";
 import { ACTOR_PROFILES } from "../game/actors/actorProfiles";
@@ -136,18 +136,15 @@ import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 // reducer ni ninguna regla — solo lee game/Vestigium.ts, que ya es la
 // única fuente de verdad para esto (ver ese archivo).
 import { buildFinalVestigium, type FinalVestigium } from "../game/Vestigium";
-import { moveKeyOf, type PathSide } from "../game/persistence/side";
+import { refusedOffer, reopenDharma, type PathSide } from "../game/persistence/side";
+import { finalInsight, newObserver, observe, packObserver, reviveObserver, type Observer } from "../game/observer";
+import type { Hold } from "../game/persistence/transitions";
 import { activeNow } from "../game/time/activeClock";
 import {
   beltWinsBefore,
-  emptyInsight,
   gamesCompletedBefore,
-  pickDecisive,
-  type GameInsight,
 } from "../game/insight";
-import { isDestination, presenceProgress } from "../game/belts/belts";
-import { classifyChosen, classifyMove, snapshotOptions, type DiaryEntry } from "../game/decisionDiary";
-import { moveHints } from "../game/moveHints";
+import { presenceProgress } from "../game/belts/belts";
 import { useTimeKeeper } from "../game/time/useTimeKeeper";
 import { TimeBudgetPill } from "./TimeBudgetPill";
 import { VictoryScreen } from "./VictoryScreen";
@@ -207,6 +204,10 @@ nidanaCoinSide: "front" | "back";
   /** El camino se está guardando: salir no lo pierde. */
   pathSaved?: boolean;
   onNewPath?: () => void;
+  /** Guarda ya lo que cambió fuera del estado (una elección abierta). Se cumple pase lo que pase. */
+  onKeepSide?: () => Promise<void>;
+  /** false = hay una jugada ya comprometida que todavía no se ve. */
+  isSettled?: () => boolean;
   /** Lo que se recuerda fuera de GameState: se lee al recuperar y se entrega al guardar. */
   side?: { restored: PathSide | null; collect: { current: (() => PathSide) | null } };
   onGameCompleted: (v: FinalVestigium, belt: string | null, won: boolean) => void;
@@ -218,7 +219,7 @@ nidanaCoinSide: "front" | "back";
   // GameShell que no la pasen.
   playDiceSound?: (player: "P1" | "P2") => void;
 
-  onConsciousMove: (option: MoveOption, all: MoveOption[], holdMs?: number) => void;
+  onConsciousMove: (option: MoveOption, all: MoveOption[], hold?: Hold) => void;
   onGenesisUIComplete?: () => void;
   onSelectPiece: (piece: PieceKind) => void;
   onSendEmoji: (emoji: string) => void;
@@ -346,6 +347,8 @@ export function GameShell({
   pathSaved = false,
   onNewPath,
   side,
+  onKeepSide,
+  isSettled,
   onGameCompleted,
   onDevSkipToRufus,
   onTesterSkip,
@@ -1416,7 +1419,14 @@ const [pendingDharmaChoice, setPendingDharmaChoice] = React.useState<{
   option: MoveOption;
   allOptions: MoveOption[];
   eligibleTargets: RealmPieceKind[];
-} | null>(null);
+} | null>(() => (resumed ? reopenDharma(state, side!.restored!.dharma) : null));
+// 30 dic 2026 (Codex, F2-08; decisión de Federico) — el destino queda elegido y
+// la decisión entre capturar y perdonar espera, aunque se apague el teléfono.
+const dharmaRef = React.useRef(pendingDharmaChoice);
+const chooseDharma = (c: typeof pendingDharmaChoice) => {
+  dharmaRef.current = c;
+  setPendingDharmaChoice(c);
+};
 
 // Fase 1 — Buda Azul (6 septiembre 2026): estado puramente cosmético
 // (qué imagen de splash se ve ahora mismo), NO sincronizado — a
@@ -1620,14 +1630,14 @@ const lastBotProposalRef = React.useRef(botSide?.proposal ?? -99);
 const lastBotBetRef = React.useRef(botSide?.bet ?? -99);
 const botAnsweredTradeAtRef = React.useRef(0);
 const botRefusedTradesRef = React.useRef<Set<string>>(new Set(botSide?.refused ?? []));
-const prevTradeRef = React.useRef(state.pendingTrade);
+// Recuperada: la oferta que había un paso antes. Si ya no está, el efecto de
+// abajo la anota como rechazada igual que si no se hubiera cerrado (F2-05).
+const prevTradeRef = React.useRef(resumed ? side!.restored!.trade : state.pendingTrade);
 React.useEffect(() => {
   const prev = prevTradeRef.current;
   prevTradeRef.current = state.pendingTrade;
-  if (!botPlayer || !prev || state.pendingTrade || prev.fromPlayer !== botPlayer) return;
-  // El trato de Buddha desapareció: si Buddha aún tiene lo que ofrecía, no se hizo.
-  const stillHas = Object.values(state.avatarNidana[botPlayer] ?? {}).includes(prev.offer);
-  if (stillHas) botRefusedTradesRef.current.add(`${prev.offer}|${prev.want}`);
+  const refused = botPlayer && refusedOffer(prev, state, botPlayer);
+  if (refused) botRefusedTradesRef.current.add(refused);
 }, [state.pendingTrade, state.avatarNidana, botPlayer]);
 const botPaused =
   beltCardShowing ||
@@ -2033,7 +2043,9 @@ const budaFreeLookOfferVisible =
   Date.now() <= state.budaFreeLookOffer.expiresAt &&
   !budaConsultationActive;
 
-const handleMove = (opt: MoveOption, all: MoveOption[], holdMs = 0) => {
+const handleMove = (opt: MoveOption, all: MoveOption[], hold?: Hold) => {
+  // Un destino ya tocado es definitivo: otro toque no abre ni cambia nada.
+  if (dharmaRef.current || isSettled?.() === false) return;
   const dharmaOpportunity = getDharma777Opportunity(state, state.turn, opt);
   if (dharmaOpportunity) {
     const eligibleTargets = getDharma777EligibleTargets(state, state.turn);
@@ -2042,12 +2054,17 @@ const handleMove = (opt: MoveOption, all: MoveOption[], holdMs = 0) => {
     // captura, sin interrumpir nada.
     if (eligibleTargets.length > 0) {
       setHoveredOption(null);
-      setPendingDharmaChoice({ option: opt, allOptions: all, eligibleTargets });
+      const choice = { option: opt, allOptions: all, eligibleTargets };
+      dharmaRef.current = choice; // desde aquí, un segundo toque no cuenta
+      void (onKeepSide?.() ?? Promise.resolve()).then(() => {
+        hold?.onConfirmed?.();
+        window.setTimeout(() => setPendingDharmaChoice(dharmaRef.current), hold?.ms ?? 0);
+      });
       return; // CONSCIOUS_MOVE NO se despacha todavía
     }
   }
   setHoveredOption(null);
-  onConsciousMove(opt, all, holdMs);
+  onConsciousMove(opt, all, hold);
 };
 
 // Si el jugador elige CAPTURE (o cierra la elección): la jugada
@@ -2055,7 +2072,7 @@ const handleMove = (opt: MoveOption, all: MoveOption[], holdMs = 0) => {
 const confirmDharmaCapture = () => {
   if (!pendingDharmaChoice) return;
   const { option, allOptions } = pendingDharmaChoice;
-  setPendingDharmaChoice(null);
+  chooseDharma(null);
   onConsciousMove(option, allOptions);
 };
 
@@ -2066,7 +2083,7 @@ const confirmDharmaCapture = () => {
 const confirmDharmaSpare = (targetAvatar: RealmPieceKind) => {
   if (!pendingDharmaChoice) return;
   const { option, allOptions } = pendingDharmaChoice;
-  setPendingDharmaChoice(null);
+  chooseDharma(null);
   const audio = round777Audio.current;
   if (audio) {
     audio.currentTime = 0;
@@ -2718,189 +2735,33 @@ const time = useTimeKeeper({
 
 // 23 dic 2026 — «el espejo que se va aclarando» (src/game/insight.ts): se
 // mide durante la partida, solo para quien mira (el humano), solo en cintas.
+// 30 dic 2026 — la observación vive en src/game/observer.ts, sin React, para
+// poder comprobar que una partida interrumpida deja la misma huella que una
+// continua (Codex).
 const insightSide: PlayerId | null = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : null);
-// 30 dic 2026 — al recuperar: `ins` es lo anotado hasta el paso ANTERIOR al
-// estado guardado; el efecto de abajo anota el último al montar, una sola vez.
-const ins0 = resumed ? side!.restored!.insight : null;
-const insightRef = React.useRef<{ gid: string; data: GameInsight } | null>(
-  ins0 ? { gid: state.gameId, data: structuredClone(ins0.data) } : null
+const observerRef = React.useRef<Observer | null>(
+  resumed && side!.restored!.insight ? reviveObserver(state.gameId, side!.restored!.insight, activeNow()) : null
 );
-const insightSeenTurnRef = React.useRef<number>(ins0?.seenTurn ?? -1);
-const insightLastMoveRef = React.useRef(
-  ins0 && ins0.lastMove !== moveKeyOf(state.lastMove) ? null : state.lastMove
-);
-const insightPresenceRef = React.useRef<{ P1: number; P2: number }>(ins0?.presence ?? { P1: 0, P2: 0 });
-const insightMaraRef = React.useRef<boolean[]>(ins0?.mara ?? []);
-// Diario de decisiones: la entrada del turno en curso, a la espera de la jugada.
-const diaryPendingRef = React.useRef<
-  (Omit<DiaryEntry, "chose" | "intoDest" | "ms"> & {
-    t0: number;
-    turnIndex: number;
-    // 28 dic 2026 — para «por qué no se juntó»: valor (según Buddha) y aviso de cada jugada.
-    pairBest?: number;
-    pairSafe?: boolean;
-    moveInfo?: Record<string, { v: number; danger: boolean }>;
-  }) | null
->(ins0?.pending ? { ...(ins0.pending.entry as never as object), t0: activeNow() - ins0.pending.elapsedMs } as never : null);
-if (side) {
-  side.collect.current = () => {
-    const pend = diaryPendingRef.current;
-    const cur = insightRef.current;
-    return {
-      gameId: state.gameId,
-      time: time.keeper.snapshot(),
-      bot: { proposal: lastBotProposalRef.current, bet: lastBotBetRef.current, refused: [...botRefusedTradesRef.current] },
-      insight:
-        cur && cur.gid === state.gameId
-          ? {
-              data: cur.data,
-              seenTurn: insightSeenTurnRef.current,
-              lastMove: moveKeyOf(insightLastMoveRef.current),
-              presence: insightPresenceRef.current,
-              mara: insightMaraRef.current,
-              pending: pend ? { entry: pend, elapsedMs: activeNow() - pend.t0 } : null,
-            }
-          : null,
-    };
-  };
+if (state.belts && insightSide && observerRef.current?.gameId !== state.gameId) {
+  observerRef.current = newObserver(state, insightSide);
 }
-if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
-  insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
-  insightRef.current.data.rivalBelt = state.belts[insightSide === "P1" ? "P2" : "P1"]?.belt;
-  // 25 dic 2026 — no mezclar en el espejo partidas con reglas distintas.
-  insightRef.current.data.variant = ruleVariantOf(state.belts[insightSide]);
-  diaryPendingRef.current = null;
-  insightSeenTurnRef.current = -1;
-  insightLastMoveRef.current = state.lastMove;
+if (side) {
+  // Se lee en el momento de guardar.
+  side.collect.current = () => ({
+    gameId: state.gameId,
+    time: time.keeper.snapshot(),
+    trade: prevTradeRef.current,
+    dharma: dharmaRef.current
+      ? { option: dharmaRef.current.option, eligibleTargets: dharmaRef.current.eligibleTargets }
+      : null,
+    bot: { proposal: lastBotProposalRef.current, bet: lastBotBetRef.current, refused: [...botRefusedTradesRef.current] },
+    insight: observerRef.current && observerRef.current.gameId === state.gameId ? packObserver(observerRef.current, activeNow()) : null,
+  });
 }
 React.useEffect(() => {
-  const ins = insightRef.current?.data;
-  if (!ins || !insightSide || !state.belts) return;
-  const me = insightSide;
-  const rival: PlayerId = me === "P1" ? "P2" : "P1";
-  const diary = (ins.diary ??= []);
-  const pending = diaryPendingRef.current;
-  // Un turno propio que terminó sin jugada (pase): se cierra la entrada.
-  if (pending && (state.turnIndex !== pending.turnIndex || state.turn !== me) && (!state.lastMove || state.lastMove === insightLastMoveRef.current || state.lastMove.player !== me)) {
-    diary.push({ ...pending, chose: "pass", intoDest: false, ms: activeNow() - pending.t0 });
-    diaryPendingRef.current = null;
-  }
-  // Ocasiones de comer y lo que podía hacer: una vez por turno propio con los dados tirados.
-  if (state.phase === "rolled" && state.turn === me && insightSeenTurnRef.current !== state.turnIndex) {
-    insightSeenTurnRef.current = state.turnIndex;
-    const legal = getAllLegalMoves(state, me);
-    if (legal.some((m) => m.option.meaning === "IMPACT")) ins.opportunities++;
-    const { opts, forced } = snapshotOptions(state, me, legal);
-    diaryPendingRef.current = {
-      r: state.globalRollCount,
-      dice: (state.rollOptions ?? [0, 0]) as [number, number],
-      opts,
-      forced,
-      me: presenceProgress(state, me),
-      rival: presenceProgress(state, me === "P1" ? "P2" : "P1"),
-      mara: Object.values(state.realmPieces[me] ?? {}).filter((q) => (q as RealmPieceState | undefined)?.inLimbo).length,
-      asked: false,
-      // 25 dic 2026 — para la carta «tus Venenos»: ¿había elección de Veneno?
-      // ¿tenía Avatares expuestos?
-      vOpts: new Set(legal.filter((x) => x.avatar && x.venom).map((x) => x.venom)).size,
-      exp: exposedAvatars(state, me) > 0,
-      t0: activeNow(), // reloj de presencia: el teléfono bloqueado no es pensar
-      turnIndex: state.turnIndex,
-    };
-    // 28 dic 2026 — si hay pareja posible, Buddha valora cada jugada y el
-    // juego anota si su destino lleva ⚠️ (las mismas señales que ve el jugador).
-    if (opts.pair > 0) {
-      try {
-        const hints = moveHints(state, me, legal.map((x) => x.option));
-        const info: Record<string, { v: number; danger: boolean }> = {};
-        let pairBest = -Infinity;
-        let pairSafe = false;
-        for (const x of legal) {
-          const v = evaluate(applyLegalMove(state, me, x), me, "tactico");
-          const danger = hints.get(x.option) === "danger";
-          const key = `${x.avatar ?? "pig"}|${x.venom ?? ""}|${x.option.toPos}`;
-          if (!info[key] || info[key].v < v) info[key] = { v, danger };
-          if (classifyMove(state, me, x) === "pair") {
-            pairBest = Math.max(pairBest, v);
-            if (!danger) pairSafe = true;
-          }
-        }
-        diaryPendingRef.current.pairBest = pairBest;
-        diaryPendingRef.current.pairSafe = pairSafe;
-        diaryPendingRef.current.moveInfo = info;
-      } catch {
-        /* sin valoración: la carta no clasifica esta decisión */
-      }
-    }
-  }
-  if (diaryPendingRef.current && budaConsultingPlayer === me) diaryPendingRef.current.asked = true;
-  // Fichas propias que caen en Mara.
-  const myAvatars = Object.values(state.realmPieces[me] ?? {}) as (RealmPieceState | undefined)[];
-  const nowInMara = myAvatars.map((p) => !!p?.inLimbo);
-  nowInMara.forEach((v, i) => {
-    if (v && insightMaraRef.current[i] === false) ins.timesCaptured++;
-  });
-  insightMaraRef.current = nowInMara;
-  // Jugadas.
-  const m = state.lastMove;
-  const prev = insightPresenceRef.current;
-  const now = { P1: presenceProgress(state, "P1"), P2: presenceProgress(state, "P2") };
-  if (m && m !== insightLastMoveRef.current) {
-    insightLastMoveRef.current = m;
-    const avatarName = (k?: string | null) => (k && REALM_AVATAR_NAME[k as RealmPieceKind]) || "";
-    if (m.player === me) {
-      ins.moves++;
-      const pend = diaryPendingRef.current;
-      if (pend) {
-        diary.push({
-          r: pend.r, dice: pend.dice, opts: pend.opts, forced: pend.forced,
-          me: pend.me, rival: pend.rival, mara: pend.mara, asked: pend.asked,
-          chose: classifyChosen(state, me),
-          av: m.pieceKind,
-          to: canonicalRealmFromPos(m.toPos),
-          mate: m.pieceKind === "pig" ? undefined : REALM_PIECE_ORDER.find((k) => k !== m.pieceKind && (() => {
-            const q = state.realmPieces[me]?.[k];
-            return !!q && q.unlocked && !q.inLimbo && q.pos === m.toPos;
-          })()),
-          ate: m.didCapture ? (m.capturedPieceKind ?? undefined) : undefined,
-          ven: m.venomUsed ?? undefined,
-          vOpts: pend.vOpts,
-          exp: pend.exp,
-          why: (() => {
-            if (!pend.moveInfo || pend.pairBest === undefined || classifyChosen(state, me) === "pair") return undefined;
-            const mi = pend.moveInfo[`${m.pieceKind}|${m.venomUsed ?? ""}|${m.toPos}`];
-            if (!mi) return undefined;
-            if (mi.v >= pend.pairBest - 2) return "better" as const;
-            if (mi.danger && pend.pairSafe) return "risk" as const;
-            return "other" as const;
-          })(),
-          intoDest: m.pieceKind !== "pig" && isDestination(state, me, m.toPos) && !isDestination(state, me, m.fromPos),
-          ms: activeNow() - pend.t0,
-        });
-        diaryPendingRef.current = null;
-      }
-      if (m.venomUsed) ins.venoms[m.venomUsed] = (ins.venoms[m.venomUsed] ?? 0) + 1;
-      if (m.pieceKind === "pig" && state.belts[me]?.lightning) ins.rayos++;
-      if (m.didCapture) {
-        ins.capturesMade++;
-        if (prev[rival] >= 5 && now[rival] < 5)
-          ins.decisive = pickDecisive(ins.decisive, { kind: "brokeFive", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
-        else if (ins.capturesMade === 1)
-          ins.decisive = pickDecisive(ins.decisive, { kind: "firstCapture", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
-      }
-      // ¿Quedó algún Avatar propio solo en su casilla?
-      const onBoard = myAvatars.filter((p) => p && !p.inLimbo);
-      const count = new Map<number, number>();
-      onBoard.forEach((p) => count.set(p!.pos, (count.get(p!.pos) ?? 0) + 1));
-      if (onBoard.some((p) => (count.get(p!.pos) ?? 0) < 2)) ins.loneMoves++;
-    } else if (m.didCapture && prev[me] >= 5 && now[me] < 5) {
-      ins.decisive = pickDecisive(ins.decisive, { kind: "wasBroken", roll: state.globalRollCount, avatar: avatarName(m.capturedPieceKind) });
-    }
-  }
-  insightPresenceRef.current = now;
-  if (state.winner === me && ins.rayos > 0)
-    ins.decisive = pickDecisive(ins.decisive, { kind: "rayoWin", roll: state.globalRollCount });
-  ins.presence = now[me];
+  const obs = observerRef.current;
+  if (obs && insightSide && state.belts)
+    observe(obs, state, insightSide, { asking: budaConsultingPlayer === insightSide, now: activeNow() });
 });
 
 // v68 (27 agosto 2026) — FinalVestigium para el menú WHAT NOW? (ver
@@ -2913,27 +2774,28 @@ React.useEffect(() => {
 const traceViewer: PlayerId | null = state.winner
   ? onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : state.winner)
   : null;
-const finalVestigium = React.useMemo(() => {
-  if (!state.winner || !traceViewer) return null;
-  const cur = insightRef.current;
-  const ins = state.belts && cur && cur.gid === state.gameId ? cur.data : null;
-  const extra = ins
+// 30 dic 2026 — se calcula en un efecto, DESPUÉS de anotar la última jugada.
+// Antes se calculaba al dibujar, y a la huella le faltaba justo la jugada
+// ganadora (un movimiento, su captura, el Rayo que decidió la partida).
+const [finalVestigium, setFinalVestigium] = React.useState<FinalVestigium | null>(null);
+React.useEffect(() => {
+  if (!state.winner || !traceViewer) {
+    if (finalVestigium) setFinalVestigium(null);
+    return;
+  }
+  if (finalVestigium?.gameId === state.gameId) return;
+  const obs = state.belts && observerRef.current?.gameId === state.gameId ? observerRef.current : null;
+  const insight = obs ? finalInsight(obs, state, traceViewer) : null;
+  const extra = insight
     ? {
-        // 28 dic 2026 — en las cintas con loto cuenta lo que cuenta para ganar: con loto en Humanos.
-        insight: {
-          ...ins,
-          presence:
-            state.belts?.[traceViewer]?.victory === "lotus"
-              ? countNirvanaFormationProgress(state, traceViewer)
-              : presenceProgress(state, traceViewer),
-        },
+        insight,
         gameNumber: gamesCompletedBefore() + 1,
-        beltWins: beltWinsBefore(ins.belt) + (state.winner === traceViewer ? 1 : 0),
+        beltWins: beltWinsBefore(insight.belt) + (state.winner === traceViewer ? 1 : 0),
       }
     : null;
-  return buildFinalVestigium(state, traceViewer, time.traceOf(traceViewer), extra);
+  setFinalVestigium(buildFinalVestigium(state, traceViewer, time.traceOf(traceViewer), extra));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [state.winner, traceViewer]);
+}, [state.winner, state.gameId, traceViewer]);
 const rivalTimeTrace = React.useMemo(() => {
   if (!state.winner || !traceViewer) return null;
   return time.traceOf(traceViewer === "P1" ? "P2" : "P1");

@@ -53,22 +53,22 @@ import diceRollSound from "./assets/sounds/dice_roll.mp3";
 // (P1) sigue con dice_roll.mp3, negro (P2) usa este nuevo archivo.
 import diceRollSoundBlack from "./assets/sounds/blackdice-rolling.mp3";
 import { diagPush } from "./UI/diagLog";
-import { TransitionQueue, type TransitionHooks } from "./game/persistence/transitions";
+import { TransitionQueue, type Hold, type TransitionHooks } from "./game/persistence/transitions";
 import { vault } from "./game/persistence/vault";
 import {
   PathConflict,
+  BUDDHA_VERSION,
   RULES_VERSION,
-  SAVE_FORMAT,
   activeMsOf,
   openPath,
-  pathKey,
-  removePath,
+  retirePath,
   revive,
   savePath,
+  timelessState,
   withoutTimes,
-  type SavedPath,
+  type SavedGame,
 } from "./game/persistence/paths";
-import { completeGame } from "./game/persistence/trace";
+import { completeLoose, completePath, type Completion } from "./game/persistence/trace";
 import type { PathSide } from "./game/persistence/side";
 import { PathNotice, type PathNoticeKind } from "./UI/PathNotice";
 import type { GameState } from "./game/types";
@@ -230,6 +230,21 @@ type ExportEvent =
 
 const newGameState = (): GameState => ({ ...initialState, gameStartedAt: Date.now(), gameId: makeGameId() });
 
+/** El camino que esta página está recorriendo. */
+type OpenPath = {
+  /** null = esta partida no se guarda. */
+  path: string | null;
+  config: string;
+  rev: number;
+  /** Vigencia: solo quien la tiene puede escribir en el camino. */
+  lease: string;
+  /** Partida que sigue sin guardar por decisión del jugador, o ya terminada. */
+  skip: string | null;
+  /** Nirvana guardado cuyo cierre falta confirmar. Va antes que cualquier otra escritura. */
+  finish: (() => Promise<void>) | null;
+};
+const noPath = (): OpenPath => ({ path: null, config: "", rev: 0, lease: "", skip: null, finish: null });
+
 type RunExport = {
   version: "runexport_v1";
   runId: string;
@@ -253,21 +268,30 @@ export default function App() {
   // mismo reducer de siempre, y contra Buddha se guarda y se confirma ANTES
   // de mostrarse. En línea y con dos personas en un aparato, se publica en el
   // acto como antes.
-  const pathRef = useRef<{
-    /** null = esta partida no se guarda. */
-    path: string | null;
-    config: string;
-    rev: number;
-    /** Partida que sigue sin guardar por decisión del jugador, o ya terminada. */
-    skip: string | null;
-  }>({ path: null, config: "", rev: 0, skip: null });
-  const [owner] = useState(makeGameId);
+  const pathRef = useRef<OpenPath>(noPath());
   const sideCollect = useRef<(() => PathSide) | null>(null);
   const [restoredSide, setRestoredSide] = useState<PathSide | null>(null);
   const [pathSaved, setPathSaved] = useState(false);
-  const [notice, setNotice] = useState<{ kind: PathNoticeKind; saved?: SavedPath; then?: () => void } | null>(null);
+  const [notice, setNotice] = useState<{ kind: PathNoticeKind; game?: SavedGame; lease?: string | null } | null>(null);
   /** Partida recuperada: manda lo guardado, no la dirección de la página. */
   const resumedRef = useRef(false);
+  const writeGame = async (s: GameState) => {
+    const p = pathRef.current;
+    const collected = sideCollect.current?.() ?? null;
+    const game: SavedGame = {
+      rules: RULES_VERSION,
+      buddha: BUDDHA_VERSION,
+      config: p.config,
+      gameId: s.gameId,
+      rev: ++p.rev,
+      activeMs: activeMsOf(s),
+      state: withoutTimes(timelessState(s)),
+      side: withoutTimes(collected?.gameId === s.gameId ? collected : null),
+    };
+    // Una victoria anterior sin cerrar es lo primero: nada la pisa.
+    if (p.finish) await p.finish();
+    await savePath(vault, p.path!, p.lease, game);
+  };
   const queueHooks: TransitionHooks<GameState, any> = {
     reduce: reducer,
     show: showState,
@@ -276,23 +300,7 @@ export default function App() {
       // Antes del primer lance no hay nada que perder ni que repetir.
       return p.path !== null && p.skip !== s.gameId && s.globalRollCount > 0;
     },
-    save: async (s) => {
-      const p = pathRef.current;
-      const collected = sideCollect.current?.() ?? null;
-      p.rev += 1;
-      await savePath(vault, {
-        format: SAVE_FORMAT,
-        rules: RULES_VERSION,
-        path: p.path!,
-        config: p.config,
-        gameId: s.gameId,
-        rev: p.rev,
-        owner,
-        activeMs: activeMsOf(s),
-        state: { ...withoutTimes(s), gameStartedAt: 0 },
-        side: withoutTimes(collected?.gameId === s.gameId ? collected : null),
-      });
-    },
+    save: writeGame,
     turnOf: (s) => `${s.gameId}|${s.turnIndex}|${s.turn}`,
     plays: (a) => !/^(SET_|CLEAR_|CLOSE_|DEV_|TESTER_|EMOJI|RESET)/.test(String(a?.type)),
     onStuck: (e) => {
@@ -301,7 +309,30 @@ export default function App() {
     },
   };
   const [queue] = useState(() => new TransitionQueue<GameState, any>(state, queueHooks));
-  const dispatchBase = useCallback((action: any, holdMs = 0) => void queue.send(action, holdMs), [queue]);
+  const dispatchBase = useCallback((action: any, hold?: Hold) => void queue.send(action, hold), [queue]);
+  /** Lo que cambió fuera del estado (tiempo pensado, una elección abierta). Si falla, no pasa nada: sigue lo último confirmado. */
+  const keepSide = async () => {
+    const s = queue.current();
+    if (!queue.settled() || !queueHooks.mustSave(s)) return;
+    await writeGame(s).catch((e) => diagPush("save", String(e)));
+  };
+  const keepSideRef = useRef(keepSide);
+  keepSideRef.current = keepSide;
+  // Al bloquear el teléfono o cambiar de app se guarda lo que ya llevabas
+  // pensado. Sin latidos: si el sistema mata la app sin avisar, se pierde como
+  // mucho el tiempo desde el último paso, nunca la partida.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void keepSideRef.current();
+    };
+    const onLeave = () => void keepSideRef.current();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onLeave);
+    };
+  }, []);
 const [activeRealmIntro, setActiveRealmIntro] = useState<string | null>(null);
 // Cola de presentaciones: la inicial (los seis) y cada nacimiento se
 // muestran en orden, sin pisarse aunque lleguen casi juntas.
@@ -803,10 +834,10 @@ useEffect(() => {
   const pathConfig = (() => {
     const q = new URLSearchParams(window.location.search);
     const v = (k: string) => q.get(k) ?? "";
-    return [beltMode ?? "flechazo", v("retro"), v("dados"), v("perdon"), v("ultimo")].join("|");
+    return [beltMode ?? "flechazo", v("retro"), v("dados"), v("perdon"), v("ultimo"), v("flujo")].join("|");
   })();
-  const startPath = (path: string | null) => {
-    pathRef.current = { path, config: pathConfig, rev: 0, skip: null };
+  const startPath = (path: string | null, lease = "") => {
+    pathRef.current = { ...noPath(), path, lease, config: pathConfig };
     resumedRef.current = false;
     setRestoredSide(null);
     setPathSaved(path !== null);
@@ -816,11 +847,11 @@ useEffect(() => {
     setBeginnerMode(true);
     setGameMode("local");
   };
-  const resumePath = (saved: SavedPath) => {
+  const resumePath = (path: string, saved: SavedGame, lease: string) => {
     const s = revive(saved);
-    pathRef.current = { path: saved.path, config: saved.config, rev: saved.rev, skip: null };
+    pathRef.current = { ...noPath(), path, lease, config: saved.config, rev: saved.rev };
     resumedRef.current = true;
-    setRestoredSide((saved.side as PathSide | null) ?? null);
+    setRestoredSide(saved.side);
     setPathSaved(true);
     // Lo que ya se vio en esta partida no se vuelve a presentar.
     setParadeQueue([]);
@@ -840,7 +871,8 @@ useEffect(() => {
     setGameMode("local");
   };
   const leaveToLobby = () => {
-    pathRef.current = { path: null, config: "", rev: 0, skip: null };
+    void keepSide();
+    pathRef.current = noPath();
     resumedRef.current = false;
     setRestoredSide(null);
     setPathSaved(false);
@@ -848,16 +880,51 @@ useEffect(() => {
     setGameMode("lobby");
     dispatch({ type: "RESET" });
   };
+  /**
+   * El Nirvana. La jugada ganadora ya está guardada; falta cerrar el camino. Si
+   * no se puede, no se anota en ningún otro sitio (F2-02): el estado ganador
+   * espera en su camino y se reintenta, aquí o al volver a abrirlo.
+   */
+  const finishGame = (c: Completion) => {
+    const p = pathRef.current;
+    const saved = p.path !== null && p.skip !== c.v.gameId;
+    p.skip = c.v.gameId; // lo que venga después (cerrar carteles…) ya no se guarda
+    if (!saved) {
+      void completeLoose(vault, c);
+      return;
+    }
+    const path = p.path!;
+    const lease = p.lease;
+    const next = makeGameId();
+    let running: Promise<void> | null = null;
+    const finish = () =>
+      (running ??= completePath(vault, c, path, lease, next)
+        .then(() => {
+          p.lease = next;
+          p.finish = null;
+        })
+        .finally(() => {
+          running = null;
+        }));
+    p.finish = finish;
+    const retry = (waits: number[]) =>
+      void finish().catch((e) => {
+        diagPush("save", String(e));
+        if (e instanceof PathConflict) p.finish = null; // lo cierra quien lo tomó
+        else if (waits.length && p.finish === finish) window.setTimeout(() => p.finish === finish && retry(waits.slice(1)), waits[0]);
+      });
+    retry([1_000, 5_000, 30_000, 120_000]);
+  };
   const openingRef = useRef(false);
   const openBuddha = async () => {
     if (openingRef.current) return;
     openingRef.current = true;
     try {
-      const r = await openPath(vault, pathName, owner);
-      if (r.kind === "none") startPath(pathName);
-      else if (r.kind === "unreadable") setNotice({ kind: "unreadable" });
-      else if (r.saved.config !== pathConfig) setNotice({ kind: "occupied", saved: r.saved });
-      else resumePath(r.saved);
+      const r = await openPath(vault, pathName, makeGameId());
+      if (r.kind === "none") startPath(pathName, r.lease);
+      else if (r.kind === "unreadable") setNotice({ kind: "unreadable", lease: r.lease });
+      else if (r.game.config !== pathConfig) setNotice({ kind: "occupied", game: r.game, lease: r.lease });
+      else resumePath(pathName, r.game, r.lease);
     } catch (e) {
       diagPush("save", String(e));
       setNotice({ kind: "noSave" });
@@ -867,26 +934,34 @@ useEffect(() => {
   };
   /** Comenzar otro: se retira el anterior y, confirmado, se empieza. */
   const replacePath = async () => {
+    const lease = makeGameId();
     try {
-      await removePath(vault, pathName);
+      await retirePath(vault, pathName, notice?.lease ?? null, lease);
     } catch (e) {
       diagPush("save", String(e));
-      return; // el aviso sigue abierto: no se ha borrado nada
+      // Otra ventana lo tomó entretanto: se vuelve a mirar qué hay.
+      if (e instanceof PathConflict) setNotice(null);
+      return; // si no, el aviso sigue abierto: no se ha borrado nada
     }
     setNotice(null);
-    startPath(pathName);
+    startPath(pathName, lease);
   };
   /** «Seguir sin guardar»: solo si consta que el guardado anterior ya no existe. */
   const goUnsaved = async () => {
     const p = pathRef.current;
     if (!p.path) return;
+    const next = makeGameId();
     try {
-      await removePath(vault, p.path);
+      // Una victoria sin cerrar no se retira: primero se cierra.
+      if (p.finish) await p.finish();
+      await retirePath(vault, p.path, p.lease, next);
     } catch (e) {
       diagPush("save", String(e));
-      setNotice({ kind: "failedHard" });
+      // F2-01: si el camino ya no es nuestro, no se borra ni se sigue aquí.
+      setNotice({ kind: e instanceof PathConflict ? "elsewhere" : "failedHard" });
       return;
     }
+    p.lease = next;
     p.skip = queue.current().gameId;
     setPathSaved(false);
     setNotice(null);
@@ -898,20 +973,20 @@ useEffect(() => {
       setNotice(null);
       queue.retry();
     } else if (notice.kind === "elsewhere") {
-      const { path } = pathRef.current;
-      void openPath(vault, path ?? pathName, owner).then(
+      const path = pathRef.current.path ?? pathName;
+      void openPath(vault, path, makeGameId()).then(
         (r) => {
           setNotice(null);
-          if (r.kind === "ok") resumePath(r.saved);
+          if (r.kind === "ok") resumePath(path, r.game, r.lease);
           else leaveToLobby();
         },
         () => setNotice({ kind: "elsewhere" })
       );
     } else if (notice.kind === "unreadable") {
       setNotice(null);
-    } else if (notice.kind === "occupied" && notice.saved) {
+    } else if (notice.kind === "occupied" && notice.game) {
       setNotice(null);
-      resumePath(notice.saved);
+      resumePath(pathName, notice.game, notice.lease!);
     } else if (notice.kind === "noSave") {
       setNotice(null);
       startPath(null);
@@ -1535,7 +1610,7 @@ useEffect(() => {
     (window as unknown as Record<string, unknown>).__sg = { state, dispatch: dispatchBase };
   }
   const dispatch = useCallback(
-    (action: any, holdMs = 0) => {
+    (action: any, hold?: Hold) => {
    const role = onlineRoleRef.current;
    if (role && !onlineActionAllowed(latestStateRef.current, action, role)) {
      console.warn("[online] acción descartada: no le toca a este jugador", action?.type);
@@ -1573,7 +1648,7 @@ useEffect(() => {
 }
 
       if (action?.type !== "SET_NIDANA_EFFECT") diagPush("dispatch", String(action?.type));
-      dispatchBase(action, holdMs);
+      dispatchBase(action, hold);
     },
     [resetRunExport, beginnerMode, dispatchBase, queue, pathConfig]
   );
@@ -1915,7 +1990,7 @@ useEffect(() => {
       error={lobbyError}
       onPlayLocal={() => {
         // Dos personas en un aparato: no se guarda, como hasta ahora.
-        pathRef.current = { path: null, config: "", rev: 0, skip: null };
+        pathRef.current = noPath();
         resumedRef.current = false;
         setBeginnerMode(false);
         setGameMode("local");
@@ -2179,20 +2254,21 @@ onReset={() => dispatch({ type: "RESET" })}
 onExitToLobby={leaveToLobby}
 pathSaved={pathSaved}
 onNewPath={() => {
-  const p = pathRef.current.path;
-  if (!p) return;
-  void removePath(vault, p).then(
-    () => dispatch({ type: "RESET" }),
-    () => setNotice({ kind: "failedHard" })
+  const p = pathRef.current;
+  if (!p.path) return;
+  const next = makeGameId();
+  void retirePath(vault, p.path, p.lease, next).then(
+    () => {
+      p.lease = next;
+      dispatch({ type: "RESET" });
+    },
+    (e) => setNotice({ kind: e instanceof PathConflict ? "elsewhere" : "failedHard" })
   );
 }}
+onKeepSide={keepSide}
+isSettled={() => queue.settled()}
 side={side}
-onGameCompleted={(v, belt, won) => {
-  const p = pathRef.current;
-  // Terminada: lo que venga después (cerrar carteles…) ya no se guarda.
-  p.skip = v.gameId;
-  void completeGame(vault, v, belt, won, p.path ? pathKey(p.path) : null);
-}}
+onGameCompleted={(v, belt, won) => finishGame({ v, belt, won })}
 
 onPass={() => {
   // Rule Canon Repair (30 sept 2026): PASS cuando no hay ninguna jugada
@@ -2203,14 +2279,14 @@ onPass={() => {
   dispatch({ type: "PASS_NO_MOVES", player: state.turn });
 }}
 
-onConsciousMove={(option, allOptions, holdMs) => {
+onConsciousMove={(option, allOptions, hold) => {
   if (gameMode === "multiplayer" && myRole !== state.turn) return;
   if (botBlocks()) return;
   dispatch({
     type: "CONSCIOUS_MOVE",
     option,
     allOptions,
-  }, holdMs);
+  }, hold);
 }}
 
 onSelectPiece={(piece: PieceKind) => {

@@ -10,6 +10,7 @@
 // pantalla, solo para quien mira (el humano). No toca reglas ni el reducer.
 
 import type { DiaryEntry } from "./decisionDiary";
+import { traceView } from "./persistence/traceCache";
 
 export type DecisiveMoment =
   | { kind: "brokeFive"; roll: number; avatar: string } // tú deshiciste el 5/6 del rival
@@ -93,25 +94,11 @@ function readWins(): Record<string, number> {
 
 /** Partidas terminadas antes de esta (para numerar la actual). */
 export function gamesCompletedBefore(): number {
-  return readNum(GAMES_KEY);
+  return traceView()?.games ?? readNum(GAMES_KEY);
 }
 export function beltWinsBefore(belt: string): number {
-  return readWins()[belt] ?? 0;
+  return (traceView()?.wins ?? readWins())[belt] ?? 0;
 }
-/** Se llama una sola vez por partida terminada. */
-export function recordGameCompleted(belt: string | null, won: boolean): void {
-  try {
-    localStorage.setItem(GAMES_KEY, String(readNum(GAMES_KEY) + 1));
-    if (belt && won) {
-      const w = readWins();
-      w[belt] = (w[belt] ?? 0) + 1;
-      localStorage.setItem(BELT_WINS_KEY, JSON.stringify(w));
-    }
-  } catch {
-    /* sin almacenamiento: la huella se ve igual, sin desbloqueos */
-  }
-}
-
 /* ---------------- desbloqueos ---------------- */
 
 export const UNLOCK_INSTINCT_GAME = 3;

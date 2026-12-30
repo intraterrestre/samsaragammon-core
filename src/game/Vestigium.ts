@@ -17,6 +17,7 @@
 import type { GameState, PlayerId } from "./types";
 import type { TimeTrace } from "./time/timeTrace";
 import { awayMsSince } from "./time/activeClock";
+import { traceView } from "./persistence/traceCache";
 import type { GameInsight } from "./insight";
 import { countNirvanaFormationProgress } from "./victory/nirvana";
 
@@ -107,6 +108,13 @@ export type FinalVestigium = {
   // los Vestigium guardados antes no la tienen, y solo existe si este
   // dispositivo midió a ese jugador.
   time?: TimeTrace;
+  /**
+   * 30 dic 2026 — con qué reloj se midió el tiempo. "active" = sin ausencias
+   * (activeClock). Si falta, no se sabe: pudo contar el teléfono bloqueado como
+   * reflexión, y su ritmo NO se compara con el de otras partidas. Es distinto
+   * de `version`, que solo dice la forma del registro.
+   */
+  clock?: "active";
   // 23 dic 2026 — «el espejo que se va aclarando» (src/game/insight.ts).
   // Solo en partidas de cintas. gameNumber/beltWins cuentan esta partida.
   insight?: GameInsight;
@@ -128,6 +136,7 @@ export function buildFinalVestigium(
     ...(time ? { time } : {}),
     ...(extra ? extra : {}),
     version: 2,
+    clock: "active",
     gameId: state.gameId,
     playerId,
     result: state.winner === playerId ? "nirvano" : "not_nirvano",
@@ -149,7 +158,11 @@ export const FINAL_LIMIT = 12;
 // ni un PDF. localStorage por ahora; el shape ya es el que viajaría a
 // un backend el día que haya cuenta de jugador (gameId/playerId como
 // clave natural).
+// 30 dic 2026 — Fase 2.1: la verdad está en la bóveda (persistence/trace.ts).
+// localStorage solo se lee si la bóveda no responde.
 export function loadFinalVestigia(): FinalVestigium[] {
+  const confirmed = traceView();
+  if (confirmed) return confirmed.finals;
   try {
     const raw = localStorage.getItem(FINAL_KEY);
     if (!raw) return [];
@@ -157,15 +170,5 @@ export function loadFinalVestigia(): FinalVestigium[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
-  }
-}
-
-export function saveFinalVestigium(v: FinalVestigium): void {
-  try {
-    const all = loadFinalVestigia();
-    all.push(v);
-    localStorage.setItem(FINAL_KEY, JSON.stringify(all.slice(-FINAL_LIMIT)));
-  } catch {
-    // ver saveVestigium arriba — mismo criterio, no crítico.
   }
 }

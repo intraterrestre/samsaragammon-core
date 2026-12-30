@@ -61,17 +61,41 @@ describe("TransitionQueue", () => {
     expect(T.shown.at(-1)!.log).toEqual(["roll", "move"]);
   });
 
-  it("lupa: la jugada se guarda en el acto y se muestra al terminar la animación", async () => {
+  it("F2-07, lupa: tocar → guardar → confirmar → alejarse → mover, aunque guardar tarde", async () => {
     const { T, q } = setup();
     q.send({ type: "ROLL" });
     await tick();
-    q.send({ type: "MOVE" }, 80);
-    await tick(20);
-    expect(T.saved.at(-1)!.log).toEqual(["roll", "move"]);
+    const order: string[] = [];
+    let open = () => {};
+    T.gate = new Promise<void>((r) => (open = r));
+    expect(q.send({ type: "MOVE" }, { ms: 60, onConfirmed: () => order.push(`confirmada, guardadas ${T.saved.length}, visibles ${T.shown.length}`) })).toBe(true);
+    // Un segundo toque durante el guardado o la animación no juega ni mueve la cámara.
+    expect(q.send({ type: "MOVE" }, { ms: 60, onConfirmed: () => order.push("otra vez") })).toBe(false);
+    await tick(200);
+    expect(order).toEqual([]);
     expect(T.shown.at(-1)!.log).toEqual(["roll"]);
-    expect(q.send({ type: "ROLL" })).toBe(false);
-    await tick(90);
+    open();
+    await tick(20);
+    expect(order).toEqual(["confirmada, guardadas 2, visibles 1"]);
+    expect(T.shown.at(-1)!.log).toEqual(["roll"]);
+    await tick(80);
     expect(T.shown.at(-1)!.log).toEqual(["roll", "move"]);
+    expect(order).toHaveLength(1);
+  });
+
+  it("si el guardado falla, la cámara no se mueve; al reintentar, sí", async () => {
+    const { T, q } = setup();
+    q.send({ type: "ROLL" });
+    await tick();
+    T.fail = true;
+    let moved = 0;
+    q.send({ type: "MOVE" }, { ms: 10, onConfirmed: () => moved++ });
+    await tick(30);
+    expect([moved, T.stuck, q.settled()]).toEqual([0, 1, false]);
+    T.fail = false;
+    q.retry();
+    await tick(30);
+    expect([moved, T.shown.at(-1)!.log.length, q.settled()]).toEqual([1, 2, true]);
   });
 
   it("si falla, no enseña el resultado; al reintentar guarda EL MISMO", async () => {

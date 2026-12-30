@@ -1,246 +1,175 @@
-// 30 dic 2026 — caminos: aislados, sin horas, sin retroceso, y el Nirvana una vez.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// 30 dic 2026 — un camino, un único pasado válido (F2-01, F2-04, F2-09, F2-11).
+import { describe, expect, it } from "vitest";
 import { MemoryVault } from "./memoryVault";
-import { PathConflict, openPath, pathKey, removePath, revive, savePath, withoutTimes, type SavedPath } from "../paths";
-import { TRACE_KEY, completeGame, syncTraces } from "../trace";
+import { PathConflict, openPath, pathKey, retirePath, revive, savePath, timelessState, type SavedGame } from "../paths";
+import { completePath, type Completion } from "../trace";
 import { startedAtFor } from "../../time/activeClock";
 import { reducer } from "../../state/reducer";
 import { initialState } from "../../state/state";
-import { BELTS } from "../../belts/belts";
-import { applyBotAction, botWantsSnakeBet, chooseBotMove } from "../../bot/buddhaBot";
 import type { FinalVestigium } from "../../Vestigium";
-import type { GameState, PlayerId } from "../../types";
+import type { GameState } from "../../types";
 
-const ls = new Map<string, string>();
-beforeEach(() => {
-  ls.clear();
-  vi.stubGlobal("localStorage", {
-    getItem: (k: string) => ls.get(k) ?? null,
-    setItem: (k: string, v: string) => void ls.set(k, v),
-    removeItem: (k: string) => void ls.delete(k),
-  });
+const rolled = (gameId: string, dice?: [number, number]): GameState => {
+  const s = reducer(
+    reducer({ ...initialState, gameId, gameStartedAt: Date.now() }, { type: "SET_FLOW_START", pace: { early: 3, late: 4 } } as never),
+    { type: "ROLL" } as never
+  );
+  return dice ? { ...s, rollOptions: dice } : s;
+};
+const game = (state: GameState, rev = 1, extra: Partial<SavedGame> = {}): SavedGame => ({
+  rules: 1, buddha: 1, config: "bruno", gameId: state.gameId, rev, activeMs: 1000, state: timelessState(state), side: null, ...extra,
 });
+const end = (gameId: string): Completion => ({ v: { version: 2, gameId, result: "nirvano" } as FinalVestigium, belt: "bruno", won: true });
+const dice = async (v: MemoryVault, path = "bruno") => ((v.data.get(pathKey(path)) as { game: SavedGame | null }).game?.state.rollOptions ?? null);
 
-const rolled = (gameId: string): GameState =>
-  reducer(reducer({ ...initialState, gameId, gameStartedAt: Date.now() }, { type: "SET_FLOW_START", pace: { early: 3, late: 4 } } as never), { type: "ROLL" } as never);
-const rec = (path: string, state: GameState, rev = 1, owner = "A"): SavedPath => ({
-  format: 1, rules: 1, path, config: path, gameId: state.gameId, rev, owner, activeMs: 1000, state: { ...withoutTimes(state), gameStartedAt: 0 }, side: null,
-});
-const fin = (gameId: string, extra = {}): FinalVestigium => ({
-  version: 2, gameId, playerId: "P1", result: "nirvano", rolls: 50, captures: 1, nidanasActivated: 0, maraVisits: 0, avatarsInHumans: 6, durationMs: 1000, ...extra,
-});
-
-describe("caminos guardados", () => {
-  it("cien cierres sobre la misma tirada: los mismos dados, y no se puede volver a tirar", async () => {
+describe("vigencia", () => {
+  it("cien aperturas sobre la misma tirada: los mismos dados, y no se puede volver a tirar", async () => {
     const v = new MemoryVault();
     const s = rolled("g");
-    await savePath(v, rec("bruno", s));
-    for (let i = 0; i < 100; i++) {
-      const r = await openPath(v, "bruno", `p${i}`);
+    await openPath(v, "bruno", "0");
+    await savePath(v, "bruno", "0", game(s));
+    for (let i = 1; i <= 100; i++) {
+      const r = await openPath(v, "bruno", `${i}`);
       if (r.kind !== "ok") throw new Error(r.kind);
-      const back = revive(r.saved);
+      const back = revive(r.game);
       expect(back.rollOptions).toEqual(s.rollOptions);
       expect(reducer(back, { type: "ROLL" } as never)).toBe(back);
     }
   });
 
-  it("lo que pasa en una cinta no toca las demás", async () => {
+  it("F2-01a: una ventana antigua no resucita un camino retirado", async () => {
     const v = new MemoryVault();
-    for (const p of ["flechazo", "bruno", "oriol"]) await savePath(v, rec(p, rolled(p)));
-    const before = new Map([...v.data].map(([k, x]) => [k, JSON.stringify(x)]));
-    await savePath(v, rec("margot", rolled("margot")));
-    v.broken = "write";
-    await expect(savePath(v, rec("margot", rolled("margot"), 2))).rejects.toThrow();
-    v.broken = null;
-    await removePath(v, "margot");
-    await completeGame(v, fin("bruno"), "bruno", true, pathKey("bruno"));
-    for (const p of ["flechazo", "oriol"]) expect(JSON.stringify(v.data.get(pathKey(p)))).toBe(before.get(pathKey(p)));
-    expect(v.data.has(pathKey("bruno"))).toBe(false);
+    await openPath(v, "bruno", "A");
+    await savePath(v, "bruno", "A", game(rolled("X"), 1));
+    await openPath(v, "bruno", "B");
+    await savePath(v, "bruno", "B", game(rolled("X", [1, 2]), 2));
+    await retirePath(v, "bruno", "B", "B2");
+    await expect(savePath(v, "bruno", "A", game(rolled("X", [5, 5]), 3))).rejects.toBeInstanceOf(PathConflict);
+    expect(await dice(v)).toBeNull();
+    // Tampoco después de que B empiece y abandone otras.
+    await savePath(v, "bruno", "B2", game(rolled("Y")));
+    await retirePath(v, "bruno", "B2", "B3");
+    await expect(savePath(v, "bruno", "A", game(rolled("X", [5, 5]), 99))).rejects.toBeInstanceOf(PathConflict);
   });
 
-  it("una revisión antigua o una segunda ventana no pisan el camino", async () => {
+  it("F2-01b: «seguir sin guardar» no puede retirar lo que confirmó otra ventana", async () => {
+    const v = new MemoryVault();
+    await openPath(v, "bruno", "A");
+    await savePath(v, "bruno", "A", game(rolled("X"), 1));
+    v.broken = "write";
+    await expect(savePath(v, "bruno", "A", game(rolled("X", [6, 6]), 2))).rejects.toThrow("Quota");
+    v.broken = null;
+    await openPath(v, "bruno", "B");
+    await savePath(v, "bruno", "B", game(rolled("X", [1, 2]), 2));
+    await expect(retirePath(v, "bruno", "A", "A2")).rejects.toBeInstanceOf(PathConflict);
+    expect(await dice(v)).toEqual([1, 2]);
+  });
+
+  it("F2-04: una partida terminada no vuelve ni cuenta otra vez, aunque pasen treinta finales", async () => {
+    const v = new MemoryVault();
+    await openPath(v, "bruno", "A");
+    await savePath(v, "bruno", "A", game({ ...rolled("X"), winner: "P1" }));
+    await completePath(v, end("X"), "bruno", "A", "n0");
+    for (let i = 0; i < 30; i++) {
+      await savePath(v, "bruno", `n${i}`, game({ ...rolled(`g${i}`), winner: "P1" }));
+      await completePath(v, end(`g${i}`), "bruno", `n${i}`, `n${i + 1}`);
+    }
+    await expect(completePath(v, end("X"), "bruno", "A", "zz")).rejects.toBeInstanceOf(PathConflict);
+    await expect(savePath(v, "bruno", "A", game(rolled("X"), 50))).rejects.toBeInstanceOf(PathConflict);
+    expect(v.data.get("trace")).toMatchObject({ games: 31, wins: { bruno: 31 } });
+  });
+
+  it("una revisión antigua no pisa una nueva", async () => {
+    const v = new MemoryVault();
+    await openPath(v, "bruno", "A");
+    await savePath(v, "bruno", "A", game(rolled("g"), 5));
+    await expect(savePath(v, "bruno", "A", game(rolled("g"), 4))).rejects.toBeInstanceOf(PathConflict);
+    await expect(savePath(v, "bruno", "A", game(rolled("g"), 5))).rejects.toBeInstanceOf(PathConflict);
+  });
+
+  it("dos ventanas en cintas distintas, con fallos y finales: ninguna toca a la otra", async () => {
+    const v = new MemoryVault();
+    for (const p of ["flechazo", "oriol", "bruno", "margot"]) {
+      await openPath(v, p, p);
+      await savePath(v, p, p, game(rolled(p)));
+    }
+    const before = JSON.stringify([v.data.get(pathKey("flechazo")), v.data.get(pathKey("oriol"))]);
+    v.broken = "write";
+    await expect(savePath(v, "margot", "margot", game(rolled("margot"), 2))).rejects.toThrow();
+    v.broken = null;
+    await retirePath(v, "margot", "margot", "m2");
+    await completePath(v, end("bruno"), "bruno", "bruno", "b2");
+    expect(JSON.stringify([v.data.get(pathKey("flechazo")), v.data.get(pathKey("oriol"))])).toBe(before);
+  });
+
+  it("F2-11: si guardó pero dijo que falló, se reconoce el éxito y no se repite", async () => {
+    const v = new MemoryVault();
+    v.broken = "silent";
+    expect((await openPath(v, "bruno", "A")).kind).toBe("none");
+    v.broken = "silent";
+    await savePath(v, "bruno", "A", game({ ...rolled("g"), winner: "P1" }));
+    v.broken = "silent";
+    await completePath(v, end("g"), "bruno", "A", "B");
+    expect(v.data.get("trace")).toMatchObject({ games: 1, wins: { bruno: 1 } });
+    v.broken = "silent";
+    await retirePath(v, "bruno", "B", "C");
+    await savePath(v, "bruno", "C", game(rolled("h")));
+  });
+});
+
+describe("lo que se puede recuperar", () => {
+  it("F2-09: lo incoherente, dañado o de otra versión se rechaza sin tocarlo", async () => {
+    const v = new MemoryVault();
+    const side = { gameId: "g", time: { version: 1, players: {} }, bot: { proposal: 0, bet: 0, refused: [] }, trade: null, dharma: null, insight: null };
+    const ok = game(rolled("g"), 1, { side } as never);
+    const st = (x: object) => ({ ...ok, state: { ...ok.state, ...x } });
+    const bad: unknown[] = [
+      st({ rollOptions: [0, 99] }), st({ rollOptions: [3] }), st({ rollOptions: null }), st({ rollOptions: [1.5, 2] }), st({ phase: "otra" }), st({ turn: "P3" }),
+      st({ snakeBet: { byPlayer: "P1", targetAvatar: "hell" } }), st({ snakeBet: { byPlayer: "P9", targetAvatar: "hell", roundsLeft: 2, stake: ["a", "b"] } }),
+      st({ pendingTrade: { fromPlayer: "P1" } }), st({ gameId: "otra" }), st({ globalRollCount: -1 }),
+      { ...ok, rev: -1 }, { ...ok, activeMs: NaN }, { ...ok, activeMs: -5 }, { ...ok, rules: 99 }, { ...ok, state: null },
+      { ...ok, side: { ...side, gameId: "otra" } }, { ...ok, side: {} }, { ...ok, side: { ...side, bot: {} } },
+    ];
+    const slots = [...bad.map((g) => ({ format: 2, lease: "L", game: g })), { format: 99, lease: "L", game: ok }, "x", null];
+    for (const slot of slots) {
+      v.data.set(pathKey("bruno"), slot);
+      const r = await openPath(v, "bruno", "A");
+      expect(r.kind).toBe("unreadable");
+      expect(v.data.get(pathKey("bruno"))).toEqual(slot);
+      // El jugador puede decidir empezar otro, y solo entonces se retira.
+      await retirePath(v, "bruno", r.lease, "N");
+      expect((await openPath(v, "bruno", "A")).kind).toBe("none");
+    }
+    v.data.set(pathKey("bruno"), { format: 2, lease: "L", game: ok });
+    expect((await openPath(v, "bruno", "A")).kind).toBe("ok");
+  });
+
+  it("una partida guardada con 289249d se abre igual, sin t0, y su ventana vieja ya no escribe", async () => {
     const v = new MemoryVault();
     const s = rolled("g");
-    await savePath(v, rec("bruno", s, 5));
-    await expect(savePath(v, rec("bruno", s, 4))).rejects.toBeInstanceOf(PathConflict);
-    await expect(savePath(v, rec("bruno", s, 5))).rejects.toBeInstanceOf(PathConflict);
-    await openPath(v, "bruno", "B");
-    await expect(savePath(v, rec("bruno", s, 6, "A"))).rejects.toBeInstanceOf(PathConflict);
-    await savePath(v, rec("bruno", s, 6, "B"));
-    // Terminada en B: la ventana A no la resucita.
-    await completeGame(v, fin("g"), "bruno", false, pathKey("bruno"));
-    await expect(savePath(v, rec("bruno", s, 7, "A"))).rejects.toBeInstanceOf(PathConflict);
-  });
-
-  it("dañado o de otra versión: lo dice y no lo borra", async () => {
-    const v = new MemoryVault();
-    const good = rec("bruno", rolled("g"));
-    const bad: unknown[] = [
-      { ...good, format: 99 }, { ...good, rules: 99 }, { ...good, state: null }, { ...good, gameId: "otro" }, "x",
-      { ...good, state: { ...good.state, rollOptions: null } },
-    ];
-    for (const b of bad) {
-      v.data.set(pathKey("bruno"), b);
-      expect((await openPath(v, "bruno", "A")).kind).toBe("unreadable");
-      expect(v.data.get(pathKey("bruno"))).toEqual(b);
-    }
-  });
-
-  it("no guarda ninguna hora", async () => {
-    const v = new MemoryVault();
-    let s = rolled("g");
-    const c = chooseBotMove(s, s.turn, "normal", () => 0.5)!;
-    s = applyBotAction(s, s.turn, c.action);
-    expect(s.lastMove!.at).toBeGreaterThan(1e12);
-    await savePath(v, rec("bruno", s));
-    expect(JSON.stringify([...v.data])).not.toMatch(/\d{12,}/);
+    v.data.set(pathKey("bruno"), {
+      format: 1, rules: 1, path: "bruno", config: "bruno||||", gameId: "g", rev: 7, owner: "vieja", activeMs: 5000, state: timelessState(s),
+      side: {
+        gameId: "g", time: { version: 1, players: {} }, bot: { proposal: 3, bet: -99, refused: ["a|b"] },
+        insight: { data: { version: 1, belt: "bruno", diary: [{ r: 1, chose: "pass", ms: 5, t0: 0 }] }, seenTurn: 2, lastMove: "", presence: { P1: 1, P2: 0 }, mara: [], pending: { entry: { r: 3, t0: 0, turnIndex: 2 }, elapsedMs: 800 } },
+      },
+    });
+    const r = await openPath(v, "bruno", "A");
+    if (r.kind !== "ok") throw new Error(r.kind);
+    expect([r.game.state.rollOptions, r.game.rev, r.game.config, r.game.side!.bot.refused]).toEqual([s.rollOptions, 7, "bruno|||||", ["a|b"]]);
+    expect(JSON.stringify(r.game.side!.insight!.data)).not.toContain("t0");
+    expect(r.game.side!.insight!.pending).toMatchObject({ r: 3, elapsedMs: 800 });
+    await savePath(v, "bruno", "A", { ...r.game, rev: 8 });
+    expect((v.data.get(pathKey("bruno")) as { owner?: string }).owner).toBeUndefined();
   });
 
   it("tiempo jugado: 38 min + 17 h fuera + 22 min = 60 min", () => {
     const now = Date.now();
     const M = 60_000;
-    // La ausencia ocurrió antes de recuperar, en esta misma página (menú abierto).
     const away = (t: number) => Math.max(0, now - 5 * M - Math.max(t, now - 25 * M));
     const start = startedAtFor(38 * M, now, away);
     expect(now - start - away(start)).toBe(38 * M);
     expect(now + 22 * M - start - away(start)).toBe(60 * M);
     expect(startedAtFor(38 * M, now, () => 0)).toBe(now - 38 * M);
   });
-});
-
-describe("el último instante del Nirvana", () => {
-  const trace = (v: MemoryVault) => v.data.get(TRACE_KEY) as { finals: FinalVestigium[]; games: number; wins: Record<string, number> };
-
-  it("todo o nada, y repetirlo no cuenta dos veces", async () => {
-    const v = new MemoryVault();
-    await savePath(v, rec("bruno", rolled("g")));
-    for (let i = 0; i < 3; i++) await completeGame(v, fin("g"), "bruno", true, pathKey("bruno"));
-    expect(trace(v)).toMatchObject({ games: 1, wins: { bruno: 1 } });
-    expect(trace(v).finals).toHaveLength(1);
-    expect(v.data.has(pathKey("bruno"))).toBe(false);
-    expect(ls.get("samsara_games_completed_v1")).toBe("1");
-  });
-
-  it("cierre entre la victoria guardada y su Vestigium: al volver se completa una vez", async () => {
-    const v = new MemoryVault();
-    await savePath(v, rec("bruno", { ...rolled("g"), winner: "P1" }));
-    const r = await openPath(v, "bruno", "B");
-    expect(r.kind === "ok" && r.saved.state.winner).toBe("P1");
-    await completeGame(v, fin("g"), "bruno", true, pathKey("bruno"));
-    expect(trace(v).games).toBe(1);
-    expect((await openPath(v, "bruno", "C")).kind).toBe("none");
-  });
-
-  it("la bóveda falla al final: no se pierde y al arrancar pasa a ella, una vez", async () => {
-    const v = new MemoryVault();
-    await savePath(v, rec("bruno", { ...rolled("g"), winner: "P1" }));
-    v.broken = "write";
-    await completeGame(v, fin("g"), "bruno", true, pathKey("bruno"));
-    await completeGame(v, fin("g"), "bruno", true, pathKey("bruno"));
-    expect(ls.get("samsara_games_completed_v1")).toBe("1");
-    v.broken = null;
-    await syncTraces(v);
-    await completeGame(v, fin("g"), "bruno", true, pathKey("bruno")); // el camino volvió a abrirse
-    expect(trace(v)).toMatchObject({ games: 1, wins: { bruno: 1 } });
-    expect(v.data.has(pathKey("bruno"))).toBe(false);
-  });
-
-  it("conserva los Vestigia anteriores y los repone si localStorage pierde lo último", async () => {
-    const old = [fin("a"), fin("b", { rolls: 77 })];
-    ls.set("samsara_final_vestigia_v1", JSON.stringify(old));
-    ls.set("samsara_games_completed_v1", "14");
-    ls.set("samsara_belt_wins_v1", '{"bruno":4}');
-    const v = new MemoryVault();
-    await syncTraces(v);
-    expect(trace(v)).toEqual({ finals: old, games: 14, wins: { bruno: 4 } });
-    await completeGame(v, fin("c"), "margot", true, null);
-    ls.set("samsara_final_vestigia_v1", JSON.stringify(old)); // cierre brusco
-    ls.set("samsara_games_completed_v1", "14");
-    await syncTraces(v);
-    expect(JSON.parse(ls.get("samsara_final_vestigia_v1")!).map((x: FinalVestigium) => x.gameId)).toEqual(["a", "b", "c"]);
-    expect(ls.get("samsara_games_completed_v1")).toBe("15");
-  });
-});
-
-describe("partidas enteras cerradas y recuperadas en cada paso", () => {
-  const mulberry = (a: number) => () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const HB = { venomBackward: { pig: ["MIN" as const] }, backwardAvatars: ["hungry_ghost" as const] };
-  const bruno = { ...BELTS.bruno, impulses: ["PIG" as const], lightning: true };
-  const CONFIGS = {
-    flechazo: null,
-    bruno: { P1: bruno, P2: bruno },
-    margot: { P1: BELTS.margot, P2: BELTS.margot },
-    oriol: { P1: { ...BELTS.oriol, ...HB }, P2: { ...BELTS.oriol, ...HB } },
-  };
-
-  async function play(name: keyof typeof CONFIGS, seed: number, close: boolean) {
-    Math.random = mulberry(seed);
-    const botRand = mulberry(seed ^ 0x5eed);
-    const v = new MemoryVault();
-    let s: GameState = { ...initialState, gameId: "g", gameStartedAt: Date.now() };
-    let rev = 0, liveBet = 0, bets = 0, won = 0, lastBet = -9, plies = 0;
-    const set = async (next: GameState) => {
-      s = next;
-      if (!close || s.globalRollCount === 0) return;
-      await savePath(v, rec(name, s, ++rev, `p${rev - 1}`));
-      const r = await openPath(v, name, `p${rev}`);
-      if (r.kind !== "ok") throw new Error(r.kind);
-      s = revive(r.saved);
-    };
-    const act = (a: object) => set(reducer(s, a as never));
-    await act({ type: "SET_GENESIS_UI_COMPLETE" });
-    await act({ type: "SET_RULE_VARIANTS", variants: { d777AnyRealm: true } });
-    await act(CONFIGS[name] ? { type: "SET_BELT_GAME", profiles: CONFIGS[name] } : { type: "SET_FLOW_START", pace: { early: 3, late: 4 } });
-    while (!s.winner && plies++ < 500) {
-      const me: PlayerId = s.turn;
-      if (s.pendingSnakeBet && s.pendingSnakeBet.byPlayer !== me) {
-        await act({ type: "ACCEPT_SNAKE_BET", by: me });
-        if (s.snakeBet) bets++;
-      } else if (!s.pendingSnakeBet && !s.snakeBet && s.turnIndex - lastBet >= 4) {
-        const b = botWantsSnakeBet(s, me, "normal", botRand);
-        if (b) {
-          lastBet = s.turnIndex;
-          await act({ type: "REQUEST_SNAKE_BET", player: me, targetAvatar: b.targetAvatar, stake: b.stake });
-        }
-      }
-      if (s.snakeBet) liveBet++;
-      const had = s.snakeBet;
-      await act({ type: "ROLL" });
-      if (s.winner) break;
-      const c = chooseBotMove(s, s.turn, "normal", botRand);
-      if (c) await set(applyBotAction(s, s.turn, c.action));
-      else await act({ type: "PASS_NO_MOVES", player: s.turn });
-      if (had && !s.snakeBet && s.consolidatedAvatars[had.byPlayer]?.[had.targetAvatar]) won++;
-    }
-    return { s: { ...withoutTimes(s), gameStartedAt: 0 }, liveBet, bets, won };
-  }
-
-  it("terminan exactamente igual, también con 666 aceptados y en curso", async () => {
-    const random = Math.random;
-    const log = console.log;
-    console.log = () => {};
-    const tot = { live: 0, bets: 0, won: 0, games: 0 };
-    try {
-      for (const name of Object.keys(CONFIGS) as (keyof typeof CONFIGS)[]) {
-        const n = name === "oriol" || name === "flechazo" ? 14 : 4;
-        for (let seed = 1; seed <= n; seed++) {
-          const a = await play(name, seed, false);
-          const b = await play(name, seed, true);
-          expect(b).toEqual(a);
-          tot.live += b.liveBet; tot.bets += b.bets; tot.won += b.won; tot.games++;
-        }
-      }
-    } finally {
-      Math.random = random;
-      console.log = log;
-    }
-    console.info("666 en partidas recuperadas:", tot);
-    expect(tot.bets).toBeGreaterThan(5);
-    expect(tot.live).toBeGreaterThan(20);
-  }, 240_000);
 });

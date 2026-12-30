@@ -3,6 +3,7 @@ import { moveHints } from "./moveHints";
 import type { GameState, MoveOption, PieceKind, BasePieceKind, PlayerId, RealmPieceKind, RealmPieceState } from "./types";
 import { REALM_PIECE_ORDER } from "./types";
 import {  cellStyle as ringCellStyle, RING_SIZE,  piecePosition,} from "../UI/geometry";
+import type { Hold } from "./persistence/transitions";
 import { computeLupaFrame, currentSceneScale, prefersReducedMotion, readLupaPref, writeLupaPref } from "../UI/lupa";
 import { realmFromPos, REALM_LABEL, pickLine } from "../UI/realm";
 import { ExplainModal } from "../UI/ExplainModal";
@@ -151,8 +152,8 @@ type Props = {
   onSelectPiece?: (piece: PieceKind) => void;
   hoveredOption?: MoveOption | null;
   moveOptions?: MoveOption[];
-  /** holdMs: la jugada queda decidida ya; se muestra al terminar la lupa. */
-  onChooseMove?: (option: MoveOption, allOptions: MoveOption[], holdMs?: number) => void;
+  /** hold: la lupa se aleja al confirmarse la jugada; después se ve el movimiento. */
+  onChooseMove?: (option: MoveOption, allOptions: MoveOption[], hold?: Hold) => void;
   onSendEmoji?: (emoji: string) => void;
   onRoll?: () => void;
   nidanaCoinSrc?: string | null;
@@ -621,10 +622,15 @@ const wheelCenter = {
   const chooseMove = (opt: MoveOption, all: MoveOption[]) => {
     if (!onChooseMove || lupaLeaving) return;
     if (lupaActive && !lupaReduced) {
-      setLupaLeavingKey(lupaKey);
-      onChooseMove(opt, all, 340);
-      // Si la jugada no se aplicó (la clave no cambió), se puede volver a elegir.
-      window.setTimeout(() => setLupaLeavingKey(null), 1240);
+      // Tocar → guardar → confirmar → la lupa se aleja → el Avatar se mueve.
+      // Mientras no conste, la cámara no se mueve; si no se aplica, sigue ahí.
+      onChooseMove(opt, all, {
+        ms: 340,
+        onConfirmed: () => {
+          setLupaLeavingKey(lupaKey);
+          window.setTimeout(() => setLupaLeavingKey(null), 1240);
+        },
+      });
       return;
     }
     onChooseMove(opt, all);

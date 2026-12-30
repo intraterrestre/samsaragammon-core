@@ -72,6 +72,14 @@ export type PlayerTimeData = {
 export type TimeKeeperSnapshot = {
   version: 1;
   players: Partial<Record<PlayerId, PlayerTimeData>>;
+  /**
+   * 30 dic 2026 (Codex, F2-06) — la decisión que seguía abierta, con lo que ya
+   * llevaba consumido. Son duraciones; `key` dice de qué momento de la partida es.
+   */
+  open?: OpenDecision | null;
+  /** Para reconocer «después de perder una ficha» al continuar. */
+  lastLost?: Partial<Record<PlayerId, number>>;
+  lossTurn?: Partial<Record<PlayerId, number>>;
 };
 
 /** Del más específico al más general: si hay dos abiertos, cuenta el primero. */
@@ -89,7 +97,7 @@ const emptyPlayer = (): PlayerTimeData => ({
   events: [],
 });
 
-type OpenDecision = DecisionRecord & { key: string; player: PlayerId };
+export type OpenDecision = DecisionRecord & { key: string; player: PlayerId };
 type Listener = (e: TimeEvent) => void;
 
 export class TimeKeeper {
@@ -115,6 +123,11 @@ export class TimeKeeper {
     this.now = now;
     this.lastAt = now();
     if (restore?.version === 1) this.data = structuredClone(restore.players);
+    if (restore?.version === 1) {
+      this.decision = restore.open ? structuredClone(restore.open) : null;
+      this.lastLost = { ...restore.lastLost };
+      this.lossTurn = { ...restore.lossTurn };
+    }
     for (const p of this.players) this.data[p] ??= emptyPlayer();
   }
 
@@ -232,7 +245,13 @@ export class TimeKeeper {
 
   snapshot(): TimeKeeperSnapshot {
     this.flush();
-    return { version: 1, players: structuredClone(this.data) };
+    return {
+      version: 1,
+      players: structuredClone(this.data),
+      open: this.decision ? structuredClone(this.decision) : null,
+      lastLost: { ...this.lastLost },
+      lossTurn: { ...this.lossTurn },
+    };
   }
 
   // ---------------------------------------------------------------- interno

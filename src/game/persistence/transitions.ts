@@ -12,6 +12,9 @@
 // Cuando no hay que guardar (en línea, dos personas en un aparato), publica
 // en el acto, como antes.
 
+/** Una animación que debe verse entre la confirmación y su resultado (la lupa que se aleja). */
+export type Hold = { ms: number; onConfirmed?: () => void };
+
 export type TransitionHooks<S, A> = {
   reduce: (s: S, a: A) => S;
   mustSave: (s: S) => boolean;
@@ -32,7 +35,7 @@ export class TransitionQueue<S, A> {
   private stuck = false;
   /** Cambia al poner otra partida: los guardados viejos ya no publican nada. */
   private epoch = 0;
-  private holdUntil = 0;
+  private hold: Hold | null = null;
 
   constructor(initial: S, hooks: TransitionHooks<S, A>) {
     this.logical = initial;
@@ -50,18 +53,18 @@ export class TransitionQueue<S, A> {
 
   /**
    * Devuelve false si la acción no cambia nada o llega tarde (segundo toque
-   * mientras se guarda el primero). `holdMs`: la decisión se guarda ya, pero
-   * no se muestra hasta que pase ese tiempo (salida de la lupa).
+   * mientras se guarda el primero). `hold`: al CONFIRMARSE la decisión se avisa
+   * (la lupa empieza a alejarse) y pasado ese tiempo se muestra el resultado.
    */
-  send(action: A, holdMs = 0): boolean {
+  send(action: A, hold: Hold | null = null): boolean {
     if (this.stuck) return false;
     const h = this.hooks;
     if (h.plays(action) && this.logical !== this.shown && h.turnOf(this.logical) !== h.turnOf(this.shown)) return false;
     const next = h.reduce(this.logical, action);
     if (next === this.logical) return false;
     this.logical = next;
-    if (holdMs > 0) this.holdUntil = Math.max(this.holdUntil, performance.now() + holdMs);
-    if (!this.running && holdMs <= 0 && !h.mustSave(next)) {
+    if (hold) this.hold = hold;
+    if (!this.running && !hold && !h.mustSave(next)) {
       this.shown = next;
       h.show(next);
     } else if (!this.running) {
@@ -75,10 +78,15 @@ export class TransitionQueue<S, A> {
     this.epoch++;
     this.running = false;
     this.stuck = false;
-    this.holdUntil = 0;
+    this.hold = null;
     this.logical = state;
     this.shown = state;
     this.hooks.show(state);
+  }
+
+  /** ¿Todo lo ocurrido está ya a la vista? */
+  settled(): boolean {
+    return this.logical === this.shown && !this.stuck;
   }
 
   /** Vuelve a intentar guardar EL MISMO resultado pendiente; nunca lo recalcula. */
@@ -96,9 +104,11 @@ export class TransitionQueue<S, A> {
         const s = this.logical;
         if (this.hooks.mustSave(s)) await this.hooks.save(s);
         if (epoch !== this.epoch) return;
-        const wait = this.holdUntil - performance.now();
-        if (wait > 0) {
-          await new Promise((r) => setTimeout(r, wait));
+        const hold = this.hold;
+        if (hold) {
+          this.hold = null;
+          hold.onConfirmed?.();
+          await new Promise((r) => setTimeout(r, hold.ms));
           if (epoch !== this.epoch) return;
         }
         this.shown = s;

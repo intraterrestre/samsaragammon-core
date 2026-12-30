@@ -1,89 +1,63 @@
 // 30 dic 2026 — «el derecho al silencio»: lo guardado no lleva horas.
 import { describe, expect, it } from "vitest";
-import { migrateStoredTimes } from "../vestigiumMigration";
-import { buildFinalVestigium, makeGameId } from "../Vestigium";
+import { cleanFinal, cleanLocalTimes } from "../vestigiumMigration";
+import { buildFinalVestigium, makeGameId, type FinalVestigium } from "../Vestigium";
 import { initialState } from "../state/state";
 import { TimeKeeper } from "../time/timeKeeper";
 import { mergeTimeConfig } from "../time/timeConfig";
 
 const T = 1767000000000;
-const oldId = (n: number) => `local_${T + n}_abc${n}`;
-const FINAL = "samsara_final_vestigia_v1";
-const old = (n: number, extra = {}) => ({
-  time: { version: 1, moves: n }, insight: { version: 1, belt: "oriol", diary: [{ r: n, ms: 9000, chose: "pair" }] },
-  version: 1, gameId: oldId(n), playerId: "P1", result: "nirvano", rolls: 60 + n, captures: 3,
-  nidanasActivated: 1, maraVisits: 2, avatarsInHumans: 6, durationMs: 500000, completedAt: T + n, ...extra,
+function store(data: Record<string, string>) {
+  const m = new Map(Object.entries(data));
+  return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+}
+
+describe("Vestigia", () => {
+  it("C01: desaparece t0 de los pases y se conserva ms y todo lo demás", () => {
+    const pass = { r: 3, chose: "pass", ms: 9000, t0: T, turnIndex: 4 };
+    const v = { version: 2, gameId: "x", rolls: 5, completedAt: T, insight: { belt: "bruno", moves: 4, diary: [pass, { r: 5, chose: "pair", ms: 1200 }] } };
+    const c = cleanFinal(v as unknown as FinalVestigium);
+    expect(c).toEqual({
+      version: 2, gameId: "x", rolls: 5,
+      insight: { belt: "bruno", moves: 4, diary: [{ r: 3, chose: "pass", ms: 9000, turnIndex: 4 }, { r: 5, chose: "pair", ms: 1200 }] },
+    });
+    expect(cleanFinal(c)).toEqual(c);
+  });
+
+  it("el método de medición es aparte de la versión: lo antiguo queda sin declarar", () => {
+    expect(cleanFinal({ version: 1, gameId: "x" } as unknown as FinalVestigium)).not.toHaveProperty("clock");
+    expect(buildFinalVestigium({ ...initialState, gameId: "y", winner: "P1" }, "P1").clock).toBe("active");
+  });
 });
 
-function store(data: Record<string, string>, full = false) {
-  const m = new Map(Object.entries(data));
-  return {
-    m,
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      if (full) throw new Error("QuotaExceededError");
-      m.set(k, v);
-    },
-  };
-}
-/** Cualquier número o texto que contenga una fecha en milisegundos de 2020–2033. */
-const hasTime = (s: string) => /1[5-9]\d{11}/.test(s);
-
-describe("migración de lo guardado", () => {
-  it("quita las horas y conserva resultados, decisiones y orden", () => {
-    const s = store({ [FINAL]: JSON.stringify([old(1), old(2), old(3)]) });
-    migrateStoredTimes(s);
-    const raw = s.m.get(FINAL)!;
-    expect(hasTime(raw)).toBe(false);
-    const v = JSON.parse(raw);
-    expect(v.map((x: { rolls: number }) => x.rolls)).toEqual([61, 62, 63]);
-    expect(v[0]).toEqual({ ...old(1), version: 2, gameId: v[0].gameId, completedAt: undefined });
-    expect(v[1].insight.diary).toEqual([{ r: 2, ms: 9000, chose: "pair" }]);
-  });
-
-  it("mantiene la relación entre registros de una misma partida", () => {
-    const s = store({
-      [FINAL]: JSON.stringify([old(1), old(1, { playerId: "P2" }), old(2)]),
-      "sg.fanAdviceShown": oldId(2),
-    });
-    migrateStoredTimes(s);
-    const [a, b, c] = JSON.parse(s.m.get(FINAL)!);
-    expect(a.gameId).toBe(b.gameId);
-    expect(a.gameId).not.toBe(c.gameId);
-    expect(s.m.get("sg.fanAdviceShown")).toBe(c.gameId);
-  });
-
-  it("limpia huellas periódicas y diagnóstico", () => {
+describe("lo que sigue en localStorage", () => {
+  it("C05: del diagnóstico se va la hora y se quedan los segundos relativos, cien veces", () => {
     const s = store({
       samsara_vestigia_v0: JSON.stringify([{ at: T, rolls: 30, level: 1 }]),
       samsara_stall: JSON.stringify({
-        v: "diag2", rolls: 9, log: [{ t: T, kind: "stall", msg: `${oldId(1)}|4|idle|9` }],
-        prev: { rolls: 5, log: [{ t: T, kind: "x", msg: "y" }], prev: { rolls: 1 } },
+        rolls: 9, log: [{ t: T, kind: "a", msg: `local_${T}_ab|4` }, { t: 12, kind: "b", msg: "m" }, { t: 0, kind: "c", msg: "m" }],
+        prev: { rolls: 5, log: [{ t: 7, kind: "x", msg: "y" }], prev: { rolls: 1 } },
       }),
     });
-    migrateStoredTimes(s);
-    expect(hasTime([...s.m.values()].join())).toBe(false);
+    for (let i = 0; i < 100; i++) cleanLocalTimes(s);
+    expect([...s.m.values()].join()).not.toMatch(/\d{12,}/);
     expect(JSON.parse(s.m.get("samsara_vestigia_v0")!)).toEqual([{ rolls: 30, level: 1 }]);
     const d = JSON.parse(s.m.get("samsara_stall")!);
-    expect([d.rolls, d.prev.rolls, d.prev.prev]).toEqual([9, 5, undefined]);
+    expect(d.log.map((e: { t?: number }) => e.t)).toEqual([undefined, 12, 0]);
+    expect(d.prev).toEqual({ rolls: 5, log: [{ t: 7, kind: "x", msg: "y" }] });
   });
 
-  it("repetirla no cambia nada", () => {
-    const s = store({ [FINAL]: JSON.stringify([old(1), old(2)]), "sg.fanAdviceShown": oldId(1) });
-    migrateStoredTimes(s);
-    const once = [...s.m];
-    migrateStoredTimes(s);
-    expect([...s.m]).toEqual(once);
-  });
-
-  it("datos rotos o sin espacio: lo guardado se queda como estaba", () => {
-    const data = { [FINAL]: "{roto", samsara_vestigia_v0: '"x"', samsara_stall: "null" };
+  it("datos rotos, o cambiados por otra pestaña a mitad: no se pisan", () => {
+    const data = { samsara_vestigia_v0: "{roto", samsara_stall: "null" };
     const s = store(data);
-    migrateStoredTimes(s);
+    cleanLocalTimes(s);
     expect(Object.fromEntries(s.m)).toEqual(data);
-    const full = store({ [FINAL]: JSON.stringify([old(1)]) }, true);
-    expect(() => migrateStoredTimes(full)).not.toThrow();
-    expect(JSON.parse(full.m.get(FINAL)!)).toEqual([old(1)]);
+    const mine = JSON.stringify([{ at: T, rolls: 30 }]);
+    const theirs = JSON.stringify([{ at: T, rolls: 30 }, { rolls: 60 }]);
+    let reads = 0;
+    const set: string[] = [];
+    cleanLocalTimes({ getItem: (k) => (k === "samsara_vestigia_v0" ? (reads++ ? theirs : mine) : null), setItem: (_k, v) => void set.push(v) });
+    expect(set).toEqual([]);
   });
 });
 
@@ -103,21 +77,29 @@ describe("lo nuevo nace sin horas", () => {
     expect(ids.every((x) => uuid4.test(x))).toBe(true);
     expect(new Set(ids).size).toBe(600);
   });
+});
 
-  it("Vestigium final y reloj de decisiones", () => {
-    const v = buildFinalVestigium({ ...initialState, gameId: makeGameId(), gameStartedAt: Date.now() - 60_000, winner: "P1" }, "P1");
-    expect(v).not.toHaveProperty("completedAt");
-    expect(v.durationMs).toBeGreaterThanOrEqual(60_000);
-    let t = T;
-    const k = new TimeKeeper(mergeTimeConfig({ turnBudgetMs: 1000, onTurnExpire: "notify" }), ["P1"], () => t);
-    const f = { running: true, activePlayer: "P1" as const, turnIndex: 1, rollCount: 1, lostPieces: {}, behind: {} };
-    k.frame({ ...f, phase: "rolled" });
-    t += 5000;
-    k.frame({ ...f, phase: "idle", rollCount: 2 });
-    const snap = k.snapshot();
-    expect(snap.players.P1!.events).toHaveLength(1);
-    // Ningún número del guardado es una hora.
-    const nums = JSON.stringify(snap).match(/\d{12,}/g);
-    expect(nums).toBeNull();
+describe("F2-06: la decisión abierta", () => {
+  const f = (phase: string, rollCount: number) => ({ running: true, activePlayer: "P1" as const, phase, turnIndex: 1, rollCount, lostPieces: { P1: 0 }, behind: {} });
+  const cfg = mergeTimeConfig({ turnBudgetMs: 20_000, onTurnExpire: "notify" });
+  it("19 s + cierre + 2 s = 21 s, igual que sin cerrar, y sin ninguna hora", () => {
+    const run = (close: boolean) => {
+      let t = T;
+      let k = new TimeKeeper(cfg, ["P1"], () => t);
+      k.frame(f("rolled", 1));
+      t += 19_000;
+      if (close) {
+        const snap = k.snapshot();
+        expect(JSON.stringify(snap)).not.toMatch(/\d{12,}/);
+        t += 50_000_000; // fuera
+        k = new TimeKeeper(cfg, ["P1"], () => t, JSON.parse(JSON.stringify(snap)));
+        k.frame(f("rolled", 1));
+      }
+      t += 2_000;
+      k.frame(f("idle", 2));
+      return k.playerData("P1");
+    };
+    expect(run(true)).toEqual(run(false));
+    expect(run(true)!.decisions[0]).toMatchObject({ voluntaryMs: 21_000, overBudget: true });
   });
 });

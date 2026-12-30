@@ -5,17 +5,17 @@ import ReactDOM from "react-dom/client";
 import AppBoot from "./AppBoot";
 import "./index.css";
 import { startUpdateCheck } from "./UI/updateCheck";
-import { migrateStoredTimes } from "./game/vestigiumMigration";
+import { cleanLocalTimes } from "./game/vestigiumMigration";
 import { syncTraces } from "./game/persistence/trace";
 import { vault } from "./game/persistence/vault";
 
 // 30 dic 2026 — quita las horas de lo ya guardado, antes de que nadie lo lea.
 try {
-  migrateStoredTimes(window.localStorage);
+  cleanLocalTimes(window.localStorage);
 } catch {
   // Sin almacenamiento: no hay nada que limpiar.
 }
-// 30 dic 2026 — Fase 2: los Vestigia y contadores pasan a la bóveda (IndexedDB).
+// 30 dic 2026 — Fase 2: los Vestigia y contadores viven en la bóveda (IndexedDB).
 void syncTraces(vault);
 
 const rootElement = document.getElementById("root");
