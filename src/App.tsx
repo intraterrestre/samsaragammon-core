@@ -12,7 +12,7 @@ import { isNarrating } from "./UI/narrator";
 import React, {
   useCallback,
   useEffect,
-  useReducer,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -53,6 +53,25 @@ import diceRollSound from "./assets/sounds/dice_roll.mp3";
 // (P1) sigue con dice_roll.mp3, negro (P2) usa este nuevo archivo.
 import diceRollSoundBlack from "./assets/sounds/blackdice-rolling.mp3";
 import { diagPush } from "./UI/diagLog";
+import { TransitionQueue, type TransitionHooks } from "./game/persistence/transitions";
+import { vault } from "./game/persistence/vault";
+import {
+  PathConflict,
+  RULES_VERSION,
+  SAVE_FORMAT,
+  activeMsOf,
+  openPath,
+  pathKey,
+  removePath,
+  revive,
+  savePath,
+  withoutTimes,
+  type SavedPath,
+} from "./game/persistence/paths";
+import { completeGame } from "./game/persistence/trace";
+import type { PathSide } from "./game/persistence/side";
+import { PathNotice, type PathNoticeKind } from "./UI/PathNotice";
+import type { GameState } from "./game/types";
 
 // Videos cargados como URLs estáticas (no en memoria hasta que se usan)
 // v8 — el split-screen (dos videos lado a lado) se probó y se descartó:
@@ -209,6 +228,8 @@ type ExportEvent =
       note?: string;
     };
 
+const newGameState = (): GameState => ({ ...initialState, gameStartedAt: Date.now(), gameId: makeGameId() });
+
 type RunExport = {
   version: "runexport_v1";
   runId: string;
@@ -226,11 +247,61 @@ export default function App() {
   // esto la PRIMERA partida de la sesión quedaría con gameStartedAt=0
   // y gameId="". Las partidas siguientes ya los pisan bien en el
   // reducer (case "RESET"); esto solo cubre el primer render.
-  const [state, dispatchBase] = useReducer(
-    reducer,
-    initialState,
-    (init) => ({ ...init, gameStartedAt: Date.now(), gameId: makeGameId() })
-  );
+  const [state, showState] = useState<GameState>(newGameState);
+  // 30 dic 2026 — Fase 2, «el karma informático». TODA acción pasa por esta
+  // cola (src/game/persistence/transitions.ts): se calcula una vez con el
+  // mismo reducer de siempre, y contra Buddha se guarda y se confirma ANTES
+  // de mostrarse. En línea y con dos personas en un aparato, se publica en el
+  // acto como antes.
+  const pathRef = useRef<{
+    /** null = esta partida no se guarda. */
+    path: string | null;
+    config: string;
+    rev: number;
+    /** Partida que sigue sin guardar por decisión del jugador, o ya terminada. */
+    skip: string | null;
+  }>({ path: null, config: "", rev: 0, skip: null });
+  const [owner] = useState(makeGameId);
+  const sideCollect = useRef<(() => PathSide) | null>(null);
+  const [restoredSide, setRestoredSide] = useState<PathSide | null>(null);
+  const [pathSaved, setPathSaved] = useState(false);
+  const [notice, setNotice] = useState<{ kind: PathNoticeKind; saved?: SavedPath; then?: () => void } | null>(null);
+  /** Partida recuperada: manda lo guardado, no la dirección de la página. */
+  const resumedRef = useRef(false);
+  const queueHooks: TransitionHooks<GameState, any> = {
+    reduce: reducer,
+    show: showState,
+    mustSave: (s) => {
+      const p = pathRef.current;
+      // Antes del primer lance no hay nada que perder ni que repetir.
+      return p.path !== null && p.skip !== s.gameId && s.globalRollCount > 0;
+    },
+    save: async (s) => {
+      const p = pathRef.current;
+      const collected = sideCollect.current?.() ?? null;
+      p.rev += 1;
+      await savePath(vault, {
+        format: SAVE_FORMAT,
+        rules: RULES_VERSION,
+        path: p.path!,
+        config: p.config,
+        gameId: s.gameId,
+        rev: p.rev,
+        owner,
+        activeMs: activeMsOf(s),
+        state: { ...withoutTimes(s), gameStartedAt: 0 },
+        side: withoutTimes(collected?.gameId === s.gameId ? collected : null),
+      });
+    },
+    turnOf: (s) => `${s.gameId}|${s.turnIndex}|${s.turn}`,
+    plays: (a) => !/^(SET_|CLEAR_|CLOSE_|DEV_|TESTER_|EMOJI|RESET)/.test(String(a?.type)),
+    onStuck: (e) => {
+      diagPush("save", String(e));
+      setNotice({ kind: e instanceof PathConflict ? "elsewhere" : "failed" });
+    },
+  };
+  const [queue] = useState(() => new TransitionQueue<GameState, any>(state, queueHooks));
+  const dispatchBase = useCallback((action: any, holdMs = 0) => void queue.send(action, holdMs), [queue]);
 const [activeRealmIntro, setActiveRealmIntro] = useState<string | null>(null);
 // Cola de presentaciones: la inicial (los seis) y cada nacimiento se
 // muestran en orden, sin pisarse aunque lleguen casi juntas.
@@ -562,7 +633,7 @@ useEffect(() => {
     }
   })();
   useEffect(() => {
-    if (gameMode !== "local") return;
+    if (gameMode !== "local" || resumedRef.current) return;
     const mode = lastAttachment && !forgiveExplicit ? "origen" : forgiveMode;
     const base =
       mode === "libre"
@@ -606,12 +677,12 @@ useEffect(() => {
     }
   })();
   useEffect(() => {
-    if (gameMode !== "local" || !timeOverrides) return;
+    if (gameMode !== "local" || !timeOverrides || resumedRef.current) return;
     dispatchBase({ type: "SET_TIME_CONFIG", config: timeOverrides } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
   useEffect(() => {
-    if (!flowMode || gameMode !== "local") return;
+    if (!flowMode || gameMode !== "local" || resumedRef.current) return;
     dispatchBase({ type: "SET_FLOW_START", pace: FLOW_PACE } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
@@ -642,7 +713,7 @@ useEffect(() => {
     }
   })();
   useEffect(() => {
-    if (!beltMode || gameMode !== "local") return;
+    if (!beltMode || gameMode !== "local" || resumedRef.current) return;
     // 27 dic 2026 — ?retro=1: el Cochino de la cinta negra también retrocede
     // con el dado menor (sin Rayo), y en la cinta morada lo conserva su Bruno
     // (Homo Holográfico). Es la variante que salió más equilibrada en las
@@ -687,6 +758,7 @@ useEffect(() => {
   // 3 oct 2026 — el reducer necesita saber si la partida es de tutorial
   // (Bruno llega antes). Se sincroniza al elegir el modo y en cada reinicio.
   useEffect(() => {
+    if (resumedRef.current) return;
     dispatchBase({ type: "SET_TUTORIAL_MODE", on: beginnerMode } as never);
   }, [beginnerMode, genesisResetSeq]);
   // 6 dic 2026 — premortem: al empezar cada partida, presentación de los
@@ -722,6 +794,139 @@ useEffect(() => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameMode, genesisResetSeq]);
+  /** =========================
+   *  30 dic 2026 — Fase 2: abrir, recuperar y cerrar caminos contra Buddha
+   *  ========================= */
+  // El camino es el de la cinta del jugador humano; el rival y las variantes
+  // van en `config`, para avisar antes de sustituir uno distinto.
+  const pathName = beltMode === null ? "flechazo" : beltMode.split("-")[0];
+  const pathConfig = (() => {
+    const q = new URLSearchParams(window.location.search);
+    const v = (k: string) => q.get(k) ?? "";
+    return [beltMode ?? "flechazo", v("retro"), v("dados"), v("perdon"), v("ultimo")].join("|");
+  })();
+  const startPath = (path: string | null) => {
+    pathRef.current = { path, config: pathConfig, rev: 0, skip: null };
+    resumedRef.current = false;
+    setRestoredSide(null);
+    setPathSaved(path !== null);
+    // 3 oct 2026 — Federico: "no están saliendo los carteles". Cada partida
+    // nueva con Buddha empieza con las lecciones desde cero.
+    resetSeenLessons();
+    setBeginnerMode(true);
+    setGameMode("local");
+  };
+  const resumePath = (saved: SavedPath) => {
+    const s = revive(saved);
+    pathRef.current = { path: saved.path, config: saved.config, rev: saved.rev, skip: null };
+    resumedRef.current = true;
+    setRestoredSide((saved.side as PathSide | null) ?? null);
+    setPathSaved(true);
+    // Lo que ya se vio en esta partida no se vuelve a presentar.
+    setParadeQueue([]);
+    setActiveRealmIntro(null);
+    playedRealmIntrosRef.current = {};
+    for (const k of PARADE_ORDER) {
+      if (s.realmPieces.P1?.[k]?.unlocked || s.realmPieces.P2?.[k]?.unlocked) playedRealmIntrosRef.current[k] = true;
+    }
+    lastAnimatedNidanaTurnRef.current = s.lastNidanaAtTurn;
+    prevBoardNidanasRef.current = s.boardNidanas;
+    prevAvatarNidanaRef.current = s.avatarNidana;
+    prevPhaseRef.current = s.phase;
+    setRollsCount(s.globalRollCount);
+    queue.adopt(s);
+    setGenesisResetSeq((n) => n + 1);
+    setBeginnerMode(true);
+    setGameMode("local");
+  };
+  const leaveToLobby = () => {
+    pathRef.current = { path: null, config: "", rev: 0, skip: null };
+    resumedRef.current = false;
+    setRestoredSide(null);
+    setPathSaved(false);
+    setNotice(null);
+    setGameMode("lobby");
+    dispatch({ type: "RESET" });
+  };
+  const openingRef = useRef(false);
+  const openBuddha = async () => {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    try {
+      const r = await openPath(vault, pathName, owner);
+      if (r.kind === "none") startPath(pathName);
+      else if (r.kind === "unreadable") setNotice({ kind: "unreadable" });
+      else if (r.saved.config !== pathConfig) setNotice({ kind: "occupied", saved: r.saved });
+      else resumePath(r.saved);
+    } catch (e) {
+      diagPush("save", String(e));
+      setNotice({ kind: "noSave" });
+    } finally {
+      openingRef.current = false;
+    }
+  };
+  /** Comenzar otro: se retira el anterior y, confirmado, se empieza. */
+  const replacePath = async () => {
+    try {
+      await removePath(vault, pathName);
+    } catch (e) {
+      diagPush("save", String(e));
+      return; // el aviso sigue abierto: no se ha borrado nada
+    }
+    setNotice(null);
+    startPath(pathName);
+  };
+  /** «Seguir sin guardar»: solo si consta que el guardado anterior ya no existe. */
+  const goUnsaved = async () => {
+    const p = pathRef.current;
+    if (!p.path) return;
+    try {
+      await removePath(vault, p.path);
+    } catch (e) {
+      diagPush("save", String(e));
+      setNotice({ kind: "failedHard" });
+      return;
+    }
+    p.skip = queue.current().gameId;
+    setPathSaved(false);
+    setNotice(null);
+    queue.retry();
+  };
+  const noticePrimary = () => {
+    if (!notice) return;
+    if (notice.kind === "failed" || notice.kind === "failedHard") {
+      setNotice(null);
+      queue.retry();
+    } else if (notice.kind === "elsewhere") {
+      const { path } = pathRef.current;
+      void openPath(vault, path ?? pathName, owner).then(
+        (r) => {
+          setNotice(null);
+          if (r.kind === "ok") resumePath(r.saved);
+          else leaveToLobby();
+        },
+        () => setNotice({ kind: "elsewhere" })
+      );
+    } else if (notice.kind === "unreadable") {
+      setNotice(null);
+    } else if (notice.kind === "occupied" && notice.saved) {
+      setNotice(null);
+      resumePath(notice.saved);
+    } else if (notice.kind === "noSave") {
+      setNotice(null);
+      startPath(null);
+    }
+  };
+  const noticeSecondary =
+    notice?.kind === "failed"
+      ? () => void goUnsaved()
+      : notice?.kind === "elsewhere"
+        ? () => leaveToLobby()
+        : notice?.kind === "unreadable" || notice?.kind === "occupied"
+          ? () => void replacePath()
+          : undefined;
+  const side = useMemo(() => ({ restored: restoredSide, collect: sideCollect }), [restoredSide]);
+
   // 20 nov 2026 — ANTIZOMBIES: la PRIMERA visita en este aparato entra
   // directo a JUEGA CON BUDDHA después de la bienvenida, sin pasar por el
   // lobby. Las siguientes visitas (y quien llega con una invitación ?partida)
@@ -734,9 +939,7 @@ useEffect(() => {
     } catch {
       return;
     }
-    resetSeenLessons();
-    setBeginnerMode(true);
-    setGameMode("local");
+    void openBuddha();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [multiplayerGame, setMultiplayerGame] = useState<Game | null>(null);
@@ -1332,7 +1535,7 @@ useEffect(() => {
     (window as unknown as Record<string, unknown>).__sg = { state, dispatch: dispatchBase };
   }
   const dispatch = useCallback(
-    (action: any) => {
+    (action: any, holdMs = 0) => {
    const role = onlineRoleRef.current;
    if (role && !onlineActionAllowed(latestStateRef.current, action, role)) {
      console.warn("[online] acción descartada: no le toca a este jugador", action?.type);
@@ -1355,12 +1558,24 @@ useEffect(() => {
 
   karmaRef.current = new KarmaEngine(["P1", "P2"]);
   setKarmaSnap(karmaRef.current.snapshot(0));
+
+  // 30 dic 2026 — partida nueva: descarta lo pendiente de la anterior y vuelve
+  // a aplicar la configuración de la página (efectos de genesisResetSeq).
+  resumedRef.current = false;
+  setRestoredSide(null);
+  pathRef.current.rev = 0;
+  pathRef.current.skip = null;
+  if (pathRef.current.path) pathRef.current.config = pathConfig;
+  setPathSaved(pathRef.current.path !== null);
+  diagPush("dispatch", "RESET");
+  queue.adopt(reducer(queue.current(), action));
+  return;
 }
 
       if (action?.type !== "SET_NIDANA_EFFECT") diagPush("dispatch", String(action?.type));
-      dispatchBase(action);
+      dispatchBase(action, holdMs);
     },
-    [resetRunExport, beginnerMode]
+    [resetRunExport, beginnerMode, dispatchBase, queue, pathConfig]
   );
 
   /** =========================
@@ -1599,6 +1814,7 @@ useEffect(() => {
 
   return (
   <ErrorBoundary>
+{notice && <PathNotice key={notice.kind} kind={notice.kind} onPrimary={noticePrimary} onSecondary={noticeSecondary} />}
 {parade && (
   <AvatarParade
     key={parade.seq}
@@ -1698,6 +1914,9 @@ useEffect(() => {
       isLoading={lobbyLoading}
       error={lobbyError}
       onPlayLocal={() => {
+        // Dos personas en un aparato: no se guarda, como hasta ahora.
+        pathRef.current = { path: null, config: "", rev: 0, skip: null };
+        resumedRef.current = false;
         setBeginnerMode(false);
         setGameMode("local");
       }}
@@ -1713,9 +1932,8 @@ useEffect(() => {
         // JUEGA CON BUDDHA quiere la guía: cada partida nueva empieza
         // con las lecciones desde cero (dentro de la partida siguen
         // saliendo una vez, o las veces que diga cada lección).
-        resetSeenLessons();
-        setBeginnerMode(true);
-        setGameMode("local");
+        // 30 dic 2026 — o se recupera el camino que estaba en curso.
+        void openBuddha();
       }}
       onCreateGame={async () => {
         setLobbyLoading(true);
@@ -1958,9 +2176,22 @@ if (shouldTriggerNidana) {
 }}
 playDiceSound={playDiceSound}
 onReset={() => dispatch({ type: "RESET" })}
-onExitToLobby={() => {
-  dispatch({ type: "RESET" });
-  setGameMode("lobby");
+onExitToLobby={leaveToLobby}
+pathSaved={pathSaved}
+onNewPath={() => {
+  const p = pathRef.current.path;
+  if (!p) return;
+  void removePath(vault, p).then(
+    () => dispatch({ type: "RESET" }),
+    () => setNotice({ kind: "failedHard" })
+  );
+}}
+side={side}
+onGameCompleted={(v, belt, won) => {
+  const p = pathRef.current;
+  // Terminada: lo que venga después (cerrar carteles…) ya no se guarda.
+  p.skip = v.gameId;
+  void completeGame(vault, v, belt, won, p.path ? pathKey(p.path) : null);
 }}
 
 onPass={() => {
@@ -1972,14 +2203,14 @@ onPass={() => {
   dispatch({ type: "PASS_NO_MOVES", player: state.turn });
 }}
 
-onConsciousMove={(option, allOptions) => {
+onConsciousMove={(option, allOptions, holdMs) => {
   if (gameMode === "multiplayer" && myRole !== state.turn) return;
   if (botBlocks()) return;
   dispatch({
     type: "CONSCIOUS_MOVE",
     option,
     allOptions,
-  });
+  }, holdMs);
 }}
 
 onSelectPiece={(piece: PieceKind) => {

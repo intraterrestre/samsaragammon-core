@@ -135,14 +135,14 @@ import { countNirvanaFormationProgress } from "../game/victory/nirvana";
 // useEffect más abajo, gatillados por state.winner) y no toca el
 // reducer ni ninguna regla — solo lee game/Vestigium.ts, que ya es la
 // única fuente de verdad para esto (ver ese archivo).
-import { buildFinalVestigium, saveFinalVestigium } from "../game/Vestigium";
+import { buildFinalVestigium, type FinalVestigium } from "../game/Vestigium";
+import { moveKeyOf, type PathSide } from "../game/persistence/side";
 import { activeNow } from "../game/time/activeClock";
 import {
   beltWinsBefore,
   emptyInsight,
   gamesCompletedBefore,
   pickDecisive,
-  recordGameCompleted,
   type GameInsight,
 } from "../game/insight";
 import { isDestination, presenceProgress } from "../game/belts/belts";
@@ -203,6 +203,13 @@ nidanaCoinSide: "front" | "back";
   onReset: () => void;
   // 23 nov 2026 — volver al menú principal (partidas en este aparato).
   onExitToLobby?: () => void;
+  // 30 dic 2026 — Fase 2: partida guardada (src/game/persistence).
+  /** El camino se está guardando: salir no lo pierde. */
+  pathSaved?: boolean;
+  onNewPath?: () => void;
+  /** Lo que se recuerda fuera de GameState: se lee al recuperar y se entrega al guardar. */
+  side?: { restored: PathSide | null; collect: { current: (() => PathSide) | null } };
+  onGameCompleted: (v: FinalVestigium, belt: string | null, won: boolean) => void;
   // v11 — sonido de dados durante los clics decorativos de Genesis
   // (10 agosto 2026). onRoll solo se llama tras genesisComplete, así que
   // el sonido real (playDiceSound, App.tsx) nunca sonaba en los clics
@@ -211,7 +218,7 @@ nidanaCoinSide: "front" | "back";
   // GameShell que no la pasen.
   playDiceSound?: (player: "P1" | "P2") => void;
 
-  onConsciousMove: (option: MoveOption, all: MoveOption[]) => void;
+  onConsciousMove: (option: MoveOption, all: MoveOption[], holdMs?: number) => void;
   onGenesisUIComplete?: () => void;
   onSelectPiece: (piece: PieceKind) => void;
   onSendEmoji: (emoji: string) => void;
@@ -336,6 +343,10 @@ export function GameShell({
   onRoll,
   onReset,
   onExitToLobby,
+  pathSaved = false,
+  onNewPath,
+  side,
+  onGameCompleted,
   onDevSkipToRufus,
   onTesterSkip,
   onTesterScenario,
@@ -1107,7 +1118,9 @@ const diceFrozen = state.phase === "rolled";
 //      y vuelve a subir (flanco real, no "está en 5" continuo). 6/6
 //      (victoria) NO pasa por acá — queda para el futuro evento de
 //      Nirvana, sin tocar la condición de victoria.
-const prevOriolEnteredRef = React.useRef(false);
+// En una partida recuperada, lo que ya se anunció no se anuncia otra vez.
+const resumed = !!side?.restored && side.restored.gameId === state.gameId;
+const prevOriolEnteredRef = React.useRef(resumed && oriolEntered);
 // 6 oct 2026 — ceremonia del Buddha DJ en JUEGA CON BUDDHA (ver el
 // efecto de "ONLY ONE MORE" más abajo). step 0 = DJ solo (1 s), 1 y 2 =
 // carteles que se cierran tocando. Mientras existe, el juego está en
@@ -1170,8 +1183,8 @@ const advanceDjCeremony = () => {
 };
 
 const prevNearWinRef = React.useRef<{ P1: boolean; P2: boolean }>({
-  P1: false,
-  P2: false,
+  P1: resumed && countNirvanaFormationProgress(state, "P1") >= 5,
+  P2: resumed && countNirvanaFormationProgress(state, "P2") >= 5,
 });
 const dharmaHideTimerRef = React.useRef<number | null>(null);
 const dharmaFadeTimerRef = React.useRef<number | null>(null);
@@ -1600,12 +1613,13 @@ const botLater = (ms: number, fn: () => void) => {
 const isBotTurn = !!botPlayer && state.turn === botPlayer && !state.winner;
 // 20 nov 2026 — negociación de Buddha: cuándo propuso por última vez y qué
 // tratos suyos rechazaste (para no insistir).
-const lastBotProposalRef = React.useRef(-99);
+const botSide = resumed ? side!.restored!.bot : null;
+const lastBotProposalRef = React.useRef(botSide?.proposal ?? -99);
 // 5 dic 2026 — Square Karma 666 de Buddha: cuándo lo pidió por última vez
 // (como mucho uno cada 3 turnos suyos, igual que los tratos de Fandango).
-const lastBotBetRef = React.useRef(-99);
+const lastBotBetRef = React.useRef(botSide?.bet ?? -99);
 const botAnsweredTradeAtRef = React.useRef(0);
-const botRefusedTradesRef = React.useRef<Set<string>>(new Set());
+const botRefusedTradesRef = React.useRef<Set<string>>(new Set(botSide?.refused ?? []));
 const prevTradeRef = React.useRef(state.pendingTrade);
 React.useEffect(() => {
   const prev = prevTradeRef.current;
@@ -2019,7 +2033,7 @@ const budaFreeLookOfferVisible =
   Date.now() <= state.budaFreeLookOffer.expiresAt &&
   !budaConsultationActive;
 
-const handleMove = (opt: MoveOption, all: MoveOption[]) => {
+const handleMove = (opt: MoveOption, all: MoveOption[], holdMs = 0) => {
   const dharmaOpportunity = getDharma777Opportunity(state, state.turn, opt);
   if (dharmaOpportunity) {
     const eligibleTargets = getDharma777EligibleTargets(state, state.turn);
@@ -2033,7 +2047,7 @@ const handleMove = (opt: MoveOption, all: MoveOption[]) => {
     }
   }
   setHoveredOption(null);
-  onConsciousMove(opt, all);
+  onConsciousMove(opt, all, holdMs);
 };
 
 // Si el jugador elige CAPTURE (o cierra la elección): la jugada
@@ -2076,6 +2090,7 @@ React.useEffect(() => {
 // y no es una jugada. Las respuestas salen de game/tutorial/help.ts.
 const [buddhaHelpOpen, setBuddhaHelpOpen] = React.useState(false);
 const [exitAsk, setExitAsk] = React.useState(false);
+const [newPathAsk, setNewPathAsk] = React.useState(false);
 const [buddhaHelpTopic, setBuddhaHelpTopic] = React.useState<HelpTopic>("now");
 
 const seenLessonsRef = React.useRef<SeenLessons>(loadSeenLessons());
@@ -2698,16 +2713,24 @@ const time = useTimeKeeper({
     decision666: state.pendingSnakeBet && state.pendingSnakeBet.byPlayer !== state.turn ? state.turn : null,
     decision777: pendingDharmaChoice ? state.turn : null,
   },
+  restored: resumed ? side!.restored!.time : null,
 });
 
 // 23 dic 2026 — «el espejo que se va aclarando» (src/game/insight.ts): se
 // mide durante la partida, solo para quien mira (el humano), solo en cintas.
 const insightSide: PlayerId | null = onlineRole ?? (botPlayer ? (botPlayer === "P1" ? "P2" : "P1") : null);
-const insightRef = React.useRef<{ gid: string; data: GameInsight } | null>(null);
-const insightSeenTurnRef = React.useRef<number>(-1);
-const insightLastMoveRef = React.useRef(state.lastMove);
-const insightPresenceRef = React.useRef<{ P1: number; P2: number }>({ P1: 0, P2: 0 });
-const insightMaraRef = React.useRef<boolean[]>([]);
+// 30 dic 2026 — al recuperar: `ins` es lo anotado hasta el paso ANTERIOR al
+// estado guardado; el efecto de abajo anota el último al montar, una sola vez.
+const ins0 = resumed ? side!.restored!.insight : null;
+const insightRef = React.useRef<{ gid: string; data: GameInsight } | null>(
+  ins0 ? { gid: state.gameId, data: structuredClone(ins0.data) } : null
+);
+const insightSeenTurnRef = React.useRef<number>(ins0?.seenTurn ?? -1);
+const insightLastMoveRef = React.useRef(
+  ins0 && ins0.lastMove !== moveKeyOf(state.lastMove) ? null : state.lastMove
+);
+const insightPresenceRef = React.useRef<{ P1: number; P2: number }>(ins0?.presence ?? { P1: 0, P2: 0 });
+const insightMaraRef = React.useRef<boolean[]>(ins0?.mara ?? []);
 // Diario de decisiones: la entrada del turno en curso, a la espera de la jugada.
 const diaryPendingRef = React.useRef<
   (Omit<DiaryEntry, "chose" | "intoDest" | "ms"> & {
@@ -2718,7 +2741,29 @@ const diaryPendingRef = React.useRef<
     pairSafe?: boolean;
     moveInfo?: Record<string, { v: number; danger: boolean }>;
   }) | null
->(null);
+>(ins0?.pending ? { ...(ins0.pending.entry as never as object), t0: activeNow() - ins0.pending.elapsedMs } as never : null);
+if (side) {
+  side.collect.current = () => {
+    const pend = diaryPendingRef.current;
+    const cur = insightRef.current;
+    return {
+      gameId: state.gameId,
+      time: time.keeper.snapshot(),
+      bot: { proposal: lastBotProposalRef.current, bet: lastBotBetRef.current, refused: [...botRefusedTradesRef.current] },
+      insight:
+        cur && cur.gid === state.gameId
+          ? {
+              data: cur.data,
+              seenTurn: insightSeenTurnRef.current,
+              lastMove: moveKeyOf(insightLastMoveRef.current),
+              presence: insightPresenceRef.current,
+              mara: insightMaraRef.current,
+              pending: pend ? { entry: pend, elapsedMs: activeNow() - pend.t0 } : null,
+            }
+          : null,
+    };
+  };
+}
 if (state.belts && insightSide && (!insightRef.current || insightRef.current.gid !== state.gameId)) {
   insightRef.current = { gid: state.gameId, data: emptyInsight(state.belts[insightSide]?.belt ?? "?") };
   insightRef.current.data.rivalBelt = state.belts[insightSide === "P1" ? "P2" : "P1"]?.belt;
@@ -2899,9 +2944,12 @@ const savedFinalVestigiumGameIdRef = React.useRef<string | null>(null);
 React.useEffect(() => {
   if (!finalVestigium) return;
   if (savedFinalVestigiumGameIdRef.current === finalVestigium.gameId) return;
-  saveFinalVestigium(finalVestigium);
   savedFinalVestigiumGameIdRef.current = finalVestigium.gameId;
-  recordGameCompleted(finalVestigium.insight?.belt ?? null, finalVestigium.result === "nirvano");
+  // 30 dic 2026 — Vestigium, contadores y retirada del camino, todo o nada
+  // (persistence/trace.ts). Este ref solo evita repetir trabajo: quien impide
+  // contar dos veces es el identificador de la partida.
+  onGameCompleted(finalVestigium, finalVestigium.insight?.belt ?? null, finalVestigium.result === "nirvano");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [finalVestigium]);
 // 20 nov 2026 — el cartel "Chat Fandango te llama" suena con su siseo
 // primero; la voz espera a que termine (ver narrationDelayMs abajo).
@@ -4074,7 +4122,7 @@ return (
                   </button>
                 ) : (
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-                    <span style={{ opacity: 0.85 }}>{t("ask.menuSure")}</span>
+                    <span style={{ opacity: 0.85 }}>{t(pathSaved ? "ask.menuSaved" : "ask.menuSure")}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -4089,6 +4137,42 @@ return (
                     <button
                       type="button"
                       onClick={() => setExitAsk(false)}
+                      style={{ background: "none", border: "none", color: "#c9d6f5", textDecoration: "underline", cursor: "pointer", fontSize: 13 }}
+                    >
+                      {t("ask.menuNo")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {/* 30 dic 2026 — salir ya no pierde el camino; empezar otro es una decisión aparte. */}
+            {pathSaved && onNewPath && !onlineRole && (
+              <div style={{ marginTop: 14, fontSize: 13 }}>
+                {!newPathAsk ? (
+                  <button
+                    type="button"
+                    onClick={() => setNewPathAsk(true)}
+                    style={{ background: "none", border: "none", color: "#c9d6f5", textDecoration: "underline", cursor: "pointer", fontSize: 13 }}
+                  >
+                    {t("ask.newPath")}
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", gap: 10, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+                    <span style={{ opacity: 0.85 }}>{t("ask.newPathSure")}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewPathAsk(false);
+                        setBuddhaHelpOpen(false);
+                        onNewPath();
+                      }}
+                      style={{ padding: "6px 14px", borderRadius: 999, border: "2px solid rgba(255,140,120,0.7)", background: "transparent", color: "#f2e8d4", fontWeight: 800, cursor: "pointer" }}
+                    >
+                      {t("ask.newPathYes")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewPathAsk(false)}
                       style={{ background: "none", border: "none", color: "#c9d6f5", textDecoration: "underline", cursor: "pointer", fontSize: 13 }}
                     >
                       {t("ask.menuNo")}
@@ -4254,6 +4338,7 @@ return (
      <CavemanGrunt state={state} />
      {/* 20 dic 2026 — cinta negra: cartel con el objetivo y pastilla de progreso. */}
      <BeltIntro
+       alreadySeen={resumed}
        onShowingChange={setBeltCardShowing}
        state={state}
        hold={avatarVideoPlaying}

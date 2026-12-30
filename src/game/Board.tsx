@@ -151,7 +151,8 @@ type Props = {
   onSelectPiece?: (piece: PieceKind) => void;
   hoveredOption?: MoveOption | null;
   moveOptions?: MoveOption[];
-  onChooseMove?: (option: MoveOption, allOptions: MoveOption[]) => void;
+  /** holdMs: la jugada queda decidida ya; se muestra al terminar la lupa. */
+  onChooseMove?: (option: MoveOption, allOptions: MoveOption[], holdMs?: number) => void;
   onSendEmoji?: (emoji: string) => void;
   onRoll?: () => void;
   nidanaCoinSrc?: string | null;
@@ -614,15 +615,16 @@ const wheelCenter = {
   const lupaReduced = prefersReducedMotion();
   // Elegir destino: si la lupa está puesta, primero se vuelve a la vista
   // completa y luego se juega, para ver el viaje del Avatar sobre la pintura.
+  // 30 dic 2026 — Federico: «la lupa representa la decisión; no determina su
+  // existencia». El toque compromete la jugada: se guarda en el acto y solo
+  // su imagen espera (holdMs) a que la rueda vuelva a verse entera.
   const chooseMove = (opt: MoveOption, all: MoveOption[]) => {
     if (!onChooseMove || lupaLeaving) return;
     if (lupaActive && !lupaReduced) {
       setLupaLeavingKey(lupaKey);
-      window.setTimeout(() => {
-        onChooseMove(opt, all);
-        // Si la jugada no se aplicó (la clave no cambió), se puede volver a elegir.
-        window.setTimeout(() => setLupaLeavingKey(null), 900);
-      }, 340);
+      onChooseMove(opt, all, 340);
+      // Si la jugada no se aplicó (la clave no cambió), se puede volver a elegir.
+      window.setTimeout(() => setLupaLeavingKey(null), 1240);
       return;
     }
     onChooseMove(opt, all);

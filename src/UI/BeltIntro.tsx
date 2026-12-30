@@ -31,13 +31,15 @@ type Props = {
   /** 23 dic 2026 — avisa cuando un cartel de la cinta está en pantalla (pausa reloj, Buddha y AUTO). */
   onShowingChange?: (showing: boolean) => void;
   onLightning?: () => void;
+  /** Partida recuperada: el cartel ya se leyó; el botón «?» lo vuelve a abrir. */
+  alreadySeen?: boolean;
 };
 
-export function BeltIntro({ state, hold, lightningReady = false, lightningOwned = false, pigForcedName = null, onLightning, onShowingChange }: Props) {
+export function BeltIntro({ alreadySeen = false, state, hold, lightningReady = false, lightningOwned = false, pigForcedName = null, onLightning, onShowingChange }: Props) {
   const { t } = useI18n();
   const belt = beltOf(state, "P1")?.belt;
   // Se abre sola una vez por partida, cuando ya no hay presentación en pantalla.
-  const [closedFor, setClosedFor] = useState<string | null>(null);
+  const [closedFor, setClosedFor] = useState<string | null>(alreadySeen ? state.gameId : null);
   const [reopen, setReopen] = useState(false);
   const gid = state.gameId;
   // 23 dic 2026 — también la cinta de Margot (?cinta=margot-bruno).
@@ -102,7 +104,7 @@ export function BeltIntro({ state, hold, lightningReady = false, lightningOwned 
   // 23 dic 2026 — Federico: «pon esta info en un cartel aparte… anti zombies».
   // Justo después del cartel de la cinta, una vez por partida: qué significan
   // ⚔️ 🛡️ ⚠️ sobre cada destino (src/game/moveHints.ts).
-  const [zombieSeen, setZombieSeen] = useState<string | null>(null);
+  const [zombieSeen, setZombieSeen] = useState<string | null>(alreadySeen ? state.gameId : null);
   const zombie = known && closedFor === gid && zombieSeen !== gid && !open && !state.winner;
   const closeZombie = () => setZombieSeen(gid);
   const [calledFor, setCalledFor] = useState<string[]>([]);
