@@ -25,7 +25,6 @@ import { countNirvanaFormationProgress } from "./victory/nirvana";
  * ========================================================= */
 
 export type VestigiumSnapshot = {
-  at: number; // Date.now()
   rolls: number;
   level: number;
   turn: PlayerId;
@@ -66,11 +65,19 @@ export function saveVestigium(snapshot: VestigiumSnapshot): void {
  * (reducer.ts case "RESET", App.tsx primer render).
  * ========================================================= */
 
-// v68 — mismo patrón que ya usa RunExport.runId en App.tsx
-// (`local_${Date.now()}_${random}`), centralizado acá para no
-// duplicarlo una tercera vez.
+// 30 dic 2026 — identificador opaco (UUID v4). Antes era
+// `local_${Date.now()}_${random}`: llevaba dentro la hora de comienzo.
 export function makeGameId(): string {
-  return `local_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  const c = globalThis.crypto;
+  // randomUUID solo existe en páginas seguras (https o localhost).
+  if (typeof c?.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (typeof c?.getRandomValues === "function") c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /* =========================================================
@@ -85,7 +92,8 @@ export function makeGameId(): string {
 // poison", personalidad, estilo de decisión ni predicción — eso queda
 // afuera hasta que el juego lo mida bien de verdad.
 export type FinalVestigium = {
-  version: 1;
+  // 2 = 30 dic 2026: sin hora de finalización (ver vestigiumMigration.ts).
+  version: 2;
   gameId: string;
   playerId: PlayerId;
   result: "nirvano" | "not_nirvano";
@@ -95,7 +103,6 @@ export type FinalVestigium = {
   maraVisits: number;
   avatarsInHumans: number; // 0-6
   durationMs: number;
-  completedAt: number; // Date.now()
   // 11 dic 2026 — huella temporal (src/game/time/timeTrace.ts). Opcional:
   // los Vestigium guardados antes no la tienen, y solo existe si este
   // dispositivo midió a ese jugador.
@@ -120,7 +127,7 @@ export function buildFinalVestigium(
   return {
     ...(time ? { time } : {}),
     ...(extra ? extra : {}),
-    version: 1,
+    version: 2,
     gameId: state.gameId,
     playerId,
     result: state.winner === playerId ? "nirvano" : "not_nirvano",
@@ -131,7 +138,6 @@ export function buildFinalVestigium(
     avatarsInHumans: countNirvanaFormationProgress(state, playerId),
     // 29 dic 2026 — sin las ausencias (app oculta, teléfono bloqueado).
     durationMs: Math.max(0, Date.now() - state.gameStartedAt - awayMsSince(state.gameStartedAt)),
-    completedAt: Date.now(),
   };
 }
 

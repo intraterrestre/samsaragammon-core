@@ -11,7 +11,7 @@ import { VictoryScreen } from "./VictoryScreen";
 import type { FinalVestigium } from "../game/Vestigium";
 
 const SAMPLE: FinalVestigium = {
-  version: 1,
+  version: 2,
   gameId: "prueba-final",
   playerId: "P1",
   result: "nirvano",
@@ -21,7 +21,6 @@ const SAMPLE: FinalVestigium = {
   maraVisits: 3,
   avatarsInHumans: 6,
   durationMs: 14 * 60 * 1000,
-  completedAt: Date.now(),
   // 11 dic 2026 — huella temporal de ejemplo (src/game/time).
   time: {
     version: 1,

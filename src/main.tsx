@@ -5,6 +5,14 @@ import ReactDOM from "react-dom/client";
 import AppBoot from "./AppBoot";
 import "./index.css";
 import { startUpdateCheck } from "./UI/updateCheck";
+import { migrateStoredTimes } from "./game/vestigiumMigration";
+
+// 30 dic 2026 — quita las horas de lo ya guardado, antes de que nadie lo lea.
+try {
+  migrateStoredTimes(window.localStorage);
+} catch {
+  // Sin almacenamiento: no hay nada que limpiar.
+}
 
 const rootElement = document.getElementById("root");
 

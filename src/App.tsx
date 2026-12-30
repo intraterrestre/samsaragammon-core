@@ -824,7 +824,7 @@ useEffect(() => {
 
     const newRun: RunExport = {
       version: "runexport_v1",
-      runId: `local_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      runId: makeGameId(),
       startedAt: Date.now(),
       finishedAt: null,
       meta: { trackSize: state.trackSize },
@@ -1225,7 +1225,6 @@ useEffect(() => {
           setShowVestigium(true);
           try {
             saveVestigium({
-              at: Date.now(),
               rolls: next,
               level: state.level,
               turn: state.turn,

@@ -57,8 +57,8 @@ export type DecisionRecord = {
 };
 
 export type TimeEvent =
-  | { type: "turnBudgetExceeded"; player: PlayerId; at: number; decision: "roll" | "move" }
-  | { type: "contextBudgetExceeded"; player: PlayerId; at: number; context: TimeContextId };
+  | { type: "turnBudgetExceeded"; player: PlayerId; decision: "roll" | "move" }
+  | { type: "contextBudgetExceeded"; player: PlayerId; context: TimeContextId };
 
 export type PlayerTimeData = {
   voluntaryMs: Record<TimeContextId, number>;
@@ -71,7 +71,6 @@ export type PlayerTimeData = {
 
 export type TimeKeeperSnapshot = {
   version: 1;
-  savedAt: number;
   players: Partial<Record<PlayerId, PlayerTimeData>>;
 };
 
@@ -233,7 +232,7 @@ export class TimeKeeper {
 
   snapshot(): TimeKeeperSnapshot {
     this.flush();
-    return { version: 1, savedAt: this.now(), players: structuredClone(this.data) };
+    return { version: 1, players: structuredClone(this.data) };
   }
 
   // ---------------------------------------------------------------- interno
@@ -279,7 +278,7 @@ export class TimeKeeper {
         const budget = this.config.contexts[ctx];
         if (budget.budgetMs !== null && v > budget.budgetMs && !this.visitFlagged.has(k)) {
           this.visitFlagged.add(k);
-          this.emit(d, { type: "contextBudgetExceeded", player: p, at: t, context: ctx }, budget.onExpire);
+          this.emit(d, { type: "contextBudgetExceeded", player: p, context: ctx }, budget.onExpire);
         }
       }
       if (dec) {
@@ -290,7 +289,7 @@ export class TimeKeeper {
           if (dec.voluntaryMs >= limit * (1 - this.config.nearLimitFraction)) dec.nearLimit = true;
           if (dec.voluntaryMs > limit && !dec.overBudget) {
             dec.overBudget = true;
-            this.emit(d, { type: "turnBudgetExceeded", player: p, at: t, decision: dec.kind }, this.config.onTurnExpire);
+            this.emit(d, { type: "turnBudgetExceeded", player: p, decision: dec.kind }, this.config.onTurnExpire);
           }
         }
       }
