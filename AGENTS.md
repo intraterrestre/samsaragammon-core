@@ -19,6 +19,15 @@ Partes del juego que cualquier cambio debe respetar:
 - **Mara**: la pintura de Mara ocupa la mitad izquierda de la pantalla y es parte de la experiencia artística. No se quita; como mucho se reduce durante la partida.
 - **Nidanas, 666 (apuesta de la Serpiente), 777 (perdón), lotos, Fandango (intercambios), Rayo, Vestigium (la huella del jugador) y el Espejo (lecturas de la huella).**
 
+### Los cuatro principios (30 dic 2026)
+
+Obligatorios para cualquier agente y cualquier plataforma. Una propuesta que incumpla uno necesita la aprobación expresa de Federico.
+
+1. **El karma informático.** El jugador puede interrumpir su camino, pero no reescribir su pasado. *Todo resultado se guarda y se confirma antes de mostrarse.*
+2. **El derecho al silencio.** El Samsara recuerda dónde lo dejaste, pero no te pregunta dónde estuviste. *No se guardan horas, ni ausencias, ni sus motivos.*
+3. **La neutralidad del Espejo.** Vestigium observa, el Espejo devuelve la observación y el jugador interpreta.
+4. **La simplicidad tecnológica.** Utilicemos la solución más sencilla que haya demostrado ser suficientemente fiable para proteger el camino del jugador.
+
 ## 2. Ramas y protocolo
 
 | Rama | Quién | Qué |
@@ -135,6 +144,7 @@ Sin `?cinta`, se juega el Flechazo.
   - Último informe de atasco (`samsara_stall`), con un solo informe anterior dentro.
   Todo acceso va dentro de `try/catch`.
 - **No hay guardado de la partida local.** Si la página se recarga o iOS cierra la app, la partida contra Buddha se pierde, y con ella su huella temporal. Pendiente.
+- **Nada guardado lleva la hora (30 dic 2026).** Vestigium v2 no tiene fecha de finalización, `makeGameId()` da un identificador opaco y el diagnóstico cuenta segundos desde que se abrió la página. `src/game/vestigiumMigration.ts` limpia lo antiguo al arrancar. `GameState` todavía lleva horas en memoria (`gameStartedAt`, `lastMove.at`…): **no se deben guardar tal cual** cuando llegue la recuperación de partidas.
 - **Principio del Vestigium y de Dharma Lab (Federico, 29 dic 2026):** no interpretar como comportamiento psicológico aquello que pueda explicarse por una circunstancia técnica o ambiental.
 - **Vestigium distingue lo que observa de lo que interpreta (30 dic 2026):**
 
@@ -247,3 +257,18 @@ Tres vías en paralelo:
 | C | Codex | `ios-app`: Capacitor, memoria, audio, iPhone. |
 
 Las vías A y B van en commits separados. Toda cinta nueva guarda su estado de reglas en `GameState`, para que la partida se pueda recuperar.
+
+## 14. Contrato de continuidad (30 dic 2026)
+
+Aprobado por Federico tras el consenso de Claude, Codex y ChatGPT. Se implementa en `premortem` por fases separadas: **1 privacidad (hecha)**, 2 persistencia, 3 continuidad, 4 validación.
+
+- IndexedDB con durabilidad estricta. Si no supera las pruebas en iPhone, un archivo nativo único con escritura atómica; SQLite solo si se demuestra necesario.
+- Un camino recuperable por cinta (la del jugador humano) y otro para el Flechazo. Dentro van el perfil del rival y las variantes. Antes de sustituir un camino ocupado, se avisa.
+- Cada acción se calcula **una sola vez**, se guarda, se confirma la transacción y entonces se muestra. Acciones en orden; una revisión antigua nunca pisa una nueva.
+- Un solo estado por camino, sin copia anterior jugable. Ningún retroceso silencioso.
+- Al terminar: Vestigium, contadores y retirada del guardado en una misma transacción, o de forma que repetirla no duplique nada, con el identificador de la partida como clave.
+- Sin espacio: el resultado pendiente sigue oculto. Seguir sin guardar exige confirmar antes que el guardado de ese camino se ha borrado.
+- Desde 30 minutos fuera, o en caso de duda, nueva sesión, sin mensajes. Desde 24 horas, recepción de Buddha. Sin caducidad. No se guarda la duración de la ausencia.
+- Un Vestigium por partida terminada; ninguno por partida abandonada, que tampoco se cuenta. El Espejo no compara ritmos entre sesiones.
+- Pendiente de Federico: si tocar un destino ya compromete la jugada durante la salida de la lupa.
+- iPhone: cien cierres forzados tras ver los dados, con cero tiradas distintas. El 666 aceptado y en curso se prueba aparte.
